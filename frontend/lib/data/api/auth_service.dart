@@ -172,6 +172,9 @@ class AuthService {
   Future<void> cerrarSesion() async {
     _token = null;
     _email = null;
+    // Al salir, el token anónimo vuelve a ser necesario: se reinicia la espera
+    // tras un fallo para no dejar a la app sin token hasta que esta venza.
+    _reintentarDesde = null;
     await _almacen.borrar(_claveToken);
     await _almacen.borrar(_claveEmail);
   }
