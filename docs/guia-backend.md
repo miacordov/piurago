@@ -727,7 +727,7 @@ No se conectan a Neon ni levantan Spring: usan simulaciones (mocks) de los repos
 
 Comando: `.\mvnw.cmd test "-Dtest=JwtUtilTest,*ServiceImplTest"`.
 
-También hay dos pruebas fuera de ese patrón (el CI no las corre): `RetencionGpsProgramadaTest` (la tarea llama al servicio, no se detiene si falla y corre a las 03:30 de Lima) y `MigracionesTest` (la migración 002 crea el índice por fecha, `schema.sql` lo trae y el perfil `carga` la aplica). Comando: `.\mvnw.cmd test "-Dtest=RetencionGpsProgramadaTest,MigracionesTest"`.
+También hay dos pruebas fuera de ese patrón (el CI no las corre): `RetencionGpsProgramadaTest` (la tarea llama al servicio, no se detiene si falla y corre a las 03:30 de Lima) y `MigracionesTest` (la migración 003 crea el índice por fecha, `schema.sql` lo trae y el perfil `carga` la aplica). Comando: `.\mvnw.cmd test "-Dtest=RetencionGpsProgramadaTest,MigracionesTest"`.
 
 **Sobre TDD:** estas pruebas se escribieron **después** del código (*test-after*), no antes. El ciclo TDD completo es: escribir un test que falla (rojo), escribir el mínimo código para que pase (verde) y limpiar (refactor). Para la evidencia del curso, muestra el ciclo con una prueba: rompe a propósito una regla (por ejemplo, comenta la comprobación de email repetido en `UsuarioServiceImpl.registrar`), corre el test, toma captura del fallo, restaura el código y toma captura de que vuelve a pasar. Para cada servicio **nuevo**, escribe el test primero.
 
@@ -781,7 +781,7 @@ Sigue siempre este orden. Cada paso depende del anterior:
 | Seguridad JWT (registrados y anónimos), roles, 401/403, CORS | ✅ probado manualmente en Postman |
 | ETA real y simulado, caché Guava | ✅ |
 | Congestión por franja, día y usuario | ✅ |
-| Retención de reportes GPS: 30 días, borrado diario (RNF-08) | ✅ (falta ejecutar la migración 002 en la base de producción) |
+| Retención de reportes GPS: 30 días, borrado diario (RNF-08) | ✅ (falta ejecutar la migración 003 en la base de producción) |
 | Librerías del sílabo: Guava, Commons, Logback | ✅ |
 | Diagrama BPM | ✅ |
 | Mockup UX/UI en Lovable | ✅ |

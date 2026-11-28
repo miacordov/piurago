@@ -21,7 +21,7 @@ class MigracionesTest {
 
     @Test
     void laMigracionCreaElIndicePorFechaDeReporteGpsSinFallarSiYaExiste() throws IOException {
-        String sql = leer("db/migraciones/002_indice_reporte_gps_fecha.sql");
+        String sql = leer("db/migraciones/003_indice_reporte_gps_fecha.sql");
 
         assertThat(sql).containsIgnoringCase(
                 "CREATE INDEX IF NOT EXISTS idx_reporte_gps_fecha ON reporte_gps (fecha_hora)");
@@ -35,6 +35,6 @@ class MigracionesTest {
     @Test
     void elPerfilDeCargaAplicaLaMigracion() throws IOException {
         assertThat(leer("src/main/resources/application-carga.properties"))
-                .contains("file:db/migraciones/002_indice_reporte_gps_fecha.sql");
+                .contains("file:db/migraciones/003_indice_reporte_gps_fecha.sql");
     }
 }

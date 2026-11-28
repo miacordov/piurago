@@ -31,8 +31,8 @@ Lo que **sí** se guarda sin plazo es el resultado agregado (`historico_congesti
 
 - `RetencionGpsProgramada` (paquete `tarea`) llama a `RetencionGpsService.borrarReportesAntiguos()`. Si una ejecución falla (por ejemplo, la base no responde), lo anota en el log y la siguiente corre normalmente.
 - El borrado es un solo `DELETE ... WHERE fecha_hora < límite` (no carga los reportes uno por uno), apoyado en el índice `idx_reporte_gps_fecha`.
-- El índice se crea con `backend/db/migraciones/002_indice_reporte_gps_fecha.sql`. Se puede ejecutar más de una vez y también lo aplica el perfil `carga`. En una base nueva ya viene en `db/schema.sql`.
+- El índice se crea con `backend/db/migraciones/003_indice_reporte_gps_fecha.sql`. Se puede ejecutar más de una vez y también lo aplica el perfil `carga`. En una base nueva ya viene en `db/schema.sql`.
 
 ## Antes de desplegar
 
-Hay que ejecutar la migración 002 en la base de producción (con pgAdmin o con el perfil `carga`). La primera noche, la tarea borrará de una vez todos los reportes de más de 30 días que ya existan.
+Hay que ejecutar la migración 003 en la base de producción (con pgAdmin o con el perfil `carga`). La primera noche, la tarea borrará de una vez todos los reportes de más de 30 días que ya existan.
