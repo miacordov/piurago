@@ -25,6 +25,17 @@ Aplicación Flutter (móvil y web) de PiuraGo. Mapas con flutter_map + OpenStree
 
     flutter run -d chrome --dart-define=DATOS_PRUEBA=true
 
+### Carga en la web
+
+`web/flutter_bootstrap.js` carga CanvasKit (el motor gráfico, unos 5 MB) desde
+los archivos de la propia app y no desde el CDN de Google: con una conexión
+lenta, la descarga del CDN dejaba la página en blanco unos 30 segundos. Para
+que las fuentes de respaldo tampoco se descarguen de Google, agregar
+`--no-web-resources-cdn` a `flutter run` o `flutter build web`.
+
+Sin servidor, la app pide el token anónimo una sola vez y espera 30 segundos
+antes de volver a intentarlo (`AuthService.esperaTrasFallo`).
+
 ## Sesión con el backend
 
 - **Acceso:** "Iniciar sesión" y "Crea tu cuenta" llaman a `POST /api/auth/login` y

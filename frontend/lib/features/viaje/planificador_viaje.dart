@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
 import '../../data/rutas_repository.dart';
@@ -34,16 +35,32 @@ enum PasoViaje {
   llegaste,
 }
 
+/// Aviso de la guía cuando el pasajero va a bordo y hay GPS.
+enum AvisoBajada {
+  /// El próximo paradero es donde se baja.
+  proxima,
+
+  /// Está a menos de [distanciaParaBajarseMetros] del paradero de bajada.
+  aqui,
+}
+
+/// Distancia al paradero de bajada a la que se avisa "Bájate aquí".
+const distanciaParaBajarseMetros = 150.0;
+
 /// Estado del buscador "¿A dónde vas?". Pide las rutas y los paraderos de
 /// todas ellas una sola vez (en paralelo) y los guarda en memoria. Primero se
-/// pide el destino y luego el origen; con los dos, busca sola y elige la
-/// mejor línea. Solo depende de la interfaz RutasRepository.
+/// pide el destino y luego el origen (si hay GPS, el origen es la ubicación
+/// actual); con los dos, busca sola y elige la mejor línea. Solo depende de la interfaz RutasRepository.
 class PlanificadorViaje extends ChangeNotifier {
-  PlanificadorViaje(this._repository, {this.lugaresConocidos = const []})
-    : _calles = [
-        for (final l in lugaresConocidos)
-          if (l.tipo == TipoLugar.calle) l,
-      ];
+  PlanificadorViaje(
+    this._repository, {
+    this.lugaresConocidos = const [],
+    DateTime Function()? reloj,
+  }) : _reloj = reloj ?? relojPorDefecto,
+       _calles = [
+         for (final l in lugaresConocidos)
+           if (l.tipo == TipoLugar.calle) l,
+       ];
 
   /// Base propia de calles y lugares de Piura que se suma a los paraderos
   /// en las sugerencias (lib/data/lugares/lugares_piura.dart).
@@ -51,6 +68,14 @@ class PlanificadorViaje extends ChangeNotifier {
   final List<Lugar> _calles;
 
   final RutasRepository _repository;
+
+  /// Hora actual, para saber qué líneas atienden.
+  final DateTime Function() _reloj;
+
+  /// Reloj que usan los planificadores creados sin uno propio. Las pruebas
+  /// lo fijan (test/flutter_test_config.dart) para no depender de la hora
+  /// en que se corren.
+  static DateTime Function() relojPorDefecto = DateTime.now;
 
   List<Ruta> _rutas = const [];
   Map<int, List<Paradero>> _paraderos = const {};
@@ -67,13 +92,43 @@ class PlanificadorViaje extends ChangeNotifier {
   List<OpcionViaje> _opciones = const [];
   bool _muyCerca = false;
   OpcionViaje? _elegida;
+
+  /// Próxima unidad de cada línea ya pedida (null si el backend no la dio)
+  /// y las que se están pidiendo.
+  final Map<int, Eta?> _etas = {};
+  final Set<int> _pidiendoEta = {};
+
+  /// El mapa se cerró: lo que llegue después ya no se muestra.
+  bool _descartado = false;
+
+  @override
+  void dispose() {
+    _descartado = true;
+    super.dispose();
+  }
+
+  /// Última posición del GPS del pasajero (null si no hay permiso o señal).
+  LatLng? _ubicacionActual;
+
+  /// true si el pasajero tocó el origen (lo eligió, lo borró o lo cambió):
+  /// desde entonces el GPS ya no lo reemplaza, hasta [limpiar].
+  bool _origenManual = false;
   PasoViaje? _paso;
+  int? _restantes;
+  AvisoBajada? _aviso;
+
+  /// Se llama una vez cada vez que aparece un aviso nuevo para bajarse (el
+  /// mapa lo usa para vibrar y sonar).
+  void Function(AvisoBajada aviso)? alAvisar;
 
   EstadoViaje get estado => _estado;
   Lugar? get origen => _origen;
   Lugar? get destino => _destino;
   CampoViaje get campoActivo => _campoActivo;
   List<Lugar> get catalogo => _catalogo;
+
+  /// Rutas ya cargadas (para elegir la línea al reportar un cambio).
+  List<Ruta> get rutas => _rutas;
 
   /// Lugares por los que pasan más líneas, para elegirlos con un clic.
   List<Lugar> get frecuentes => _frecuentes;
@@ -83,6 +138,13 @@ class PlanificadorViaje extends ChangeNotifier {
 
   /// Paso actual de la guía, o null si no hay un viaje iniciado.
   PasoViaje? get paso => _paso;
+
+  /// A bordo y con GPS: paraderos que faltan hasta el de bajada. Null si no
+  /// se va a bordo o no hay ubicación.
+  int? get paraderosRestantes => _restantes;
+
+  /// A bordo y con GPS: aviso para bajarse, o null si todavía falta.
+  AvisoBajada? get avisoBajada => _aviso;
 
   /// Paraderos de una ruta ya cargados en memoria.
   List<Paradero> paraderosDe(int idRuta) =>
@@ -141,7 +203,26 @@ class PlanificadorViaje extends ChangeNotifier {
   }
 
   void fijarOrigen(Lugar? lugar) {
+    _origenManual = true;
     _origen = lugar;
+    _actualizar();
+  }
+
+  /// Recibe la posición del GPS. Mientras el pasajero no elija otro origen,
+  /// se usa como "Tu ubicación": así basta con escribir el destino. Con el
+  /// destino ya elegido solo se guarda: el viaje buscado, la línea elegida
+  /// y la guía no cambian mientras el pasajero camina.
+  void usarUbicacionActual(LatLng punto) {
+    _ubicacionActual = punto;
+    if (_paso == PasoViaje.aBordo) {
+      _seguirABordo(punto);
+      notifyListeners();
+      return;
+    }
+    if (_origenManual || _destino != null && _origen != null) return;
+    final origen = _origen;
+    if (origen != null && origen.posicion == punto) return;
+    _origen = Lugar(nombreUbicacionActual, punto);
     _actualizar();
   }
 
@@ -156,6 +237,7 @@ class PlanificadorViaje extends ChangeNotifier {
     if (_campoActivo == CampoViaje.hasta) {
       _destino = lugar;
     } else {
+      _origenManual = true;
       _origen = lugar;
     }
     _actualizar();
@@ -183,14 +265,19 @@ class PlanificadorViaje extends ChangeNotifier {
   }
 
   void intercambiar() {
+    _origenManual = true;
     final origen = _origen;
     _origen = _destino;
     _destino = origen;
     _actualizar();
   }
 
+  /// Deja todo como al inicio: sin destino y, si se conoce, con la
+  /// ubicación actual como origen.
   void limpiar() {
-    _origen = null;
+    _origenManual = false;
+    final aqui = _ubicacionActual;
+    _origen = aqui == null ? null : Lugar(nombreUbicacionActual, aqui);
     _destino = null;
     _actualizar();
   }
@@ -204,6 +291,7 @@ class PlanificadorViaje extends ChangeNotifier {
   void iniciarViaje() {
     if (_elegida == null) return;
     _paso = PasoViaje.caminarAlParadero;
+    _limpiarABordo();
     notifyListeners();
   }
 
@@ -211,12 +299,55 @@ class PlanificadorViaje extends ChangeNotifier {
     final paso = _paso;
     if (paso == null || paso == PasoViaje.llegaste) return;
     _paso = PasoViaje.values[paso.index + 1];
+    _limpiarABordo();
+    final aqui = _ubicacionActual;
+    if (_paso == PasoViaje.aBordo && aqui != null) _seguirABordo(aqui);
     notifyListeners();
   }
 
   void salirDelViaje() {
     _paso = null;
+    _limpiarABordo();
     notifyListeners();
+  }
+
+  void _limpiarABordo() {
+    _restantes = null;
+    _aviso = null;
+  }
+
+  /// A bordo: el paradero de la línea más cercano a [punto] dice cuántos
+  /// faltan. Avisa "en la próxima" cuando falta uno y "aquí" cerca del de
+  /// bajada; cada aviso se da una sola vez y no vuelve atrás.
+  void _seguirABordo(LatLng punto) {
+    final o = _elegida;
+    if (o == null) return;
+    final camino = [o.sube, ...o.paraderosIntermedios, o.baja];
+    var cercano = 0;
+    var mejor = double.infinity;
+    for (final (i, p) in camino.indexed) {
+      final d = distanciaMetros(punto, posicionDe(p));
+      if (d < mejor) {
+        mejor = d;
+        cercano = i;
+      }
+    }
+    final cerca =
+        distanciaMetros(punto, posicionDe(o.baja)) <=
+        distanciaParaBajarseMetros;
+    final restantes = cerca ? 0 : camino.length - 1 - cercano;
+    _restantes = restantes;
+    final aviso = cerca
+        ? AvisoBajada.aqui
+        : restantes <= 1
+        ? AvisoBajada.proxima
+        : null;
+    final anterior = _aviso;
+    if (aviso == null || (anterior != null && aviso.index <= anterior.index)) {
+      return;
+    }
+    _aviso = aviso;
+    alAvisar?.call(aviso);
   }
 
   /// Después de cualquier cambio de origen o destino: pasa al campo que
@@ -224,6 +355,7 @@ class PlanificadorViaje extends ChangeNotifier {
   /// línea.
   void _actualizar() {
     _paso = null;
+    _limpiarABordo();
     if (_destino == null) {
       _campoActivo = CampoViaje.hasta;
     } else if (_origen == null) {
@@ -242,14 +374,57 @@ class PlanificadorViaje extends ChangeNotifier {
         destino: destino.posicion,
         rutas: _rutas,
         paraderos: _paraderos,
+        trazados: _trazados,
+        ahora: _reloj(),
       );
-      _opciones = resultado.opciones;
+      _opciones = [
+        for (final o in resultado.opciones) o.conEta(_etas[o.ruta.idRuta]),
+      ];
       _muyCerca = resultado.muyCerca;
       _elegida = _opciones.firstOrNull;
+      _pedirEtas();
       _estado = _opciones.isEmpty
           ? EstadoViaje.sinResultados
           : EstadoViaje.conResultados;
     }
+    notifyListeners();
+  }
+
+  /// Pide al backend la próxima unidad de las líneas que sirven y que aún no
+  /// se pidieron; al llegar, se suma a la espera de cada opción.
+  Future<void> _pedirEtas() async {
+    final repo = _repository;
+    if (repo is! FuenteEta) return;
+    final fuente = repo as FuenteEta;
+    final ids = [
+      for (final o in _opciones)
+        if (!_etas.containsKey(o.ruta.idRuta) &&
+            _pidiendoEta.add(o.ruta.idRuta))
+          o.ruta.idRuta,
+    ];
+    if (ids.isEmpty) return;
+    // Un pedido que falla no se guarda: se vuelve a pedir en la próxima
+    // búsqueda.
+    final etas = await Future.wait(
+      ids.map(
+        (id) => fuente
+            .eta(id)
+            .then<(bool, Eta?)>((eta) => (true, eta))
+            .catchError((Object _) => (false, null)),
+      ),
+    );
+    for (final (i, id) in ids.indexed) {
+      final (llego, eta) = etas[i];
+      if (llego) _etas[id] = eta;
+      _pidiendoEta.remove(id);
+    }
+    if (_descartado) return;
+    // Con la espera real el orden puede cambiar; la elegida se mantiene para
+    // no mover lo que el pasajero está mirando.
+    final elegida = _elegida?.ruta.idRuta;
+    _opciones = [for (final o in _opciones) o.conEta(_etas[o.ruta.idRuta])]
+      ..sort(compararOpciones);
+    _elegida = _opciones.where((o) => o.ruta.idRuta == elegida).firstOrNull;
     notifyListeners();
   }
 }

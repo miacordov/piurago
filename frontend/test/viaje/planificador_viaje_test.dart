@@ -3,6 +3,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:piurago/features/viaje/busqueda_viaje.dart';
 import 'package:piurago/features/viaje/planificador_viaje.dart';
 
+import 'package:piurago/data/models/eta.dart';
+
 import 'repositorio_prueba.dart';
 
 Lugar lugar(PlanificadorViaje p, String nombre) =>
@@ -278,5 +280,233 @@ void main() {
       'Mercado Central',
       'Mercado Chico',
     ]);
+  });
+
+  group('la ubicación actual como origen', () {
+    test('se usa como origen y basta con elegir el destino', () async {
+      final p = await cargado();
+      final mercado = lugar(p, 'Mercado Central').posicion;
+
+      p.usarUbicacionActual(mercado);
+
+      expect(p.origen?.nombre, nombreUbicacionActual);
+      expect(p.origen?.posicion, mercado);
+      expect(p.campoActivo, CampoViaje.hasta, reason: 'falta el destino');
+
+      p.fijarDestino(lugar(p, 'Hospital Sur'));
+      expect(p.estado, EstadoViaje.conResultados);
+    });
+
+    test('sigue al usuario mientras sea el origen', () async {
+      final p = await cargado();
+      p.usarUbicacionActual(lugar(p, 'Mercado Central').posicion);
+      final otro = lugar(p, 'Hospital Sur').posicion;
+
+      p.usarUbicacionActual(otro);
+
+      expect(p.origen?.posicion, otro);
+    });
+
+    test('no reemplaza un origen elegido a mano, ni cuando se borra para '
+        'escribir otro', () async {
+      final p = await cargado();
+      final mercado = lugar(p, 'Mercado Central');
+      p.fijarOrigen(mercado);
+
+      p.usarUbicacionActual(lugar(p, 'Hospital Sur').posicion);
+      expect(p.origen, mercado);
+
+      p.fijarOrigen(null);
+      p.usarUbicacionActual(lugar(p, 'Hospital Sur').posicion);
+      expect(p.origen, isNull);
+    });
+
+    test('limpiar vuelve a usar la ubicación actual como origen', () async {
+      final p = await cargado();
+      final aqui = lugar(p, 'Mercado Central').posicion;
+      p
+        ..usarUbicacionActual(aqui)
+        ..fijarOrigen(lugar(p, 'Hospital Sur'))
+        ..limpiar();
+
+      expect(p.origen?.nombre, nombreUbicacionActual);
+      expect(p.origen?.posicion, aqui);
+      expect(p.destino, isNull);
+    });
+  });
+
+  test('pide la próxima unidad solo de las líneas que sirven y la usa como '
+      'espera', () async {
+    final repositorio = RepositorioConEta({
+      1: const Eta(minutos: 3, simulado: false),
+    });
+    final p = await cargado(repositorio);
+
+    p
+      ..fijarDestino(lugar(p, 'Hospital Sur'))
+      ..fijarOrigen(lugar(p, 'Mercado Central'));
+    await pumpEventQueue();
+
+    final idsOpciones = {for (final o in p.opciones) o.ruta.idRuta};
+    expect(repositorio.pedidos.toSet(), idsOpciones);
+    final lineaA = p.opciones.firstWhere((o) => o.ruta.idRuta == 1);
+    expect(lineaA.minutosEspera, 3);
+    expect(lineaA.esperaEnVivo, isTrue);
+    expect(p.elegida?.ruta.idRuta, p.opciones.first.ruta.idRuta);
+
+    // Repetir la búsqueda no vuelve a pedir el mismo ETA.
+    p.intercambiar();
+    p.intercambiar();
+    await pumpEventQueue();
+    expect(repositorio.pedidos.length, idsOpciones.length);
+  });
+
+  test(
+    'el GPS no cambia la línea elegida ni corta la guía del viaje',
+    () async {
+      final p = await cargado();
+      final mercado = lugar(p, 'Mercado Central').posicion;
+      p
+        ..usarUbicacionActual(mercado)
+        ..fijarDestino(lugar(p, 'Hospital Sur'));
+      final otra = p.opciones.last;
+      p
+        ..elegir(otra)
+        ..iniciarViaje();
+
+      // El pasajero camina unos metros hacia el paradero.
+      p.usarUbicacionActual(
+        LatLng(mercado.latitude - 0.0003, mercado.longitude),
+      );
+
+      expect(p.elegida?.ruta.idRuta, otra.ruta.idRuta);
+      expect(p.paso, PasoViaje.caminarAlParadero);
+    },
+  );
+
+  test('si el ETA falla, se vuelve a pedir en la próxima búsqueda', () async {
+    final repositorio = RepositorioConEta(const {})..fallarEta = true;
+    final p = await cargado(repositorio);
+    p
+      ..fijarDestino(lugar(p, 'Hospital Sur'))
+      ..fijarOrigen(lugar(p, 'Mercado Central'));
+    await pumpEventQueue();
+    final primeros = repositorio.pedidos.length;
+
+    repositorio.fallarEta = false;
+    p.intercambiar();
+    await pumpEventQueue();
+
+    expect(repositorio.pedidos.length, greaterThan(primeros));
+  });
+
+  test('usa la hora actual para marcar las líneas fuera de horario', () async {
+    final p = PlanificadorViaje(
+      RepositorioPrueba(),
+      reloj: () => DateTime(2026, 11, 27, 23),
+    );
+    await p.cargar();
+    p
+      ..fijarDestino(lugar(p, 'Hospital Sur'))
+      ..fijarOrigen(lugar(p, 'Mercado Central'));
+
+    // La Línea A atiende de 06:00 a 22:00.
+    final lineaA = p.opciones.firstWhere((o) => o.ruta.idRuta == 1);
+    expect(lineaA.fueraDeHorario, isTrue);
+  });
+
+  test(
+    'al llegar los ETA reordena por tiempo sin cambiar la elegida',
+    () async {
+      // La Línea B pasa justo ahora: queda más rápida que la A.
+      final repositorio = RepositorioConEta({
+        2: const Eta(minutos: 0, simulado: false),
+      });
+      final p = await cargado(repositorio);
+      p
+        ..fijarDestino(lugar(p, 'Hospital Sur'))
+        ..fijarOrigen(lugar(p, 'Mercado Central'));
+      expect(p.opciones.first.ruta.idRuta, 1);
+
+      await pumpEventQueue();
+
+      expect(p.opciones.first.ruta.idRuta, 2);
+      expect(p.elegida?.ruta.idRuta, 1, reason: 'no se mueve lo que se ve');
+    },
+  );
+
+  group('aviso para bajarse', () {
+    /// Viaje Mercado Central -> Hospital Sur en la Línea A, ya a bordo.
+    /// Paraderos: Mercado Central (-5.2010), Plaza Norte (-5.2100) y
+    /// Hospital Sur (-5.2190).
+    Future<(PlanificadorViaje, List<AvisoBajada>)> aBordo() async {
+      final p = await conResultados();
+      final avisos = <AvisoBajada>[];
+      p
+        ..alAvisar = avisos.add
+        ..elegir(p.opciones.firstWhere((o) => o.ruta.idRuta == 1))
+        ..iniciarViaje()
+        ..avanzarPaso()
+        ..avanzarPaso();
+      expect(p.paso, PasoViaje.aBordo);
+      return (p, avisos);
+    }
+
+    test('sin GPS o antes de subir no cuenta paraderos', () async {
+      final p = await conResultados();
+      p
+        ..elegir(p.opciones.first)
+        ..iniciarViaje();
+      p.usarUbicacionActual(const LatLng(-5.2010, -80.63));
+      expect(p.paraderosRestantes, isNull);
+      expect(p.avisoBajada, isNull);
+    });
+
+    test('a bordo cuenta los paraderos que faltan', () async {
+      final (p, avisos) = await aBordo();
+
+      p.usarUbicacionActual(const LatLng(-5.2012, -80.63));
+
+      expect(p.paraderosRestantes, 2);
+      expect(p.avisoBajada, isNull);
+      expect(avisos, isEmpty);
+    });
+
+    test(
+      'un paradero antes avisa "bájate en la próxima" una sola vez',
+      () async {
+        final (p, avisos) = await aBordo();
+
+        p.usarUbicacionActual(const LatLng(-5.2100, -80.63));
+        p.usarUbicacionActual(const LatLng(-5.2105, -80.63));
+
+        expect(p.paraderosRestantes, 1);
+        expect(p.avisoBajada, AvisoBajada.proxima);
+        expect(avisos, [AvisoBajada.proxima]);
+      },
+    );
+
+    test('cerca del paradero de bajada avisa "bájate aquí"', () async {
+      expect(distanciaParaBajarseMetros, 150);
+      final (p, avisos) = await aBordo();
+
+      p.usarUbicacionActual(const LatLng(-5.2100, -80.63));
+      // Unos 55 m antes de Hospital Sur.
+      p.usarUbicacionActual(const LatLng(-5.2185, -80.63));
+
+      expect(p.paraderosRestantes, 0);
+      expect(p.avisoBajada, AvisoBajada.aqui);
+      expect(avisos, [AvisoBajada.proxima, AvisoBajada.aqui]);
+    });
+
+    test('el GPS a bordo no repite la búsqueda ni cambia de paso', () async {
+      final (p, _) = await aBordo();
+      final elegida = p.elegida;
+
+      p.usarUbicacionActual(const LatLng(-5.2100, -80.63));
+
+      expect(p.elegida, same(elegida));
+      expect(p.paso, PasoViaje.aBordo);
+    });
   });
 }

@@ -88,16 +88,16 @@ class SideNav extends StatelessWidget {
             ),
           ),
           _NavItem(
-            icon: Icons.alt_route,
-            label: 'Rutas',
-            selected: seccion == SeccionApp.rutas,
-            onTap: () => _ir(context, AppRoutes.rutas),
-          ),
-          _NavItem(
             icon: Icons.map_outlined,
             label: 'Mapa',
             selected: seccion == SeccionApp.mapa,
             onTap: () => _ir(context, AppRoutes.mapa),
+          ),
+          _NavItem(
+            icon: Icons.directions_bus,
+            label: 'Empresas',
+            selected: seccion == SeccionApp.rutas,
+            onTap: () => _ir(context, AppRoutes.rutas),
           ),
           _NavItem(
             icon: Icons.traffic,
@@ -248,10 +248,15 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const CircleAvatar(
-      radius: 17,
-      backgroundColor: AppColors.blueTile,
-      child: Icon(Icons.person_outline, size: 18, color: AppColors.primary),
+    return IconButton(
+      tooltip: 'Iniciar sesión',
+      padding: EdgeInsets.zero,
+      onPressed: () => Navigator.of(context).pushNamed(AppRoutes.login),
+      icon: const CircleAvatar(
+        radius: 17,
+        backgroundColor: AppColors.blueTile,
+        child: Icon(Icons.person_outline, size: 18, color: AppColors.primary),
+      ),
     );
   }
 }

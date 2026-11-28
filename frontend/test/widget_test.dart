@@ -10,10 +10,16 @@ void fijarPantalla(WidgetTester tester, Size tamano) {
   addTearDown(tester.view.reset);
 }
 
+/// Abre la app (empieza en "¿A dónde vas?") y va al login con el avatar.
 Future<void> abrirApp(WidgetTester tester) async {
   await tester.pumpWidget(
-    const PiuraGoApp(rutasRepository: FakeRutasRepository()),
+    const PiuraGoApp(
+      rutasRepository: FakeRutasRepository(),
+      mostrarMapaBase: false,
+    ),
   );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Iniciar sesión'));
   await tester.pumpAndSettle();
 }
 
@@ -56,10 +62,10 @@ void main() {
 
     expect(find.text('Ingresa un correo válido'), findsOneWidget);
     expect(find.text('Ingresa tu contraseña'), findsOneWidget);
-    expect(find.text('Encuentra tu ruta'), findsNothing);
+    expect(find.text('¿A dónde vas?'), findsNothing);
   });
 
-  testWidgets('con datos válidos va directo a la lista de rutas', (tester) async {
+  testWidgets('con datos válidos va directo a ¿A dónde vas?', (tester) async {
     fijarPantalla(tester, escritorio);
     await abrirApp(tester);
 
@@ -69,11 +75,11 @@ void main() {
     await tester.tap(find.text('Iniciar sesión'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Encuentra tu ruta'), findsOneWidget);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
     expect(find.text('Activa tu ubicación'), findsNothing);
   });
 
-  testWidgets('el pasajero anónimo llega a la lista de rutas', (tester) async {
+  testWidgets('el pasajero anónimo llega a ¿A dónde vas?', (tester) async {
     fijarPantalla(tester, escritorio);
     await abrirApp(tester);
 
@@ -81,7 +87,7 @@ void main() {
     await tester.ensureVisible(anonimo);
     await tester.tap(anonimo);
     await tester.pumpAndSettle();
-    expect(find.text('Encuentra tu ruta'), findsOneWidget);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
     expect(find.text('Activa tu ubicación'), findsNothing);
   });
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 import '../../data/lugares/indice_lugares.dart';
+import '../../data/models/eta.dart';
 import '../../data/models/lugar.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
@@ -42,8 +43,21 @@ const puntosIgualesMetros = 30.0;
 /// Radio medio de la Tierra usado por la fórmula de Haversine.
 const radioTierraMetros = 6371000.0;
 
+/// Espera que se supone al ordenar las opciones cuando no se conoce la
+/// frecuencia ni el ETA: la mitad de la frecuencia típica de las líneas de
+/// Piura (unos 10 min). No se muestra: solo evita que una línea sin datos
+/// parezca la más rápida.
+const esperaSupuestaMinutos = 5;
+
+/// Si el paradero queda más lejos que esto del trazado de su línea, el
+/// trazado no se usa para medir el tramo en bus.
+const paraderoFueraDelTrazadoMetros = 200.0;
+
 /// Nombre de un punto tocado en el mapa lejos de toda calle conocida.
 const nombrePuntoEnMapa = 'Punto en el mapa';
+
+/// Nombre del origen cuando se toma del GPS del pasajero.
+const nombreUbicacionActual = 'Tu ubicación';
 
 /// Un punto tocado a menos de esta distancia del centro de una calle conocida
 /// se llama "Cerca de {calle}".
@@ -143,11 +157,48 @@ class OpcionViaje {
     required this.baja,
     required this.metrosSubida,
     required this.metrosBajada,
+    this.metrosPorTrazado,
+    this.eta,
+    this.paraderosIntermedios = const [],
+    this.haciaDonde,
+    this.fueraDeHorario = false,
   });
 
   final Ruta ruta;
   final Paradero sube;
   final Paradero baja;
+
+  /// Tramo en bus medido sobre el recorrido de la línea por las calles, si
+  /// se conoce (ver [metrosSobreTrazado]).
+  final double? metrosPorTrazado;
+
+  /// Próxima unidad de la línea según el backend, si se conoce.
+  final Eta? eta;
+
+  /// Paraderos por los que pasa entre [sube] y [baja], en el orden del
+  /// viaje (ver [paraderosEntre]).
+  final List<Paradero> paraderosIntermedios;
+
+  /// Terminal hacia el que va la unidad que hay que tomar (el letrero de la
+  /// combi), según el sentido del viaje en el orden de los paraderos.
+  final String? haciaDonde;
+
+  /// La línea no atiende a la hora de la búsqueda (ver [enServicio]).
+  final bool fueraDeHorario;
+
+  /// La misma opción con la próxima unidad [eta].
+  OpcionViaje conEta(Eta? eta) => OpcionViaje(
+    ruta: ruta,
+    sube: sube,
+    baja: baja,
+    metrosSubida: metrosSubida,
+    metrosBajada: metrosBajada,
+    metrosPorTrazado: metrosPorTrazado,
+    eta: eta,
+    paraderosIntermedios: paraderosIntermedios,
+    haciaDonde: haciaDonde,
+    fueraDeHorario: fueraDeHorario,
+  );
 
   /// Caminata del origen al paradero de subida.
   final double metrosSubida;
@@ -159,21 +210,40 @@ class OpcionViaje {
   int get minutosSubida => minutosAPie(metrosSubida);
   int get minutosBajada => minutosAPie(metrosBajada);
 
-  /// Espera promedio en el paradero: la mitad de la frecuencia (0 si no se
-  /// conoce).
-  int get minutosEspera => ((ruta.frecuenciaMinutos ?? 0) / 2).ceil();
+  /// La espera viene de unidades en vivo (pasajeros compartiendo el GPS).
+  bool get esperaEnVivo => eta != null && !eta!.simulado;
 
-  /// Tramo en bus, estimado con [factorRecorridoBus] y
-  /// [velocidadBusMetrosPorMinuto]: es aproximado.
-  int get minutosEnBus =>
-      (distanciaMetros(posicionDe(sube), posicionDe(baja)) *
-              factorRecorridoBus /
-              velocidadBusMetrosPorMinuto)
-          .ceil();
+  /// Cuánto tarda en venir la unidad: el ETA real si hay unidades en vivo;
+  /// si no, la espera promedio (la mitad de la frecuencia); si tampoco se
+  /// conoce la frecuencia, el ETA simulado del backend; si no, 0.
+  int get minutosEspera {
+    final eta = this.eta;
+    if (eta != null && !eta.simulado) return eta.minutos;
+    final frecuencia = ruta.frecuenciaMinutos;
+    if (frecuencia != null) return (frecuencia / 2).ceil();
+    return eta?.minutos ?? 0;
+  }
+
+  /// Tramo en bus: sobre el trazado si se conoce; si no, la línea recta
+  /// entre paraderos por [factorRecorridoBus] (aproximado).
+  double get metrosEnBus =>
+      metrosPorTrazado ??
+      distanciaMetros(posicionDe(sube), posicionDe(baja)) * factorRecorridoBus;
+
+  /// Minutos del tramo en bus a [velocidadBusMetrosPorMinuto].
+  int get minutosEnBus => (metrosEnBus / velocidadBusMetrosPorMinuto).ceil();
 
   /// Duración aproximada de todo el viaje, de puerta a puerta.
   int get minutosTotales =>
       minutosSubida + minutosEspera + minutosEnBus + minutosBajada;
+
+  /// Se conoce cuánto tarda en venir la unidad (ETA o frecuencia).
+  bool get conoceEspera => eta != null || ruta.frecuenciaMinutos != null;
+
+  /// Duración para ordenar: si no se conoce la espera, se suma
+  /// [esperaSupuestaMinutos].
+  int get minutosParaOrdenar =>
+      minutosTotales + (conoceEspera ? 0 : esperaSupuestaMinutos);
 
   double? get pasaje => ruta.pasaje;
   int? get frecuenciaMinutos => ruta.frecuenciaMinutos;
@@ -193,13 +263,14 @@ class ResultadoBusqueda {
 }
 
 /// Busca las líneas activas que pasan a menos de [caminataMaximaMetros] del
-/// origen y del destino. Se ordenan por caminata total y, a igual caminata,
-/// por frecuencia, pasaje (los datos que faltan van al final) y nombre.
+/// origen y del destino, ordenadas con [compararOpciones].
 ResultadoBusqueda buscarOpciones({
   required LatLng origen,
   required LatLng destino,
   required List<Ruta> rutas,
   required Map<int, List<Paradero>> paraderos,
+  Map<int, List<LatLng>> trazados = const {},
+  DateTime? ahora,
 }) {
   if (distanciaMetros(origen, destino) < distanciaParaCaminarMetros) {
     return const ResultadoBusqueda([], muyCerca: true);
@@ -224,14 +295,33 @@ ResultadoBusqueda buscarOpciones({
         baja: baja,
         metrosSubida: metrosSubida,
         metrosBajada: metrosBajada,
+        metrosPorTrazado: metrosSobreTrazado(
+          trazados[ruta.idRuta] ?? const <LatLng>[],
+          posicionDe(sube),
+          posicionDe(baja),
+        ),
+        paraderosIntermedios: paraderosEntre(lista, sube, baja),
+        // Los paraderos van del inicio al final de la línea: si se sube antes
+        // de donde se baja, se toma la que va hacia el final.
+        haciaDonde: sube.ordenSecuencial <= baja.ordenSecuencial
+            ? ruta.puntoFinal
+            : ruta.puntoInicio,
+        fueraDeHorario: ahora != null && enServicio(ruta, ahora) == false,
       ),
     );
   }
-  opciones.sort(_compararOpciones);
+  opciones.sort(compararOpciones);
   return ResultadoBusqueda(opciones);
 }
 
-int _compararOpciones(OpcionViaje a, OpcionViaje b) {
+/// Orden de las opciones: primero las que atienden a esta hora; luego la
+/// más rápida de puerta a puerta ([OpcionViaje.minutosParaOrdenar]) y, a
+/// igual tiempo, la de menos caminata, la más frecuente, la más barata (los
+/// datos que faltan van al final) y por nombre.
+int compararOpciones(OpcionViaje a, OpcionViaje b) {
+  if (a.fueraDeHorario != b.fueraDeHorario) return a.fueraDeHorario ? 1 : -1;
+  final porTiempo = a.minutosParaOrdenar.compareTo(b.minutosParaOrdenar);
+  if (porTiempo != 0) return porTiempo;
   final porCaminata = a.metrosTotales.compareTo(b.metrosTotales);
   if (porCaminata != 0) return porCaminata;
   final porFrecuencia = _compararNulosAlFinal(
@@ -249,4 +339,75 @@ int _compararNulosAlFinal(num? a, num? b) {
   if (a == null) return 1;
   if (b == null) return -1;
   return a.compareTo(b);
+}
+
+/// Metros que recorre la línea por su [trazado] entre los puntos del
+/// trazado más cercanos a [desde] y a [hasta]. Las líneas son de ida y
+/// vuelta y no se conoce el sentido, así que se mide el tramo entre esos
+/// dos puntos. Devuelve null si no hay trazado o si alguno de los paraderos
+/// queda a más de [paraderoFueraDelTrazadoMetros] de él.
+double? metrosSobreTrazado(List<LatLng> trazado, LatLng desde, LatLng hasta) {
+  if (trazado.length < 2) return null;
+  int? masCercano(LatLng punto) {
+    var indice = 0;
+    var mejor = double.infinity;
+    for (final (i, p) in trazado.indexed) {
+      final d = distanciaMetros(punto, p);
+      if (d < mejor) {
+        mejor = d;
+        indice = i;
+      }
+    }
+    return mejor <= paraderoFueraDelTrazadoMetros ? indice : null;
+  }
+
+  final a = masCercano(desde);
+  final b = masCercano(hasta);
+  if (a == null || b == null) return null;
+  final inicio = math.min(a, b);
+  final fin = math.max(a, b);
+  var metros = 0.0;
+  for (var i = inicio; i < fin; i++) {
+    metros += distanciaMetros(trazado[i], trazado[i + 1]);
+  }
+  return metros;
+}
+
+/// Paraderos de [paraderos] entre [sube] y [baja] (sin incluirlos), según
+/// su orden en la línea y en el sentido del viaje: si se sube después de
+/// donde se baja, se recorren al revés.
+List<Paradero> paraderosEntre(
+  List<Paradero> paraderos,
+  Paradero sube,
+  Paradero baja,
+) {
+  final ordenados = [...paraderos]
+    ..sort((a, b) => a.ordenSecuencial.compareTo(b.ordenSecuencial));
+  final i = ordenados.indexWhere((p) => p.idParadero == sube.idParadero);
+  final j = ordenados.indexWhere((p) => p.idParadero == baja.idParadero);
+  if (i < 0 || j < 0) return const [];
+  return i < j
+      ? ordenados.sublist(i + 1, j)
+      : ordenados.sublist(j + 1, i).reversed.toList();
+}
+
+/// Si [ruta] atiende a la hora de [ahora], según su horario ("06:00–21:00",
+/// con raya o guion; si el cierre es antes que la apertura, pasa la
+/// medianoche). Devuelve null si no tiene horario o no se entiende.
+bool? enServicio(Ruta ruta, DateTime ahora) {
+  final horario = ruta.horario;
+  if (horario == null) return null;
+  final partes = RegExp(
+    r'^\s*(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})\s*$',
+  ).firstMatch(horario);
+  if (partes == null) return null;
+  int minutos(int grupo) =>
+      int.parse(partes.group(grupo)!) * 60 +
+      int.parse(partes.group(grupo + 1)!);
+  final abre = minutos(1);
+  final cierra = minutos(3);
+  final hora = ahora.hour * 60 + ahora.minute;
+  return abre <= cierra
+      ? hora >= abre && hora <= cierra
+      : hora >= abre || hora <= cierra;
 }
