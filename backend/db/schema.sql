@@ -79,6 +79,8 @@ CREATE TABLE reporte_gps (
 
 CREATE INDEX idx_reporte_gps_ruta_fecha ON reporte_gps (id_ruta, fecha_hora DESC);
 CREATE INDEX idx_reporte_gps_usuario    ON reporte_gps (id_usuario);
+-- Retención (RNF-08): la tarea diaria borra por fecha. Ver db/migraciones/003.
+CREATE INDEX idx_reporte_gps_fecha      ON reporte_gps (fecha_hora);
 
 -- Reportes de los pasajeros sobre rutas y paraderos desactualizados.
 CREATE TABLE reporte_comunidad (
