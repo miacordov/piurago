@@ -18,7 +18,9 @@ class AuthService {
     Uri? baseUrl,
     String? deviceUuidInicial,
     AlmacenSesion? almacen,
+    DateTime Function()? reloj,
   }) : _cliente = cliente ?? http.Client(),
+       _reloj = reloj ?? DateTime.now,
        _baseUrl = baseUrl ?? Uri.parse('http://localhost:8080'),
        _almacen = almacen ?? AlmacenSesionMemoria(),
        _deviceUuid = deviceUuidInicial ?? _generarDeviceUuid();
@@ -27,6 +29,11 @@ class AuthService {
   static const _claveEmail = 'piurago.email';
   static const _claveDispositivo = 'piurago.deviceUuid';
 
+  /// Tras no conseguir el token anónimo, cuánto se espera antes de volver
+  /// a pedirlo: sin servidor, cada consulta de la app lo pediría de nuevo.
+  static const esperaTrasFallo = Duration(seconds: 30);
+
+  final DateTime Function() _reloj;
   final http.Client _cliente;
   final Uri _baseUrl;
   final AlmacenSesion _almacen;
@@ -35,6 +42,8 @@ class AuthService {
   String? _token;
   String? _email;
   bool _ultimoFalloFueDeRed = false;
+  Future<String?>? _pidiendoToken;
+  DateTime? _reintentarDesde;
 
   bool get estaAutenticado => _token != null;
 
@@ -61,10 +70,28 @@ class AuthService {
     _email = await _almacen.leer(_claveEmail);
   }
 
-  /// Obtiene el token JWT actual o solicita uno anónimo si no existe.
+  /// Obtiene el token JWT actual o solicita uno anónimo si no existe. Los
+  /// pedidos simultáneos comparten la misma petición, y si falla no se
+  /// vuelve a intentar hasta pasado [esperaTrasFallo] (devuelve null).
   Future<String?> obtenerToken() async {
     if (_token != null) return _token;
+    final pendiente = _pidiendoToken;
+    if (pendiente != null) return pendiente;
+    final desde = _reintentarDesde;
+    if (desde != null && _reloj().isBefore(desde)) return null;
 
+    final pedido = _pedirTokenAnonimo();
+    _pidiendoToken = pedido;
+    try {
+      final token = await pedido;
+      _reintentarDesde = token == null ? _reloj().add(esperaTrasFallo) : null;
+      return token;
+    } finally {
+      _pidiendoToken = null;
+    }
+  }
+
+  Future<String?> _pedirTokenAnonimo() async {
     try {
       final url = _baseUrl.replace(path: '/api/usuarios/anonimo');
       final respuesta = await _cliente.post(
