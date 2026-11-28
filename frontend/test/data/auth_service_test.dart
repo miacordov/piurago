@@ -179,6 +179,34 @@ void main() {
       expect(llamadas, 1);
     });
 
+    test('cerrar sesión reinicia la espera: tras un fallo, vuelve a pedir el '
+        'token anónimo enseguida', () async {
+      var llamadas = 0;
+      var caido = true;
+      final ahora = DateTime(2026, 11, 28, 12);
+      final auth = AuthService(
+        cliente: MockClient((_) async {
+          llamadas++;
+          if (caido) throw http.ClientException('Connection refused');
+          return http.Response(jsonEncode({'token': 'jwt-nuevo'}), 200);
+        }),
+        baseUrl: Uri.parse('http://localhost:8080'),
+        reloj: () => ahora, // el reloj NO avanza
+      );
+
+      // El token anónimo falla y queda la espera de 30 s.
+      expect(await auth.obtenerToken(), isNull);
+      expect(llamadas, 1);
+
+      // Al cerrar sesión, la espera debe reiniciarse.
+      await auth.cerrarSesion();
+
+      // El servidor vuelve; sin avanzar el reloj, pide el token enseguida.
+      caido = false;
+      expect(await auth.obtenerToken(), 'jwt-nuevo');
+      expect(llamadas, 2);
+    });
+
     test('iniciar sesión funciona aunque el token anónimo haya fallado '
         'hace poco', () async {
       var caido = true;
