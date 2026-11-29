@@ -221,7 +221,6 @@ class EtaServiceImplTest {
     void conUnSoloColaboradorYMinimoDeDosDevuelveSimulado() {
         when(rutaRepository.findById(1L)).thenReturn(Optional.of(ruta(10)));
         conReportes(viaje(-5.00, -5.01));
-        conParaderos(paradero(7L, -5.02));
 
         EtaResponseDTO eta = serviceConMinimo(2).calcularEtaProximoParadero(1L);
 

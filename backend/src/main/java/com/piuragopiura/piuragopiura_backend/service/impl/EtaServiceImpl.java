@@ -51,19 +51,28 @@ public class EtaServiceImpl implements EtaService {
     private final HistoricoCongestionRepository historicoRepository;
     private final Cache<Long, EtaResponseDTO> etaCache;
     private final Cache<String, EtaParaderoResponseDTO> etaParaderoCache;
+    private final int colaboradoresMinimos;
 
     public EtaServiceImpl(ReporteGpsService reporteGpsService,
                           ParaderoRepository paraderoRepository,
                           RutaRepository rutaRepository,
                           HistoricoCongestionRepository historicoRepository,
                           Cache<Long, EtaResponseDTO> etaCache,
-                          Cache<String, EtaParaderoResponseDTO> etaParaderoCache) {
+                          Cache<String, EtaParaderoResponseDTO> etaParaderoCache,
+                          @org.springframework.beans.factory.annotation.Value(
+                                  "${piurago.eta.colaboradores-minimos:1}") int colaboradoresMinimos) {
         this.reporteGpsService = reporteGpsService;
         this.paraderoRepository = paraderoRepository;
         this.rutaRepository = rutaRepository;
         this.historicoRepository = historicoRepository;
         this.etaCache = etaCache;
         this.etaParaderoCache = etaParaderoCache;
+        this.colaboradoresMinimos = colaboradoresMinimos;
+    }
+
+    /** "ALTA" con dos o más colaboradores corroborando; "BAJA" con uno o ninguno. */
+    private static String confianzaDe(int numeroColaboradores) {
+        return numeroColaboradores >= 2 ? "ALTA" : "BAJA";
     }
 
     @Override
@@ -132,7 +141,8 @@ public class EtaServiceImpl implements EtaService {
             }
         }
 
-        if (mejorPos == null) {
+        int numeroColaboradores = porBus.size();
+        if (mejorPos == null || numeroColaboradores < colaboradoresMinimos) {
             return simularHacia(ruta, objetivo.getIdParadero());
         }
 
@@ -145,7 +155,8 @@ public class EtaServiceImpl implements EtaService {
                 objetivo.getIdParadero(), idRuta, minutos, porBus.size());
 
         return new EtaParaderoResponseDTO(idRuta, objetivo.getIdParadero(), minutos, "REAL",
-                porBus.size(), edadSeg, velocidadKmh, null);
+                numeroColaboradores, edadSeg, velocidadKmh, null,
+                numeroColaboradores, confianzaDe(numeroColaboradores));
     }
 
     private int indiceDe(List<Paradero> paraderos, Long idParadero) {
@@ -204,7 +215,7 @@ public class EtaServiceImpl implements EtaService {
                 ? ruta.getFrecuenciaMinutos()
                 : FRECUENCIA_POR_DEFECTO_MIN;
         return new EtaParaderoResponseDTO(ruta.getIdRuta(), idParadero, (double) frecuencia,
-                "SIMULADO", 0, null, null, frecuencia);
+                "SIMULADO", 0, null, null, frecuencia, 0, "BAJA");
     }
 
     /**
@@ -218,8 +229,11 @@ public class EtaServiceImpl implements EtaService {
         Long idRuta = ruta.getIdRuta();
 
         LocalDateTime desde = LocalDateTime.now().minusMinutes(MAX_ANTIGUEDAD_REPORTE_MIN);
-        ReporteGps[] tramo = ultimoTramoDeUnPasajero(reporteGpsService.obtenerRecientes(idRuta, desde));
-        if (tramo == null) {
+        List<ReporteGps> recientes = reporteGpsService.obtenerRecientes(idRuta, desde);
+        int numeroColaboradores = (int) recientes.stream()
+                .map(r -> r.getUsuario().getIdUsuario()).distinct().count();
+        ReporteGps[] tramo = ultimoTramoDeUnPasajero(recientes);
+        if (tramo == null || numeroColaboradores < colaboradoresMinimos) {
             return simular(ruta);
         }
         ReporteGps reciente = tramo[0];
@@ -240,7 +254,8 @@ public class EtaServiceImpl implements EtaService {
 
         log.info("ETA REAL ruta {}: {} min al paradero {}", idRuta, minutosEstimados, siguiente.getIdParadero());
 
-        return new EtaResponseDTO(idRuta, siguiente.getIdParadero(), minutosEstimados, velocidadKmh, "REAL");
+        return new EtaResponseDTO(idRuta, siguiente.getIdParadero(), minutosEstimados, velocidadKmh,
+                "REAL", numeroColaboradores, confianzaDe(numeroColaboradores));
     }
 
     /**
@@ -325,7 +340,7 @@ public class EtaServiceImpl implements EtaService {
 
         log.debug("ETA SIMULADO ruta {}: {} min (frecuencia {} min)", ruta.getIdRuta(), minutos, frecuencia);
 
-        return new EtaResponseDTO(ruta.getIdRuta(), null, (double) minutos, null, "SIMULADO");
+        return new EtaResponseDTO(ruta.getIdRuta(), null, (double) minutos, null, "SIMULADO", 0, "BAJA");
     }
 
     private double distanciaHaversine(double lat1, double lon1, double lat2, double lon2) {
