@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/routes.dart';
 import 'core/theme/app_theme.dart';
+import 'data/api/almacen_sesion.dart';
 import 'data/api/auth_service.dart';
 import 'data/lugares/buscador_lugares.dart';
 import 'data/models/lugar.dart';
@@ -23,7 +24,11 @@ class PiuraGoApp extends StatelessWidget {
     this.mostrarMapaBase = true,
     this.servicioUbicacion,
     this.sesionUbicacion,
+    this.almacen,
   });
+
+  /// Almacenamiento local para recordar la elección de compartir ubicación.
+  final AlmacenSesion? almacen;
 
   /// Fuente de datos de las rutas. Si no se indica, se usan datos de prueba.
   final RutasRepository? rutasRepository;
@@ -80,6 +85,7 @@ class PiuraGoApp extends StatelessWidget {
             mostrarMapa: mostrarMapaBase,
             servicioUbicacion: ubicacion,
             sesionUbicacion: sesionUbicacion ?? _sesionPorDefecto,
+            almacen: almacen,
           );
         },
         AppRoutes.congestion: (_) => CongestionPage(repository: repository),

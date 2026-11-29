@@ -72,7 +72,7 @@ void main() {
     expect(find.text('10 paraderos'), findsOneWidget);
     expect(find.text('Gobierno Regional'), findsWidgets);
     expect(find.text('Lugares por los que pasa'), findsOneWidget);
-    expect(find.text('Compartir ruta'), findsOneWidget);
+    expect(find.text('Estoy a bordo'), findsOneWidget);
     expect(find.text('Marcar como superada'), findsOneWidget);
   });
 

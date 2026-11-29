@@ -1121,11 +1121,13 @@ class _InterruptorCompartir extends StatelessWidget {
                     color: AppColors.success,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Compartiendo tu ubicación',
-                    style: AppText.small.copyWith(
-                      color: AppColors.success,
-                      fontWeight: FontWeight.w600,
+                  Flexible(
+                    child: Text(
+                      'Compartiendo tu ubicación',
+                      style: AppText.small.copyWith(
+                        color: AppColors.success,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

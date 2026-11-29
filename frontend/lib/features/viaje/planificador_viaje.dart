@@ -396,6 +396,10 @@ class PlanificadorViaje extends ChangeNotifier {
         ? paraderos.sublist(1, iBaja)
         : const <Paradero>[];
     _paraderos = {..._paraderos, ruta.idRuta: paraderos};
+    // Origen y destino aproximados (subida y bajada) para que la guía muestre
+    // nombres aunque se entre directamente a bordo, sin planificar.
+    _origen = Lugar(sube.nombre, LatLng(sube.latitud, sube.longitud));
+    _destino = Lugar(baja.nombre, LatLng(baja.latitud, baja.longitud));
     _elegida = OpcionViaje(
       ruta: ruta,
       sube: sube,

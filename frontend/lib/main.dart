@@ -53,6 +53,7 @@ Future<void> main() async {
       authService: _datosPrueba ? null : authService,
       buscadorLugares: buscador,
       lugaresConocidos: lugaresPiura,
+      almacen: AlmacenSesionSegura(),
     ),
   );
 }
