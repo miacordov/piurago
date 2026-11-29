@@ -124,9 +124,10 @@ void main() {
       expect(opcion.ruta, same(r));
       expect(opcion.sube.nombre, 'Norte');
       expect(opcion.baja.nombre, 'Sur');
-      expect(opcion.metrosSubida, closeTo(111.19, 0.05));
-      expect(opcion.metrosBajada, closeTo(111.19, 0.05));
-      expect(opcion.metrosTotales, closeTo(222.39, 0.1));
+      // 111 m en línea recta, por las calles x 1.3 (factorCaminata).
+      expect(opcion.metrosSubida, closeTo(111.19 * 1.3, 0.1));
+      expect(opcion.metrosBajada, closeTo(111.19 * 1.3, 0.1));
+      expect(opcion.metrosTotales, closeTo(222.39 * 1.3, 0.2));
       expect(opcion.minutosSubida, 2);
       expect(opcion.minutosBajada, 2);
     });
@@ -136,14 +137,14 @@ void main() {
       final resultado = buscar(
         [ruta(1, 'Dentro'), ruta(2, 'Fuera')],
         {
-          // Unos 589 m al subir: entra.
+          // 456 m en línea recta, unos 593 m por las calles: entra.
           1: [
-            paraderoPrueba(1, 'Norte', -5.2053),
+            paraderoPrueba(1, 'Norte', -5.2041),
             paraderoPrueba(2, 'Sur', -5.2200),
           ],
-          // Unos 612 m al subir: queda fuera.
+          // 478 m en línea recta, unos 622 m por las calles: queda fuera.
           2: [
-            paraderoPrueba(3, 'Norte', -5.2055),
+            paraderoPrueba(3, 'Norte', -5.2043),
             paraderoPrueba(4, 'Sur', -5.2200),
           ],
         },

@@ -239,7 +239,7 @@ void main() {
 
     expect(tarjeta('Línea A'), findsOneWidget);
     expect(
-      find.text('Baja en Hospital Sur · 56 m a pie (1 min)'),
+      find.text('Baja en Hospital Sur · 72 m a pie (1 min)'),
       findsOneWidget,
     );
   });
@@ -384,7 +384,7 @@ void main() {
     expect(enResumen('Desde  Mercado Central'), findsOneWidget);
     expect(enResumen('Hasta  Hospital Sur'), findsOneWidget);
     expect(
-      find.text('Sube en Mercado Chico · 222 m a pie (3 min)'),
+      find.text('Sube en Mercado Chico · 289 m a pie (4 min)'),
       findsOneWidget,
     );
     // La línea fuera de servicio no aparece.
@@ -465,13 +465,16 @@ void main() {
     expect(tarjeta('Línea A'), findsOneWidget);
   });
 
-  testWidgets('sin resultados muestra el aviso', (tester) async {
+  testWidgets('sin línea directa ofrece un transbordo', (tester) async {
     fijarPantalla(tester, escritorio);
     await irAlMapa(tester);
 
+    // Ninguna línea va de Plaza Norte a Estadio Lejano: la A lleva a Mercado
+    // Central y a 22 m pasa la C.
     await viajar(tester, 'Estadio Lejano', 'Plaza Norte');
 
-    expect(find.text('No encontramos una ruta'), findsOneWidget);
+    expect(find.text('No encontramos una ruta'), findsNothing);
+    expect(find.text('A-01 › caminar 1 min › C-03'), findsOneWidget);
   });
 
   testWidgets('a menos de 300 m sugiere ir caminando', (tester) async {

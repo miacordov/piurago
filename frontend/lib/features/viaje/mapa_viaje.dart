@@ -38,7 +38,14 @@ class MapaViaje extends StatelessWidget {
         final destino = planificador.destino?.posicion;
         final elegida = planificador.elegida;
         final sube = elegida == null ? null : posicionDe(elegida.sube);
-        final baja = elegida == null ? null : posicionDe(elegida.baja);
+        // Donde se baja al final (con transbordo, de la segunda línea).
+        final baja = elegida == null ? null : posicionDe(elegida.bajaFinal);
+        final segundo = elegida?.segundoTramo;
+        final bajaPrimera = segundo == null ? null : posicionDe(elegida!.baja);
+        final subeSegunda = segundo == null ? null : posicionDe(segundo.sube);
+        final trazadoSegunda = segundo == null
+            ? const <LatLng>[]
+            : planificador.trazadoDe(segundo.ruta.idRuta);
         return RutaMap(
           paraderos: elegida == null
               ? const []
@@ -48,14 +55,31 @@ class MapaViaje extends StatelessWidget {
               : planificador.trazadoDe(elegida.ruta.idRuta),
           paraderosDestacados: elegida == null
               ? const []
-              : [elegida.sube, elegida.baja],
+              : [
+                  for (final t in elegida.tramos) ...[t.sube, t.baja],
+                ],
           esDemostracion: esDemostracion,
           mostrarTeselas: mostrarTeselas,
           ubicacion: ubicacion,
           alTocar: planificador.fijarPunto,
-          encuadre: [?origen, ?sube, ?baja, ?destino],
+          encuadre: [
+            ?origen,
+            ?sube,
+            ?bajaPrimera,
+            ?subeSegunda,
+            ?baja,
+            ?destino,
+          ],
           lineasExtra: [
             if (origen != null && sube != null) _caminata(origen, sube),
+            if (bajaPrimera != null && subeSegunda != null)
+              _caminata(bajaPrimera, subeSegunda),
+            if (trazadoSegunda.length >= 2)
+              Polyline(
+                points: trazadoSegunda,
+                strokeWidth: 4,
+                color: AppColors.primary.withValues(alpha: 0.6),
+              ),
             if (baja != null && destino != null) _caminata(baja, destino),
           ],
           marcadoresExtra: [

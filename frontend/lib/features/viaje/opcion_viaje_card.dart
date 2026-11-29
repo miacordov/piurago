@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
+import '../../data/models/ruta.dart';
 import '../routes/ruta_card.dart';
 import 'busqueda_viaje.dart';
 import 'planificador_viaje.dart';
@@ -12,10 +13,57 @@ String textoSubida(OpcionViaje o) =>
     'Sube en ${o.sube.nombre} · ${o.metrosSubida.round()} m a pie '
     '(${o.minutosSubida} min)';
 
-/// "Baja en Real Plaza · 80 m a pie (1 min)".
+/// "Baja en Real Plaza · 80 m a pie (1 min)": el último paradero del viaje
+/// (con transbordo, el de la segunda línea).
 String textoBajada(OpcionViaje o) =>
-    'Baja en ${o.baja.nombre} · ${o.metrosBajada.round()} m a pie '
+    'Baja en ${o.bajaFinal.nombre} · ${o.metrosBajada.round()} m a pie '
     '(${o.minutosBajada} min)';
+
+String _codigo(Ruta ruta) => ruta.codigo ?? ruta.nombre;
+
+/// "RD-10 › caminar 2 min › RD-12" con transbordo; null si es directa.
+String? textoTransbordo(OpcionViaje o) {
+  final segundo = o.segundoTramo;
+  if (segundo == null) return null;
+  return '${_codigo(o.ruta)} › caminar ${o.minutosTransbordo} min › '
+      '${_codigo(segundo.ruta)}';
+}
+
+/// Paso de la guía entre las dos líneas: "Camina a Óvalo Bolognesi" y
+/// "Baja en Sánchez Cerro y camina 150 m (2 min)".
+(String, String) textosTransbordo(OpcionViaje o) {
+  final segundo = o.segundoTramo!;
+  return (
+    'Camina a ${segundo.sube.nombre}',
+    'Baja en ${o.baja.nombre} y camina ${o.metrosTransbordo.round()} m '
+        '(${o.minutosTransbordo} min)',
+  );
+}
+
+/// "Sube a la línea RD-12": el paso de esperar la segunda línea.
+String textoSubirSegundaLinea(OpcionViaje o) =>
+    'Sube a la línea ${_codigo(o.segundoTramo!.ruta)}';
+
+/// Metros redondeados a 50 para no aparentar una precisión que no hay.
+int _metrosRedondos(double metros) => (metros / 50).round() * 50;
+
+/// Opción encontrada con la caminata relajada: "La línea RD-10 te deja a
+/// 900 m de tu destino (≈ 12 min a pie)". Null si la caminata es normal.
+String? textoCaminataLarga(OpcionViaje o) {
+  if (!o.caminataLarga) return null;
+  final linea = _codigo(o.ruta);
+  if (o.metrosBajada >= o.metrosSubida) {
+    return 'La línea $linea te deja a ${_metrosRedondos(o.metrosBajada)} m '
+        'de tu destino (≈ ${o.minutosBajada} min a pie)';
+  }
+  return 'La línea $linea pasa a ${_metrosRedondos(o.metrosSubida)} m '
+      'de tu origen (≈ ${o.minutosSubida} min a pie)';
+}
+
+/// Sin ninguna opción, ni con transbordo ni caminando más.
+const textoSinResultados =
+    'Ninguna línea pasa cerca, ni con un transbordo. Mueve el pin a una '
+    'avenida cercana o prueba otro destino.';
 
 /// "Pasa cada ~10 min", si se conoce la frecuencia.
 String? textoFrecuencia(OpcionViaje o) => o.frecuenciaMinutos == null
@@ -74,12 +122,15 @@ String? textoFueraDeHorario(OpcionViaje o) {
 
 /// Título y detalle del paso "a bordo" de la guía. Con GPS cuenta los
 /// paraderos que faltan ([restantes]) y muestra el [aviso] para bajarse.
+/// Con transbordo, [tramo] dice en qué línea se va (0 la primera, 1 la
+/// segunda).
 (String, String) textosABordo(
   OpcionViaje o,
   int? restantes,
-  AvisoBajada? aviso,
-) {
-  final baja = o.baja.nombre;
+  AvisoBajada? aviso, {
+  int tramo = 0,
+}) {
+  final baja = o.tramos[tramo].baja.nombre;
   return switch (aviso) {
     AvisoBajada.aqui => ('Bájate aquí', 'Estás llegando a $baja'),
     AvisoBajada.proxima => (
@@ -151,6 +202,8 @@ class OpcionViajeCard extends StatelessWidget {
     final trafico = textoTrafico(opcion);
     final masRapida = textoMasRapida(opcion);
     final tramoLento = textoTramoLento(opcion);
+    final transbordo = textoTransbordo(opcion);
+    final caminataLarga = textoCaminataLarga(opcion);
     return Material(
       color: elegida ? AppColors.background : AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -228,6 +281,22 @@ class OpcionViajeCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (caminataLarga != null) ...[
+                const SizedBox(height: 8),
+                _Aviso(
+                  icono: Icons.directions_walk,
+                  texto: caminataLarga,
+                  color: AppColors.warning,
+                ),
+              ],
+              if (transbordo != null) ...[
+                const SizedBox(height: 8),
+                _Aviso(
+                  icono: Icons.transfer_within_a_station,
+                  texto: transbordo,
+                  color: AppColors.primary,
+                ),
+              ],
               if (masRapida != null) ...[
                 const SizedBox(height: 8),
                 _Aviso(
@@ -331,16 +400,17 @@ class _Itinerario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colores = ColoresDeTono.de(opcion.ruta.tono);
     const flecha = Icon(
       Icons.chevron_right,
       size: 18,
       color: AppColors.textMuted,
     );
+    final segundo = opcion.segundoTramo;
     return Semantics(
       label:
           '${opcion.minutosSubida} minutos a pie, línea '
           '${opcion.ruta.codigo ?? opcion.ruta.nombre}, '
+          '${segundo == null ? '' : '${opcion.minutosTransbordo} minutos a pie, línea ${segundo.ruta.codigo ?? segundo.ruta.nombre}, '}'
           '${opcion.minutosBajada} minutos a pie',
       child: ExcludeSemantics(
         child: Wrap(
@@ -350,32 +420,51 @@ class _Itinerario extends StatelessWidget {
           children: [
             _APie(minutos: opcion.minutosSubida),
             flecha,
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: colores.fondo,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.directions_bus, size: 15, color: colores.icono),
-                  const SizedBox(width: 4),
-                  Text(
-                    opcion.ruta.codigo ?? '—',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: colores.icono,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _ChipLinea(ruta: opcion.ruta),
+            if (segundo != null) ...[
+              flecha,
+              _APie(minutos: opcion.minutosTransbordo),
+              flecha,
+              _ChipLinea(ruta: segundo.ruta),
+            ],
             flecha,
             _APie(minutos: opcion.minutosBajada),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// La línea con su color y su código, en la tira del recorrido.
+class _ChipLinea extends StatelessWidget {
+  const _ChipLinea({required this.ruta});
+
+  final Ruta ruta;
+
+  @override
+  Widget build(BuildContext context) {
+    final colores = ColoresDeTono.de(ruta.tono);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: colores.fondo,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.directions_bus, size: 15, color: colores.icono),
+          const SizedBox(width: 4),
+          Text(
+            ruta.codigo ?? '—',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: colores.icono,
+            ),
+          ),
+        ],
       ),
     );
   }

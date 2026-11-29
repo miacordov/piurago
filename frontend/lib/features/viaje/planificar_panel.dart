@@ -414,10 +414,8 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
           )
         else
           const _Aviso(
-            titulo: 'No encontramos una ruta directa',
-            texto:
-                'Puede que ese tramo no esté registrado todavía. Prueba con '
-                'un destino cercano o toca un punto en el mapa.',
+            titulo: 'No encontramos una ruta',
+            texto: textoSinResultados,
             icono: Icons.search_off,
           ),
       ],
@@ -883,21 +881,24 @@ class _GuiaViaje extends StatelessWidget {
   final PlanificadorViaje planificador;
   final bool esDemostracion;
 
-  /// Pasos con número; "Llegaste" no cuenta.
-  static const totalPasos = 4;
-
   @override
   Widget build(BuildContext context) {
     final o = planificador.elegida!;
     final paso = planificador.paso!;
+    // Pasos con número ("Llegaste" no cuenta): 4, o 7 con transbordo.
+    final totalPasos = planificador.totalPasos;
+    final numero = planificador.numeroPaso!;
     final destino = planificador.destino!.nombre;
-    final codigo = o.ruta.codigo ?? o.ruta.nombre;
-    final frecuencia = o.frecuenciaMinutos;
+    final tramo = planificador.tramoEnCurso!;
+    final segunda = planificador.indiceTramo == 1;
+    final codigo = tramo.ruta.codigo ?? tramo.ruta.nombre;
+    final frecuencia = tramo.ruta.frecuenciaMinutos;
     final aviso = planificador.avisoBajada;
     final (tituloABordo, detalleABordo) = textosABordo(
       o,
       planificador.paraderosRestantes,
       aviso,
+      tramo: planificador.indiceTramo,
     );
     final (titulo, detalle, boton, icono) = switch (paso) {
       PasoViaje.caminarAlParadero => (
@@ -908,10 +909,13 @@ class _GuiaViaje extends StatelessWidget {
         Icons.directions_walk,
       ),
       PasoViaje.esperarBus => (
-        'Espera el bus $codigo',
-        frecuencia == null
-            ? o.ruta.nombre
-            : '${o.ruta.nombre} · pasa cada ~$frecuencia min',
+        segunda ? textoSubirSegundaLinea(o) : 'Espera el bus $codigo',
+        [
+          if (segunda) tramo.sube.nombre,
+          frecuencia == null
+              ? tramo.ruta.nombre
+              : '${tramo.ruta.nombre} · pasa cada ~$frecuencia min',
+        ].join(' · '),
         'Ya subí',
         Icons.directions_bus_outlined,
       ),
@@ -922,6 +926,12 @@ class _GuiaViaje extends StatelessWidget {
         aviso == null
             ? Icons.event_seat_outlined
             : Icons.notifications_active_outlined,
+      ),
+      PasoViaje.caminarAlTransbordo => (
+        textosTransbordo(o).$1,
+        textosTransbordo(o).$2,
+        'Ya llegué',
+        Icons.transfer_within_a_station,
       ),
       PasoViaje.caminarAlDestino => (
         'Camina a tu destino',
@@ -943,15 +953,13 @@ class _GuiaViaje extends StatelessWidget {
         const Text('EN VIAJE', style: AppText.eyebrow),
         const SizedBox(height: 6),
         Text(
-          llegaste ? 'Fin del viaje' : 'Paso ${paso.index + 1} de $totalPasos',
+          llegaste ? 'Fin del viaje' : 'Paso $numero de $totalPasos',
           style: AppText.small,
         ),
         const SizedBox(height: 8),
         // Barra de progreso: un tramo por paso, los hechos en color.
         Semantics(
-          label: llegaste
-              ? 'Viaje completo'
-              : 'Paso ${paso.index + 1} de $totalPasos',
+          label: llegaste ? 'Viaje completo' : 'Paso $numero de $totalPasos',
           child: ExcludeSemantics(
             child: Row(
               children: [
@@ -961,7 +969,7 @@ class _GuiaViaje extends StatelessWidget {
                     child: Container(
                       height: 6,
                       decoration: BoxDecoration(
-                        color: i <= paso.index
+                        color: i < numero
                             ? (llegaste ? AppColors.success : AppColors.primary)
                             : AppColors.track,
                         borderRadius: BorderRadius.circular(3),

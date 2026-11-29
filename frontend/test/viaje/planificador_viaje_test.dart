@@ -12,6 +12,10 @@ import 'repositorio_prueba.dart';
 Lugar lugar(PlanificadorViaje p, String nombre) =>
     p.catalogo.firstWhere((l) => l.nombre == nombre);
 
+/// Un punto a más de 1200 m de toda línea: no hay ni transbordo ni
+/// caminata larga.
+const lejos = Lugar('Lejos', LatLng(-5.40, -80.80));
+
 Future<PlanificadorViaje> cargado([RepositorioPrueba? repositorio]) async {
   final planificador = PlanificadorViaje(repositorio ?? RepositorioPrueba());
   await planificador.cargar();
@@ -81,7 +85,7 @@ void main() {
   test('sin resultados', () async {
     final planificador = await cargado();
     planificador
-      ..fijarDestino(lugar(planificador, 'Estadio Lejano'))
+      ..fijarDestino(lejos)
       ..fijarOrigen(lugar(planificador, 'Plaza Norte'));
 
     expect(planificador.estado, EstadoViaje.sinResultados);
@@ -102,7 +106,7 @@ void main() {
   test('cambiar el origen repite la búsqueda; borrarlo la quita', () async {
     final planificador = await conResultados();
 
-    planificador.fijarOrigen(lugar(planificador, 'Estadio Lejano'));
+    planificador.fijarOrigen(lejos);
     expect(planificador.estado, EstadoViaje.sinResultados);
 
     planificador.fijarOrigen(null);
@@ -420,9 +424,9 @@ void main() {
   test(
     'al llegar los ETA reordena por tiempo sin cambiar la elegida',
     () async {
-      // La Línea B pasa justo ahora: queda más rápida que la A.
+      // La próxima unidad de la A tarda 20 min: queda más lenta que la B.
       final repositorio = RepositorioConEta({
-        2: const Eta(minutos: 0, simulado: false),
+        1: const Eta(minutos: 20, simulado: false),
       });
       final p = await cargado(repositorio);
       p

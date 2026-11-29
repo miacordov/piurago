@@ -30,10 +30,15 @@ enum EstadoViaje {
 
 /// Pasos de la guía de viaje. El pasajero avanza cada paso a mano: no se usa
 /// el GPS ni se comparte la ubicación.
+///
+/// Con transbordo, después del primer "a bordo" viene [caminarAlTransbordo]
+/// ("Baja en X", "Camina a Y") y se repiten [esperarBus] ("Sube a la línea
+/// B") y [aBordo] con la segunda línea (ver [PlanificadorViaje.tramoEnCurso]).
 enum PasoViaje {
   caminarAlParadero,
   esperarBus,
   aBordo,
+  caminarAlTransbordo,
   caminarAlDestino,
   llegaste,
 }
@@ -163,6 +168,42 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Paso actual de la guía, o null si no hay un viaje iniciado.
   PasoViaje? get paso => _paso;
 
+  /// En qué línea va la guía: 0 la primera, 1 la segunda (con transbordo).
+  int _tramo = 0;
+  int get indiceTramo => _tramo;
+
+  /// La línea de la guía en curso (la que se espera o en la que se va), o
+  /// null si no hay línea elegida.
+  TramoBus? get tramoEnCurso => _elegida?.tramos[_tramo];
+
+  /// Pasos con número de la guía ("Llegaste" no cuenta): 4 en un viaje
+  /// directo y 7 con transbordo.
+  int get totalPasos => _elegida?.esTransbordo == true ? 7 : 4;
+
+  /// Número del paso actual (1 a [totalPasos]); null sin viaje iniciado.
+  int? get numeroPaso {
+    final paso = _paso;
+    if (paso == null) return null;
+    if (_elegida?.esTransbordo != true) {
+      return switch (paso) {
+        PasoViaje.caminarAlParadero => 1,
+        PasoViaje.esperarBus => 2,
+        PasoViaje.aBordo => 3,
+        PasoViaje.caminarAlTransbordo || PasoViaje.caminarAlDestino => 4,
+        PasoViaje.llegaste => 5,
+      };
+    }
+    final segundo = _tramo == 1 ? 3 : 0;
+    return switch (paso) {
+      PasoViaje.caminarAlParadero => 1,
+      PasoViaje.esperarBus => 2 + segundo,
+      PasoViaje.aBordo => 3 + segundo,
+      PasoViaje.caminarAlTransbordo => 4,
+      PasoViaje.caminarAlDestino => 7,
+      PasoViaje.llegaste => 8,
+    };
+  }
+
   /// A bordo y con GPS: paraderos que faltan hasta el de bajada. Null si no
   /// se va a bordo o no hay ubicación.
   int? get paraderosRestantes => _restantes;
@@ -201,12 +242,13 @@ class PlanificadorViaje extends ChangeNotifier {
   void _asegurarReportador() {
     if (_reportador != null) return;
     final repo = _repository;
-    final o = _elegida;
-    if (!_compartiendo || o == null) return;
+    final tramo = tramoEnCurso;
+    if (!_compartiendo || tramo == null) return;
     if (repo is! FuenteReportesGps) return;
+    // Con transbordo se reporta con la línea en la que se va ahora.
     _reportador = ReportadorGpsColaborativo(
       repositorio: repo as FuenteReportesGps,
-      idRuta: o.ruta.idRuta,
+      idRuta: tramo.ruta.idRuta,
       reloj: _reloj,
       alParecerOtraLinea: () {
         _pareceOtraLinea = true;
@@ -380,6 +422,7 @@ class PlanificadorViaje extends ChangeNotifier {
   void iniciarViaje() {
     if (_elegida == null) return;
     _paso = PasoViaje.caminarAlParadero;
+    _tramo = 0;
     _limpiarABordo();
     _agradecerCompartir = false;
     _inicioViaje = _reloj();
@@ -428,6 +471,7 @@ class PlanificadorViaje extends ChangeNotifier {
     );
     _opciones = [_elegida!];
     _paso = PasoViaje.aBordo;
+    _tramo = 0;
     _agradecerCompartir = false;
     _inicioViaje = _reloj();
     _limpiarABordo();
@@ -443,7 +487,18 @@ class PlanificadorViaje extends ChangeNotifier {
   void avanzarPaso() {
     final paso = _paso;
     if (paso == null || paso == PasoViaje.llegaste) return;
-    _paso = PasoViaje.values[paso.index + 1];
+    final transbordo = _elegida?.esTransbordo == true;
+    _paso = switch (paso) {
+      PasoViaje.caminarAlParadero => PasoViaje.esperarBus,
+      PasoViaje.esperarBus => PasoViaje.aBordo,
+      PasoViaje.aBordo when transbordo && _tramo == 0 =>
+        PasoViaje.caminarAlTransbordo,
+      PasoViaje.aBordo => PasoViaje.caminarAlDestino,
+      PasoViaje.caminarAlTransbordo => PasoViaje.esperarBus,
+      PasoViaje.caminarAlDestino => PasoViaje.llegaste,
+      PasoViaje.llegaste => PasoViaje.llegaste,
+    };
+    if (paso == PasoViaje.caminarAlTransbordo) _tramo = 1;
     _limpiarABordo();
     // Al bajar (se deja el paso "a bordo") se detiene el reporte y se agradece.
     if (paso == PasoViaje.aBordo && _paso != PasoViaje.aBordo) {
@@ -473,7 +528,7 @@ class PlanificadorViaje extends ChangeNotifier {
   /// faltan. Avisa "en la próxima" cuando falta uno y "aquí" cerca del de
   /// bajada; cada aviso se da una sola vez y no vuelve atrás.
   void _seguirABordo(LatLng punto) {
-    final o = _elegida;
+    final o = tramoEnCurso;
     if (o == null) return;
     final camino = [o.sube, ...o.paraderosIntermedios, o.baja];
     var cercano = 0;

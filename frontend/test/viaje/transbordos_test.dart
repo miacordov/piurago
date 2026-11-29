@@ -374,8 +374,8 @@ void main() {
         expect(p.paso, PasoViaje.llegaste);
 
         // Con A a bordo; al subir a la B se reporta enseguida con la última
-      // posición y luego en el camino: siempre con la línea en curso.
-      expect([for (final r in repo.reportes) r.idRuta], [1, 2, 2]);
+        // posición y luego en el camino: siempre con la línea en curso.
+        expect([for (final r in repo.reportes) r.idRuta], [1, 2, 2]);
       },
     );
 
