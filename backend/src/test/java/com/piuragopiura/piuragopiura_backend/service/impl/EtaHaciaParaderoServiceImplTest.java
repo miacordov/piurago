@@ -46,7 +46,13 @@ class EtaHaciaParaderoServiceImplTest {
         Cache<Long, EtaResponseDTO> cache = CacheBuilder.newBuilder().build();
         Cache<String, EtaParaderoResponseDTO> cacheParadero = CacheBuilder.newBuilder().build();
         service = new EtaServiceImpl(reporteGpsService, paraderoRepository, rutaRepository,
-                historicoRepository, cache, cacheParadero);
+                historicoRepository, cache, cacheParadero, 1);
+    }
+
+    private EtaServiceImpl serviceConMinimo(int colaboradoresMinimos) {
+        return new EtaServiceImpl(reporteGpsService, paraderoRepository, rutaRepository,
+                historicoRepository, CacheBuilder.newBuilder().build(),
+                CacheBuilder.newBuilder().build(), colaboradoresMinimos);
     }
 
     // ---------- fixtures ----------
@@ -147,6 +153,28 @@ class EtaHaciaParaderoServiceImplTest {
         assertThat(eta.velocidadKmh()).isPositive();
         assertThat(eta.edadDatoSegundos()).isNotNull();
         assertThat(eta.frecuenciaMinutos()).isNull();
+        assertThat(eta.numeroColaboradores()).isEqualTo(2);
+        assertThat(eta.confianza()).isEqualTo("ALTA");
+    }
+
+    @Test
+    void conUnSoloColaboradorYMinimoDeDosDevuelveSimulado() {
+        LocalDateTime ahora = LocalDateTime.now();
+        when(rutaRepository.findById(1L)).thenReturn(Optional.of(ruta(10)));
+        when(paraderoRepository.findByRuta_IdRutaOrderByOrdenSecuencialAsc(1L))
+                .thenReturn(paraderos());
+        lenient().when(historicoRepository
+                .findByRuta_IdRutaAndFranjaHorariaAndDiaSemanaAndParaderoIsNull(any(), any(), any()))
+                .thenReturn(Optional.empty());
+        when(reporteGpsService.obtenerRecientes(eq(1L), any())).thenReturn(List.of(
+                reporte(10L, -5.201, ahora.minusSeconds(10)),
+                reporte(10L, -5.199, ahora.minusSeconds(40))));
+
+        EtaParaderoResponseDTO eta = serviceConMinimo(2).calcularEtaHaciaParadero(1L, 3L);
+
+        assertThat(eta.origen()).isEqualTo("SIMULADO");
+        assertThat(eta.numeroBuses()).isZero();
+        assertThat(eta.confianza()).isEqualTo("BAJA");
     }
 
     @Test
