@@ -23,8 +23,9 @@ class ResumenViaje {
 }
 
 /// Panel lateral cuando el usuario está en viaje en vivo (referencia 06-viaje-en-vivo.png).
-/// Muestra el avance colaborativo por paraderos, escucha la posición GPS real
-/// del dispositivo en primer plano y ofrece el botón para finalizar viaje.
+/// El avance por paraderos y el progreso salen de la posición GPS real del
+/// dispositivo (nunca de simulaciones), que también se reporta al backend con
+/// un throttle. Sin señal GPS, muestra un estado de espera sin inventar tiempos.
 class ViajeEnVivoPanel extends StatefulWidget {
   const ViajeEnVivoPanel({
     super.key,
@@ -32,7 +33,6 @@ class ViajeEnVivoPanel extends StatefulWidget {
     required this.paraderos,
     required this.onFinalizarViaje,
     this.esDemostracion = false,
-    this.onParaderoAlcanzado,
     this.onPosicionGpsRecibida,
     this.servicioUbicacion = const GeolocatorServicioUbicacion(),
     this.reloj = DateTime.now,
@@ -47,7 +47,8 @@ class ViajeEnVivoPanel extends StatefulWidget {
 
   /// true con datos de prueba: habilita "Simular avance" (sin backend).
   final bool esDemostracion;
-  final void Function(Paradero paraderoActual)? onParaderoAlcanzado;
+
+  /// Posición GPS real a reportar al backend (ya pasó el throttle).
   final void Function(double latitud, double longitud)? onPosicionGpsRecibida;
   final ServicioUbicacion servicioUbicacion;
 
@@ -62,94 +63,120 @@ class ViajeEnVivoPanel extends StatefulWidget {
 }
 
 class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
+  static const _distancia = Distance();
+
   int _indiceParaderoActual = 0;
-  int _segundosRestantes = 95;
-  Timer? _timer;
+  int _maxIndiceAlcanzado = 0;
+  LatLng? _ultimaPosicion;
+
+  /// En modo demostración, "Simular avance" mueve el índice sin GPS.
+  bool _avanceDemostracion = false;
+
+  late final DateTime _inicio;
+  DateTime? _ultimoReporte;
   StreamSubscription<LatLng>? _gpsSubscription;
+
+  bool get _tieneSenal => _ultimaPosicion != null || _avanceDemostracion;
 
   @override
   void initState() {
     super.initState();
-    _iniciarCuentaRegresiva();
+    _inicio = widget.reloj();
     _iniciarEscuchaGps();
-    if (widget.paraderos.isNotEmpty) {
-      widget.onParaderoAlcanzado?.call(widget.paraderos.first);
-    }
   }
 
   void _iniciarEscuchaGps() {
     _gpsSubscription = widget.servicioUbicacion.escucharPosicion().listen(
-      (pos) {
-        if (!mounted) return;
-        widget.onPosicionGpsRecibida?.call(pos.latitude, pos.longitude);
-      },
+      _alRecibirPosicion,
       onError: (_) {},
+    );
+  }
+
+  void _alRecibirPosicion(LatLng pos) {
+    if (!mounted) return;
+    setState(() {
+      _ultimaPosicion = pos;
+      _indiceParaderoActual = _paraderoMasCercano(pos);
+      if (_indiceParaderoActual > _maxIndiceAlcanzado) {
+        _maxIndiceAlcanzado = _indiceParaderoActual;
+      }
+    });
+    _reportarSiCorresponde(pos);
+  }
+
+  /// Reporta la posición real al backend respetando el throttle: solo si pasó
+  /// [ViajeEnVivoPanel.throttleReportes] desde el último envío.
+  void _reportarSiCorresponde(LatLng pos) {
+    final ahora = widget.reloj();
+    final ultimo = _ultimoReporte;
+    if (ultimo != null && ahora.difference(ultimo) < widget.throttleReportes) {
+      return;
+    }
+    _ultimoReporte = ahora;
+    widget.onPosicionGpsRecibida?.call(pos.latitude, pos.longitude);
+  }
+
+  /// Índice del paradero de la línea más cercano a [punto] (idea de
+  /// PlanificadorViaje._seguirABordo).
+  int _paraderoMasCercano(LatLng punto) {
+    var cercano = 0;
+    var mejor = double.infinity;
+    for (final (i, p) in widget.paraderos.indexed) {
+      final d = _distancia(punto, LatLng(p.latitud, p.longitud));
+      if (d < mejor) {
+        mejor = d;
+        cercano = i;
+      }
+    }
+    return cercano;
+  }
+
+  void _avanzarParaderoManual() {
+    if (_indiceParaderoActual >= widget.paraderos.length - 1) return;
+    setState(() {
+      _avanceDemostracion = true;
+      _indiceParaderoActual++;
+      if (_indiceParaderoActual > _maxIndiceAlcanzado) {
+        _maxIndiceAlcanzado = _indiceParaderoActual;
+      }
+    });
+    // Nunca reporta al backend: es solo una demostración local.
+  }
+
+  void _finalizar() {
+    final minutos = widget.reloj().difference(_inicio).inMinutes;
+    widget.onFinalizarViaje(
+      ResumenViaje(
+        duracionMinutos: minutos < 1 ? 1 : minutos,
+        paraderosRecorridos: _tieneSenal ? _maxIndiceAlcanzado + 1 : 0,
+      ),
     );
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    // Cancela la suscripción GPS: al salir o finalizar deja de reportar.
     _gpsSubscription?.cancel();
     super.dispose();
-  }
-
-  void _iniciarCuentaRegresiva() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        if (_segundosRestantes > 0) {
-          _segundosRestantes--;
-        } else {
-          // Avanza simuladamente al siguiente paradero al llegar a 0
-          if (_indiceParaderoActual < widget.paraderos.length - 1) {
-            _indiceParaderoActual++;
-            _segundosRestantes = 120;
-            widget.onParaderoAlcanzado
-                ?.call(widget.paraderos[_indiceParaderoActual]);
-          }
-        }
-      });
-    });
-  }
-
-  void _avanzarParaderoManual() {
-    if (_indiceParaderoActual < widget.paraderos.length - 1) {
-      setState(() {
-        _indiceParaderoActual++;
-        _segundosRestantes = 110;
-      });
-      widget.onParaderoAlcanzado?.call(widget.paraderos[_indiceParaderoActual]);
-    }
-  }
-
-  void _finalizar() {
-    // RED: todavía usa valores simulados (duración fija y todos los paraderos).
-    widget.onFinalizarViaje(
-      ResumenViaje(
-        duracionMinutos: 14,
-        paraderosRecorridos: widget.paraderos.length,
-      ),
-    );
-  }
-
-  String _formatearTiempo(int seg) {
-    final m = (seg ~/ 60).toString().padLeft(2, '0');
-    final s = (seg % 60).toString().padLeft(2, '0');
-    return '$m:$s';
   }
 
   @override
   Widget build(BuildContext context) {
     final paraderos = widget.paraderos;
     final tieneParaderos = paraderos.isNotEmpty;
-    final paraderoActual = tieneParaderos ? paraderos[_indiceParaderoActual] : null;
+    final paraderoActual = (_tieneSenal && tieneParaderos)
+        ? paraderos[_indiceParaderoActual]
+        : null;
     final siguienteParadero =
-        (tieneParaderos && _indiceParaderoActual < paraderos.length - 1)
-            ? paraderos[_indiceParaderoActual + 1]
-            : null;
+        (_tieneSenal &&
+            tieneParaderos &&
+            _indiceParaderoActual < paraderos.length - 1)
+        ? paraderos[_indiceParaderoActual + 1]
+        : null;
 
-    final progreso = 1.0 - (_segundosRestantes / 120.0).clamp(0.0, 1.0);
+    final progreso = (tieneParaderos && paraderos.length > 1)
+        ? _indiceParaderoActual / (paraderos.length - 1)
+        : 0.0;
 
     return Container(
       color: AppColors.surface,
@@ -201,82 +228,14 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
               style: AppText.small,
             ),
             const SizedBox(height: 20),
-            // Tarjeta de Paradero Actual y Siguiente
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.etaBox,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border),
+            if (!_tieneSenal)
+              _EsperandoGps()
+            else
+              _TarjetaAvance(
+                paraderoActual: paraderoActual,
+                siguienteParadero: siguienteParadero,
+                progreso: progreso,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.near_me, size: 16, color: AppColors.primary),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          paraderoActual != null
-                              ? 'Cerca de: ${paraderoActual.nombre}'
-                              : 'En ruta',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    siguienteParadero != null
-                        ? 'Siguiente: ${siguienteParadero.nombre}'
-                        : 'Llegando al destino final',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Tiempo al próximo paradero:',
-                          style: AppText.small,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _formatearTiempo(_segundosRestantes),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'monospace',
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: progreso,
-                      minHeight: 6,
-                      backgroundColor: AppColors.track,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.primary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             const SizedBox(height: 24),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -293,7 +252,8 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
                     color: AppColors.textMuted,
                   ),
                 ),
-                if (_indiceParaderoActual < paraderos.length - 1)
+                if (widget.esDemostracion &&
+                    _indiceParaderoActual < paraderos.length - 1)
                   TextButton.icon(
                     onPressed: _avanzarParaderoManual,
                     style: TextButton.styleFrom(
@@ -310,8 +270,8 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
               _FilaParaderoEnVivo(
                 indice: i,
                 paradero: paraderos[i],
-                esActual: i == _indiceParaderoActual,
-                yaPaso: i < _indiceParaderoActual,
+                esActual: _tieneSenal && i == _indiceParaderoActual,
+                yaPaso: _tieneSenal && i < _indiceParaderoActual,
               ),
             const SizedBox(height: 24),
             SizedBox(
@@ -339,6 +299,131 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Estado de espera mientras aún no llega la primera posición GPS. No inventa
+/// tiempos ni paraderos.
+class _EsperandoGps extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.etaBox,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: const Row(
+        children: [
+          Icon(Icons.gps_not_fixed, size: 18, color: AppColors.primary),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Esperando tu ubicación GPS…',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.text,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta con el paradero actual, el siguiente y el progreso del recorrido,
+/// todo derivado de la posición GPS real. El tiempo por paradero solo se
+/// muestra si llega un ETA real (hoy el backend aún no lo entrega por paradero).
+class _TarjetaAvance extends StatelessWidget {
+  const _TarjetaAvance({
+    required this.paraderoActual,
+    required this.siguienteParadero,
+    required this.progreso,
+  });
+
+  final Paradero? paraderoActual;
+  final Paradero? siguienteParadero;
+  final double progreso;
+
+  @override
+  Widget build(BuildContext context) {
+    final etaActual = paraderoActual?.etaMinutos;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.etaBox,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.near_me, size: 16, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  paraderoActual != null
+                      ? 'Cerca de: ${paraderoActual!.nombre}'
+                      : 'En ruta',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            siguienteParadero != null
+                ? 'Siguiente: ${siguienteParadero!.nombre}'
+                : 'Llegando al destino final',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
+            ),
+          ),
+          if (etaActual != null) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Text('Tiempo al próximo paradero:', style: AppText.small),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '$etaActual min',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progreso,
+              minHeight: 6,
+              backgroundColor: AppColors.track,
+              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -391,10 +476,11 @@ class _FilaParaderoEnVivo extends StatelessWidget {
       indicador = const Icon(Icons.check, size: 14, color: AppColors.textMuted);
     } else {
       colorPunto = AppColors.primary;
-      indicador = Text(
-        '+${((indice) * 3)} min',
-        style: AppText.small,
-      );
+      // Solo ETA real por paradero; si no hay, no se muestra tiempo inventado.
+      final eta = paradero.etaMinutos;
+      indicador = eta != null
+          ? Text('$eta min', style: AppText.small)
+          : const SizedBox.shrink();
     }
 
     return Padding(
@@ -428,9 +514,7 @@ class _FilaParaderoEnVivo extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: esActual ? FontWeight.w700 : FontWeight.w400,
-                color: yaPaso
-                    ? AppColors.textMuted
-                    : (esActual ? AppColors.text : AppColors.text),
+                color: yaPaso ? AppColors.textMuted : AppColors.text,
               ),
             ),
           ),

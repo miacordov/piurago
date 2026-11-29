@@ -7,7 +7,6 @@ import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
-import '../../data/api/http_rutas_repository.dart';
 import '../../data/lugares/buscador_lugares.dart';
 import '../../data/models/lugar.dart';
 import '../../data/models/eta.dart';
@@ -329,17 +328,6 @@ class _ContenidoState extends State<_Contenido> {
     }
   }
 
-  void _reportarGps(Paradero paradero) {
-    final repo = widget.repository;
-    if (repo is FuenteReportesGps) {
-      (repo as FuenteReportesGps).reportarGps(
-        idRuta: widget.ruta.idRuta,
-        latitud: paradero.latitud,
-        longitud: paradero.longitud,
-      );
-    }
-  }
-
   void _reportarCoordenadasGps(double lat, double lng) {
     final repo = widget.repository;
     if (repo is FuenteReportesGps) {
@@ -368,7 +356,6 @@ class _ContenidoState extends State<_Contenido> {
             paraderos: widget.paraderos,
             esDemostracion: widget.esDemostracion,
             onFinalizarViaje: _finalizarViaje,
-            onParaderoAlcanzado: _reportarGps,
             onPosicionGpsRecibida: _reportarCoordenadasGps,
             servicioUbicacion: widget.servicioUbicacion,
             reloj: widget.reloj,
