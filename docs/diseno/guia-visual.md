@@ -130,7 +130,14 @@ Al llegar (paso "Listo") se muestra el resumen: círculo verde con check, "Viaje
 
 ### 8. Congestión (`08-congestion.png`)
 "ESTADO DEL TRÁNSITO", "Congestión en Piura", pestañas Ahora / Mañana / Tarde / Noche, tarjeta "Nivel general" con chip ("Tránsito lento") y barras por hora (6h a 20h) en verde, primario y rojo; tres tarjetas ("Demora promedio", "Velocidad promedio", "Puntos críticos") y la lista "TRAMOS CRÍTICOS" con nivel ("Alta") y demora, y el botón "Ver mapa".
-Backend: `GET /api/historico-congestion/ruta/{idRuta}`.
+Backend: `GET /api/historico-congestion/resumen` (y `/exportar` para el Excel).
+
+**Congestión honesta** (`lib/features/congestion/congestion_page.dart`):
+- **Encabezado:** "Tránsito en las líneas con datos", con su nivel (color, ícono y texto), "Basado en N líneas y M viajes de los últimos 28 días" y "Actualizado hace N min" cuando el backend sabe la hora del último recálculo. Con menos de 3 líneas con datos (`lineasMinimasParaNivelGeneral`) aparece "Referencial: todavía pocas líneas con datos": una sola línea no describe la ciudad.
+- **Barras:** la altura de cada barra es la **velocidad promedio** de la franja, así que más alta significa más rápida. Tienen líneas punteadas de referencia en 10 y 18 km/h (umbrales de nivel) y el valor impreso arriba ("8 km/h"). Debajo va el nivel con ícono y texto (Lento, Moderado, Fluido). Una franja sin datos se dibuja con contorno punteado y "Sin datos". No hay tooltips: cada barra se lee con el lector de pantalla ("Mañana: congestión alta, 8 km/h"), igual que las tarjetas ("Velocidad promedio: 8.2 km/h").
+- **Selector:** las franjas van en una sola fila que se desliza de lado, con "Ahora" primero y la franja en curso marcada con "ahora". Cada botón mide al menos 44 dp.
+- **Tramos críticos:** además de "Ver mapa" tienen "**Ver alternativas**", que abre Planificar viaje entre el paradero de inicio y el de fin del tramo. El ranking ya considera la congestión, así que aparecen otras líneas.
+- **Actualizar:** deslizar hacia abajo vuelve a pedir el resumen.
 
 ## Planificar viaje ("¿A dónde vas?")
 

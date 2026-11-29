@@ -672,6 +672,13 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 
 Los parámetros de `recalcular` van **en la URL**, no en el cuerpo. Un anónimo recibe 403.
 
+**`GET /api/historico-congestion/resumen?franjaHoraria=MANANA_PICO&diaSemana=LUN`** (cualquier token). Es la congestión de la pantalla Congestión: nivel, velocidad y demora promedio de las **líneas con datos** en la franja, las cuatro franjas del día y hasta 5 tramos críticos. Además trae:
+- `viajes`: viajes compartidos en los últimos 28 días. No hay una entidad de viaje: se cuenta cada combinación distinta de pasajero + línea + día en `reporte_gps` (consulta nativa `ReporteGpsRepository.contarViajesDesde`). La app lo muestra como "Basado en N líneas y M viajes de los últimos 28 días".
+- `actualizadoEn`: hora de Lima del último recálculo completo (`recalcularTodas`, cada hora). Se guarda **en memoria**, sin columna nueva, así que es `null` desde que el servidor arranca hasta el primer recálculo; la app entonces no muestra "Actualizado hace…".
+- En cada tramo crítico: `idRuta`, `idParaderoDesde` e `idParaderoHasta`, para que la app abra Planificar viaje entre esos paraderos ("Ver alternativas").
+
+Con menos de 3 líneas con datos la app presenta el nivel como **referencial** (`lineasMinimasParaNivelGeneral`): el backend no cambia, solo cómo se lee.
+
 **`GET /api/historico-congestion/velocidades?franjaHoraria=TARDE_PICO&diaSemana=VIE`** (cualquier token). Devuelve en **un solo pedido** la velocidad de todas las líneas con histórico en esa franja y ese día, para que el planificador de la app estime el tiempo en bus sin pedir línea por línea. Sin parámetros usa la franja y el día **de ahora en Lima** (el servidor corre en UTC: se convierte con `America/Lima`). Una franja o un día inválidos responden 400. Aparece solo en Swagger (`/swagger-ui.html`) porque springdoc lee el controller.
 
 ```json

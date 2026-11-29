@@ -840,7 +840,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae los viajes de los últimos 28 días', () => pm.expect(pm.response.json().viajes).to.be.a('number'));",
+                  "pm.test('cada tramo crítico trae su línea y sus paraderos', () => {",
+                  "  pm.response.json().tramosCriticos.forEach(t => pm.expect(t).to.include.keys('idRuta', 'idParaderoDesde', 'idParaderoHasta'));",
+                  "});"
                 ]
               }
             }
@@ -858,7 +862,8 @@
                 "historico-congestion",
                 "resumen"
               ]
-            }
+            },
+            "description": "Resumen de la franja y el día de ahora. Trae `viajes` (pasajero + línea + día, últimos 28 días), `actualizadoEn` (último recálculo, null tras reiniciar el servidor) y, en cada tramo crítico, `idRuta`, `idParaderoDesde` e `idParaderoHasta` para \"Ver alternativas\"."
           }
         },
         {
