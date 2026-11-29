@@ -106,10 +106,7 @@ Future<void> entrarABordo(
   await tester.tap(find.text('Estoy a bordo'));
   await tester.pumpAndSettle();
   await tester.tap(
-    find.descendant(
-      of: find.byType(SimpleDialog),
-      matching: find.text(bajada),
-    ),
+    find.descendant(of: find.byType(SimpleDialog), matching: find.text(bajada)),
   );
   await tester.pumpAndSettle();
 }
@@ -168,34 +165,35 @@ void main() {
     expect(find.text('Estoy a bordo'), findsNothing);
   });
 
-  testWidgets('compartir (opt-in) reporta la posición real, nunca un paradero', (
-    tester,
-  ) async {
-    fijarPantalla(tester, escritorio);
-    final repo = RepoCapturaGps(_paraderosPrueba);
-    final fake = FakeServicioUbicacion(
-      estadoInicial: EstadoPermisoUbicacion.concedido,
-    );
-    await entrarABordo(
-      tester,
-      repository: repo,
-      servicioUbicacion: fake,
-      reloj: () => DateTime(2026, 11, 29, 12),
-    );
+  testWidgets(
+    'compartir (opt-in) reporta la posición real, nunca un paradero',
+    (tester) async {
+      fijarPantalla(tester, escritorio);
+      final repo = RepoCapturaGps(_paraderosPrueba);
+      final fake = FakeServicioUbicacion(
+        estadoInicial: EstadoPermisoUbicacion.concedido,
+      );
+      await entrarABordo(
+        tester,
+        repository: repo,
+        servicioUbicacion: fake,
+        reloj: () => DateTime(2026, 11, 29, 12),
+      );
 
-    // Encender el interruptor de compartir (opt-in).
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.tap(find.byType(Switch));
-    await tester.pump();
+      // Encender el interruptor de compartir (opt-in).
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
 
-    // Llega una posición real que no coincide con ningún paradero.
-    fake.emitir(PosicionUsuario(const LatLng(-5.155, -80.655), 5));
-    await tester.pump();
+      // Llega una posición real que no coincide con ningún paradero.
+      fake.emitir(PosicionUsuario(const LatLng(-5.155, -80.655), 5));
+      await tester.pump();
 
-    expect(repo.reportados, isNotEmpty);
-    expect(repo.reportoAlgunParadero, isFalse);
-    expect(repo.reportados.last.lat, closeTo(-5.155, 1e-9));
-  });
+      expect(repo.reportados, isNotEmpty);
+      expect(repo.reportoAlgunParadero, isFalse);
+      expect(repo.reportados.last.lat, closeTo(-5.155, 1e-9));
+    },
+  );
 
   testWidgets('sin activar el interruptor no se reporta nada', (tester) async {
     fijarPantalla(tester, escritorio);

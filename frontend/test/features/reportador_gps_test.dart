@@ -26,7 +26,9 @@ class _FakeFuenteGps implements FuenteReportesGps {
   }) async {
     intentos++;
     if (fallarSiempre) return const ResultadoReporteGps.fallo();
-    if (fallarPrimera && intentos == 1) return const ResultadoReporteGps.fallo();
+    if (fallarPrimera && intentos == 1) {
+      return const ResultadoReporteGps.fallo();
+    }
     if (respuestas.isNotEmpty) {
       final r = respuestas.removeAt(0);
       if (!r.ok) return r;
@@ -120,7 +122,9 @@ void main() {
       expect(await reportador.reportar(-5.1, -80.6), isFalse);
       expect(fuente.intentos, 1); // sin reintento inmediato
 
-      ahora = ahora.add(const Duration(seconds: 8)); // pasó el throttle, no el Retry-After
+      ahora = ahora.add(
+        const Duration(seconds: 8),
+      ); // pasó el throttle, no el Retry-After
       expect(await reportador.reportar(-5.1, -80.6), isFalse);
       expect(fuente.intentos, 1);
 
@@ -131,7 +135,11 @@ void main() {
 
     test('tras 3 rechazos 422 seguidos deja de reportar y avisa', () async {
       final fuente = _FakeFuenteGps(
-        respuestas: List.filled(3, const ResultadoReporteGps.implausible()),
+        respuestas: List.filled(
+          3,
+          const ResultadoReporteGps.implausible(),
+          growable: true,
+        ),
       );
       var ahora = DateTime(2026, 11, 29, 12);
       var avisos = 0;
@@ -157,7 +165,13 @@ void main() {
     test('un envío correcto reinicia la cuenta de rechazos 422', () async {
       const impl = ResultadoReporteGps.implausible();
       final fuente = _FakeFuenteGps(
-        respuestas: [impl, impl, const ResultadoReporteGps.enviado(), impl, impl],
+        respuestas: [
+          impl,
+          impl,
+          const ResultadoReporteGps.enviado(),
+          impl,
+          impl,
+        ],
       );
       var ahora = DateTime(2026, 11, 29, 12);
       final reportador = ReportadorGpsColaborativo(

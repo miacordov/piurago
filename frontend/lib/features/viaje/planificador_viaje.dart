@@ -134,6 +134,7 @@ class PlanificadorViaje extends ChangeNotifier {
 
   /// Se mostró/ debe mostrarse el agradecimiento al terminar de compartir.
   bool _agradecerCompartir = false;
+  bool _pareceOtraLinea = false;
 
   /// Se llama una vez cada vez que aparece un aviso nuevo para bajarse (el
   /// mapa lo usa para vibrar y sonar).
@@ -170,11 +171,16 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Compartió durante el viaje y conviene agradecérselo al terminar.
   bool get agradecerCompartir => _agradecerCompartir;
 
+  /// true si el backend rechazó varios reportes seguidos por implausibles:
+  /// la guía le pregunta al pasajero si cambió de línea.
+  bool get pareceOtraLinea => _pareceOtraLinea;
+
   /// Enciende o apaga el compartir la ubicación (opt-in). Recuerda la elección
   /// en el almacenamiento. Si se apaga, deja de reportar; si se enciende a
   /// bordo y ya hay posición, reporta enseguida.
   void activarCompartir(bool valor) {
     _compartiendo = valor;
+    _pareceOtraLinea = false;
     _almacen.guardar(_claveCompartir, valor ? '1' : '0');
     if (!valor) {
       _detenerCompartir();
@@ -197,6 +203,10 @@ class PlanificadorViaje extends ChangeNotifier {
       repositorio: repo as FuenteReportesGps,
       idRuta: o.ruta.idRuta,
       reloj: _reloj,
+      alParecerOtraLinea: () {
+        _pareceOtraLinea = true;
+        notifyListeners();
+      },
     );
   }
 
@@ -208,6 +218,7 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Corta el reporte GPS. [agradecer] marca que hay que agradecer al pasajero
   /// (al bajar o llegar, no al apagar el interruptor ni al salir).
   void _detenerCompartir({bool agradecer = false}) {
+    _pareceOtraLinea = false;
     final teniaReportador = _reportador != null;
     _reportador?.detener();
     _reportador = null;

@@ -130,13 +130,13 @@ void main() {
           authService: authFake,
         );
 
-        final ok = await repo.reportarGps(
+        final resultado = await repo.reportarGps(
           idRuta: 101,
           latitud: -5.1944,
           longitud: -80.6328,
         );
 
-        expect(ok, isTrue);
+        expect(resultado.ok, isTrue);
         expect(pedidoCapturado.method, 'POST');
         expect(pedidoCapturado.url.path, '/api/reportes-gps');
         expect(pedidoCapturado.headers['authorization'], 'Bearer jwt-valido');

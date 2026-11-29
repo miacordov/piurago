@@ -24,7 +24,11 @@ void main() {
 
   test('429 trae el Retry-After del backend', () async {
     final r = await reportarCon(
-      http.Response('{"error":"Demasiados reportes"}', 429, headers: {'retry-after': '30'}),
+      http.Response(
+        '{"error":"Demasiados reportes"}',
+        429,
+        headers: {'retry-after': '30'},
+      ),
     );
     expect(r.estado, EstadoReporteGps.demasiadoPronto);
     expect(r.reintentarEn, const Duration(seconds: 30));
@@ -37,7 +41,9 @@ void main() {
   });
 
   test('422 es un reporte implausible', () async {
-    final r = await reportarCon(http.Response('{"error":"fuera del recorrido"}', 422));
+    final r = await reportarCon(
+      http.Response('{"error":"fuera del recorrido"}', 422),
+    );
     expect(r.estado, EstadoReporteGps.implausible);
     expect(r.ok, isFalse);
   });
