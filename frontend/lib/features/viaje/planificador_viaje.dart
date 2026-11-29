@@ -364,7 +364,57 @@ class PlanificadorViaje extends ChangeNotifier {
     _paso = PasoViaje.caminarAlParadero;
     _limpiarABordo();
     _agradecerCompartir = false;
+    _inicioViaje = _reloj();
     _detenerCompartir();
+    notifyListeners();
+  }
+
+  /// Momento en que arrancó el viaje, para la duración real del resumen.
+  DateTime? _inicioViaje;
+
+  /// Minutos transcurridos desde que arrancó el viaje (null si no hay viaje).
+  int? get duracionMinutos {
+    final inicio = _inicioViaje;
+    if (inicio == null) return null;
+    final m = _reloj().difference(inicio).inMinutes;
+    return m < 1 ? 1 : m;
+  }
+
+  /// Arranca la guía directamente en el paso "a bordo" para [ruta], como cuando
+  /// se entra por Empresas > Ver en mapa y el pasajero ya está en la combi. El
+  /// paradero de subida es el primero y el de bajada el elegido (o el último).
+  void iniciarABordoDeLinea(
+    Ruta ruta,
+    List<Paradero> paraderos, {
+    Paradero? bajada,
+  }) {
+    if (paraderos.isEmpty) return;
+    final sube = paraderos.first;
+    final baja = bajada ?? paraderos.last;
+    final iBaja = paraderos.indexOf(baja);
+    final intermedios = iBaja > 1
+        ? paraderos.sublist(1, iBaja)
+        : const <Paradero>[];
+    _paraderos = {..._paraderos, ruta.idRuta: paraderos};
+    _elegida = OpcionViaje(
+      ruta: ruta,
+      sube: sube,
+      baja: baja,
+      metrosSubida: 0,
+      metrosBajada: 0,
+      paraderosIntermedios: intermedios,
+    );
+    _opciones = [_elegida!];
+    _paso = PasoViaje.aBordo;
+    _agradecerCompartir = false;
+    _inicioViaje = _reloj();
+    _limpiarABordo();
+    _detenerCompartir();
+    final aqui = _ubicacionActual;
+    if (aqui != null) {
+      _seguirABordo(aqui);
+      if (_compartiendo) _reportarUbicacion(aqui);
+    }
     notifyListeners();
   }
 
