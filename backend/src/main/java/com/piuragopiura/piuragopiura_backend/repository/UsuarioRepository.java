@@ -13,15 +13,18 @@ import java.time.LocalDateTime;
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     /**
-     * Borra los usuarios anónimos sin actividad desde {@code limite} y que ya no
-     * tienen reportes (los antiguos los purga RetencionGpsService). Devuelve cuántos
-     * borró. La condición NOT EXISTS evita violar la clave foránea de reporte_gps.
+     * Borra los usuarios anónimos sin actividad desde {@code limite} y devuelve
+     * cuántos borró. Las claves foráneas hacia usuario son ON DELETE CASCADE, así
+     * que se conservan los que todavía tienen reportes GPS (los antiguos ya los
+     * purga RetencionGpsService) o reportes de la comunidad: borrarlos se llevaría
+     * esos datos.
      */
     @Modifying
     @Query("""
             DELETE FROM UsuarioAnonimo u
             WHERE u.fechaUltimoAcceso < :limite
               AND NOT EXISTS (SELECT 1 FROM ReporteGps r WHERE r.usuario = u)
+              AND NOT EXISTS (SELECT 1 FROM ReporteComunidad c WHERE c.usuario = u)
             """)
     int borrarAnonimosInactivos(@Param("limite") LocalDateTime limite);
 }

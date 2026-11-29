@@ -760,7 +760,7 @@ El ETA, las posiciones y la congestión salen de los reportes GPS de los pasajer
 | Salto imposible | Teletransportarse entre reportes | Velocidad implícita (haversine / segundos) | **422** | `piurago.reportes.velocidad-maxima-kmh=90` |
 | Fuera del recorrido | Reportar en una línea por la que no se va | Distancia punto→polilínea de paraderos (proyección plana local) | **422** | `piurago.reportes.tolerancia-recorrido-metros=600` |
 | Corroboración | Que un solo dispositivo decida el ETA | `origen` es `REAL` solo con al menos N colaboradores; si no, `SIMULADO` | campos `numeroColaboradores`, `confianza` | `piurago.eta.colaboradores-minimos=1` (demo) / `2` (producción) |
-| Limpieza | Cuentas anónimas abandonadas | `LimpiezaUsuariosProgramada` (03:45 Lima) borra anónimos con `fechaUltimoAcceso` de hace más de N días y sin reportes | — | `piurago.usuarios.inactividad-dias=30`, `piurago.usuarios.limpieza-automatica`, `piurago.usuarios.limpieza-cron` |
+| Limpieza | Cuentas anónimas abandonadas | `LimpiezaUsuariosProgramada` (03:45 Lima) borra anónimos con `fechaUltimoAcceso` de hace más de N días y sin reportes GPS ni de la comunidad (las FK son `ON DELETE CASCADE`: borrarlos se llevaría esos datos) | — | `piurago.usuarios.inactividad-dias=30`, `piurago.usuarios.limpieza-automatica`, `piurago.usuarios.limpieza-cron` |
 
 **`confianza`:** `BAJA` con uno o ningún colaborador, `ALTA` con dos o más. Va en `EtaResponseDTO`, `EtaParaderoResponseDTO` y `PosicionesRutaResponseDTO` para que la app pueda mostrar qué tan respaldado está el dato.
 
