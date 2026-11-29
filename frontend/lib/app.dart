@@ -25,10 +25,15 @@ class PiuraGoApp extends StatelessWidget {
     this.servicioUbicacion,
     this.sesionUbicacion,
     this.almacen,
+    this.reloj = DateTime.now,
   });
 
   /// Almacenamiento local para recordar la elección de compartir ubicación.
   final AlmacenSesion? almacen;
+
+  /// Hora actual (las pruebas la fijan: el horario de las líneas depende de
+  /// ella).
+  final DateTime Function() reloj;
 
   /// Fuente de datos de las rutas. Si no se indica, se usan datos de prueba.
   final RutasRepository? rutasRepository;
@@ -86,6 +91,7 @@ class PiuraGoApp extends StatelessWidget {
             servicioUbicacion: ubicacion,
             sesionUbicacion: sesionUbicacion ?? _sesionPorDefecto,
             almacen: almacen,
+            reloj: reloj,
           );
         },
         AppRoutes.congestion: (_) => CongestionPage(repository: repository),
