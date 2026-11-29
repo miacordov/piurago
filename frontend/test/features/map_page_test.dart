@@ -73,7 +73,7 @@ void main() {
     expect(find.text('Gobierno Regional'), findsWidgets);
     expect(find.text('Lugares por los que pasa'), findsOneWidget);
     expect(find.text('Estoy a bordo'), findsOneWidget);
-    expect(find.text('Marcar como superada'), findsOneWidget);
+    expect(find.text('Marcar como superada'), findsNothing);
   });
 
   testWidgets('una ruta con recorrido oficial lo muestra', (tester) async {
@@ -130,14 +130,14 @@ void main() {
     expect(find.text('Piura - Catacaos'), findsOneWidget);
   });
 
-  testWidgets('la barra lateral lleva del mapa a las empresas', (tester) async {
+  testWidgets('la barra lateral lleva del mapa a las líneas', (tester) async {
     fijarPantalla(tester, escritorio);
     await irAlMapa(tester, idRuta: 1);
 
-    await tester.tap(find.text('Empresas'));
+    await tester.tap(find.byKey(const ValueKey('seccion-Líneas')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Empresas de transporte'), findsOneWidget);
+    expect(find.text('Líneas de transporte'), findsOneWidget);
   });
 
   testWidgets('en el celular el mapa y el panel se apilan', (tester) async {

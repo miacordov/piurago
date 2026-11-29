@@ -19,7 +19,9 @@ Future<void> abrirApp(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip('Iniciar sesión'));
+  await tester.tap(find.byKey(const ValueKey('avatar-cuenta')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Iniciar sesión / Crear cuenta'));
   await tester.pumpAndSettle();
 }
 
