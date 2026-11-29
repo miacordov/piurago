@@ -33,6 +33,19 @@ abstract class FuenteEta {
   Future<Eta?> eta(int idRuta);
 }
 
+/// Destino de la posición GPS real del colaborador. La implementa el
+/// repositorio que llama al backend; los datos de prueba no reportan nada.
+/// Se separa en su propia interfaz (DIP de SOLID) para que el viaje en vivo
+/// y las pruebas dependan del contrato, no de HttpRutasRepository.
+abstract class FuenteReportesGps {
+  /// Envía la posición GPS real a POST /api/reportes-gps; false si falla.
+  Future<bool> reportarGps({
+    required int idRuta,
+    required double latitud,
+    required double longitud,
+  });
+}
+
 /// Fuente de la congestión de la ciudad. La implementa el repositorio que
 /// llama al backend; los datos de prueba no tienen congestión.
 abstract class FuenteCongestion {

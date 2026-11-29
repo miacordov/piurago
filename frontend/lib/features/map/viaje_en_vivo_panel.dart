@@ -9,6 +9,19 @@ import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
 import '../../data/ubicacion/servicio_ubicacion.dart';
 
+/// Resumen real del viaje al finalizar: minutos transcurridos y cuántos
+/// paraderos se recorrieron de verdad (según la posición GPS).
+@immutable
+class ResumenViaje {
+  const ResumenViaje({
+    required this.duracionMinutos,
+    required this.paraderosRecorridos,
+  });
+
+  final int duracionMinutos;
+  final int paraderosRecorridos;
+}
+
 /// Panel lateral cuando el usuario está en viaje en vivo (referencia 06-viaje-en-vivo.png).
 /// Muestra el avance colaborativo por paraderos, escucha la posición GPS real
 /// del dispositivo en primer plano y ofrece el botón para finalizar viaje.
@@ -18,17 +31,31 @@ class ViajeEnVivoPanel extends StatefulWidget {
     required this.ruta,
     required this.paraderos,
     required this.onFinalizarViaje,
+    this.esDemostracion = false,
     this.onParaderoAlcanzado,
     this.onPosicionGpsRecibida,
     this.servicioUbicacion = const GeolocatorServicioUbicacion(),
+    this.reloj = DateTime.now,
+    this.throttleReportes = const Duration(seconds: 7),
   });
 
   final Ruta ruta;
   final List<Paradero> paraderos;
-  final VoidCallback onFinalizarViaje;
+
+  /// Resumen real del viaje al finalizar (duración y paraderos recorridos).
+  final void Function(ResumenViaje resumen) onFinalizarViaje;
+
+  /// true con datos de prueba: habilita "Simular avance" (sin backend).
+  final bool esDemostracion;
   final void Function(Paradero paraderoActual)? onParaderoAlcanzado;
   final void Function(double latitud, double longitud)? onPosicionGpsRecibida;
   final ServicioUbicacion servicioUbicacion;
+
+  /// Reloj inyectable (duración real y throttle de reportes).
+  final DateTime Function() reloj;
+
+  /// Tiempo mínimo entre reportes GPS al backend (5 a 10 s).
+  final Duration throttleReportes;
 
   @override
   State<ViajeEnVivoPanel> createState() => _ViajeEnVivoPanelState();
@@ -94,6 +121,16 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
       });
       widget.onParaderoAlcanzado?.call(widget.paraderos[_indiceParaderoActual]);
     }
+  }
+
+  void _finalizar() {
+    // RED: todavía usa valores simulados (duración fija y todos los paraderos).
+    widget.onFinalizarViaje(
+      ResumenViaje(
+        duracionMinutos: 14,
+        paraderosRecorridos: widget.paraderos.length,
+      ),
+    );
   }
 
   String _formatearTiempo(int seg) {
@@ -280,7 +317,7 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: widget.onFinalizarViaje,
+                onPressed: _finalizar,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.dangerStrong,
                   foregroundColor: Colors.white,
