@@ -29,9 +29,11 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final LimiteIpFilter limiteIpFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, LimiteIpFilter limiteIpFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.limiteIpFilter = limiteIpFilter;
     }
 
     /**
@@ -44,6 +46,14 @@ public class SecurityConfig {
     @Bean
     public FilterRegistrationBean<JwtAuthFilter> registroJwtAuthFilter(JwtAuthFilter filtro) {
         FilterRegistrationBean<JwtAuthFilter> registro = new FilterRegistrationBean<>(filtro);
+        registro.setEnabled(false);
+        return registro;
+    }
+
+    @Bean
+    public FilterRegistrationBean<LimiteIpFilter> registroLimiteIpFilter(LimiteIpFilter filtro) {
+        // Solo debe correr dentro de la cadena de seguridad, no como filtro de servlet global.
+        FilterRegistrationBean<LimiteIpFilter> registro = new FilterRegistrationBean<>(filtro);
         registro.setEnabled(false);
         return registro;
     }
@@ -100,7 +110,8 @@ public class SecurityConfig {
                                 "/api/historico-congestion/recalcular",
                                 "/api/historico-congestion/recalcular-todas").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);
 
         return http.build();
     }

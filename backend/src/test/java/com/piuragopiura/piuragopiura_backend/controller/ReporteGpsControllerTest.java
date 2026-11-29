@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * traducen a 429 (con Retry-After) y 422.
  */
 @WebMvcTest(ReporteGpsController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter.class, com.piuragopiura.piuragopiura_backend.security.LimitadorPorIp.class})
 @TestPropertySource(properties = "app.cors.allowed-origin-patterns=http://localhost:*")
 class ReporteGpsControllerTest {
 

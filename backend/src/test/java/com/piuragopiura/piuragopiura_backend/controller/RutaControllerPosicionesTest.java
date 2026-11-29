@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * JwtAuthFilter). El JWT se simula: no hace falta base de datos ni clave de firma.
  */
 @WebMvcTest(RutaController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter.class, com.piuragopiura.piuragopiura_backend.security.LimitadorPorIp.class})
 @TestPropertySource(properties = "app.cors.allowed-origin-patterns=http://localhost:*")
 class RutaControllerPosicionesTest {
 
