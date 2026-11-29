@@ -23,7 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * ActuatorConfiguracionTest y a mano contra una base local.
  */
 @WebMvcTest(controllers = ActuatorSeguridadTest.ActuatorSimulado.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class, ActuatorSeguridadTest.ActuatorSimulado.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, LimiteIpFilter.class, LimitadorPorIp.class,
+        ActuatorSeguridadTest.ActuatorSimulado.class})
 @TestPropertySource(properties = "app.cors.allowed-origin-patterns=http://localhost:*")
 class ActuatorSeguridadTest {
 

@@ -27,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * al FilterChainProxy de Spring Security, como lo hace Tomcat.
  */
 @WebMvcTest(controllers = SeguridadDispatchErrorTest.SinEndpoints.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class, SeguridadDispatchErrorTest.SinEndpoints.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, LimiteIpFilter.class, LimitadorPorIp.class,
+        SeguridadDispatchErrorTest.SinEndpoints.class})
 @TestPropertySource(properties = "app.cors.allowed-origin-patterns=http://localhost:*")
 class SeguridadDispatchErrorTest {
 

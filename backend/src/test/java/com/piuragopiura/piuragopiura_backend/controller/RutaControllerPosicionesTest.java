@@ -5,6 +5,8 @@ import com.piuragopiura.piuragopiura_backend.dto.PosicionesRutaResponseDTO;
 import com.piuragopiura.piuragopiura_backend.exception.RecursoNoEncontradoException;
 import com.piuragopiura.piuragopiura_backend.security.JwtAuthFilter;
 import com.piuragopiura.piuragopiura_backend.security.JwtUtil;
+import com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter;
+import com.piuragopiura.piuragopiura_backend.security.LimitadorPorIp;
 import com.piuragopiura.piuragopiura_backend.security.SecurityConfig;
 import com.piuragopiura.piuragopiura_backend.service.EtaService;
 import com.piuragopiura.piuragopiura_backend.service.PosicionesService;
@@ -35,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * JwtAuthFilter). El JWT se simula: no hace falta base de datos ni clave de firma.
  */
 @WebMvcTest(RutaController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class, com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter.class, com.piuragopiura.piuragopiura_backend.security.LimitadorPorIp.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class,
+        LimiteIpFilter.class, LimitadorPorIp.class})
 @TestPropertySource(properties = "app.cors.allowed-origin-patterns=http://localhost:*")
 class RutaControllerPosicionesTest {
 

@@ -4,6 +4,8 @@ import com.piuragopiura.piuragopiura_backend.exception.LimiteFrecuenciaException
 import com.piuragopiura.piuragopiura_backend.exception.ReporteImplausibleException;
 import com.piuragopiura.piuragopiura_backend.security.JwtAuthFilter;
 import com.piuragopiura.piuragopiura_backend.security.JwtUtil;
+import com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter;
+import com.piuragopiura.piuragopiura_backend.security.LimitadorPorIp;
 import com.piuragopiura.piuragopiura_backend.security.SecurityConfig;
 import com.piuragopiura.piuragopiura_backend.security.UsuarioAutenticado;
 import com.piuragopiura.piuragopiura_backend.service.EtaService;
@@ -38,7 +40,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * traducen a 429 (con Retry-After) y 422.
  */
 @WebMvcTest(ReporteGpsController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class, com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter.class, com.piuragopiura.piuragopiura_backend.security.LimitadorPorIp.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class,
+        LimiteIpFilter.class, LimitadorPorIp.class})
 @TestPropertySource(properties = "app.cors.allowed-origin-patterns=http://localhost:*")
 class ReporteGpsControllerTest {
 
