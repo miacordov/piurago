@@ -72,27 +72,33 @@ class PiuraGoApp extends StatelessWidget {
     final repository = rutasRepository ?? const FakeRutasRepository();
     final ubicacion = servicioUbicacion ?? const GeolocatorServicioUbicacion();
 
-    Widget shell(BuildContext context, SeccionApp seccion) => ShellPrincipal(
-      seccionInicial: seccion,
-      idRutaInicial: seccion == SeccionApp.mapa
-          ? ModalRoute.of(context)?.settings.arguments as int?
-          : null,
-      esDemostracion: repository.esDemostracion,
-      rutas: (_) => RoutesPage(repository: repository),
-      congestion: (_) => CongestionPage(repository: repository),
-      mapa: (_, idRuta, solicitud) => MapPage(
-        repository: repository,
-        buscadorLugares: buscadorLugares,
-        lugaresConocidos: lugaresConocidos,
-        idRuta: idRuta,
-        solicitud: solicitud,
-        mostrarMapa: mostrarMapaBase,
-        servicioUbicacion: ubicacion,
-        sesionUbicacion: sesionUbicacion ?? _sesionPorDefecto,
-        almacen: almacen,
-        reloj: reloj,
-      ),
-    );
+    Widget shell(BuildContext context, SeccionApp seccion) {
+      // El mapa se abre en una línea (int) o con un viaje (PedidoViaje).
+      final argumento = seccion == SeccionApp.mapa
+          ? ModalRoute.of(context)?.settings.arguments
+          : null;
+      return ShellPrincipal(
+        seccionInicial: seccion,
+        idRutaInicial: argumento is int ? argumento : null,
+        viajeInicial: argumento is PedidoViaje ? argumento : null,
+        esDemostracion: repository.esDemostracion,
+        rutas: (_) => RoutesPage(repository: repository),
+        congestion: (_) => CongestionPage(repository: repository),
+        mapa: (_, idRuta, viaje, solicitud) => MapPage(
+          repository: repository,
+          buscadorLugares: buscadorLugares,
+          lugaresConocidos: lugaresConocidos,
+          idRuta: idRuta,
+          viaje: viaje,
+          solicitud: solicitud,
+          mostrarMapa: mostrarMapaBase,
+          servicioUbicacion: ubicacion,
+          sesionUbicacion: sesionUbicacion ?? _sesionPorDefecto,
+          almacen: almacen,
+          reloj: reloj,
+        ),
+      );
+    }
 
     return MaterialApp(
       title: 'PiuraGo',

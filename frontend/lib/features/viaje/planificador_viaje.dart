@@ -318,6 +318,8 @@ class PlanificadorViaje extends ChangeNotifier {
       // Recuerda si el pasajero ya había elegido compartir su ubicación.
       _compartiendo = await _almacen.leer(_claveCompartir) == '1';
       _estado = EstadoViaje.vacio;
+      // Un viaje pedido antes de terminar de cargar (ver [planificar]).
+      if (_origen != null && _destino != null) _actualizar();
     } catch (_) {
       _estado = EstadoViaje.error;
     }
@@ -354,6 +356,16 @@ class PlanificadorViaje extends ChangeNotifier {
     final origen = _origen;
     if (origen != null && origen.posicion == punto) return;
     _origen = Lugar(nombreUbicacionActual, punto);
+    _actualizar();
+  }
+
+  /// Busca el viaje de [origen] a [destino] de una vez (por ejemplo, "Ver
+  /// alternativas" a un tramo congestionado). Si los datos todavía se están
+  /// cargando, la búsqueda se hace al terminar.
+  void planificar(Lugar origen, Lugar destino) {
+    _origenManual = true;
+    _origen = origen;
+    _destino = destino;
     _actualizar();
   }
 

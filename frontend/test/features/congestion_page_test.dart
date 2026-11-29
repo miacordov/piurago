@@ -201,7 +201,11 @@ void main() {
       expect(find.text(pestana), findsWidgets);
     }
 
+    await tester.ensureVisible(find.byKey(const Key('pestana-TARDE_PICO')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pestana-TARDE_PICO')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pestana-NOCHE')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pestana-NOCHE')));
     await tester.pumpAndSettle();
@@ -215,7 +219,8 @@ void main() {
     fijarPantalla(tester, escritorio);
     await abrir(tester, RepoConCongestion((_) => resumenVacio));
 
-    expect(find.text('Sin datos'), findsOneWidget);
+    // La píldora del nivel y cada una de las cuatro franjas.
+    expect(find.text('Sin datos'), findsNWidgets(5));
     expect(
       find.textContaining('Todavía no hay viajes compartidos'),
       findsOneWidget,
@@ -257,6 +262,8 @@ void main() {
     final repo = RepoConCongestion((_) => resumenMedioDia);
     await abrir(tester, repo, argumentosMapa: argumentos);
 
+    await tester.ensureVisible(find.text('Ver mapa').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ver mapa').first);
     await tester.pumpAndSettle();
 

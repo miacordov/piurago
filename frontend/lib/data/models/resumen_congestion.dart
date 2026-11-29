@@ -1,5 +1,16 @@
+/// Por debajo de esta velocidad la congestión es ALTA (umbral del backend).
+const umbralCongestionAltaKmh = 10.0;
+
+/// Por debajo de esta velocidad la congestión es MEDIA (umbral del backend).
+const umbralCongestionMediaKmh = 18.0;
+
+/// Con menos líneas con datos, el nivel general es solo referencial: no
+/// describe el tránsito de toda la ciudad.
+const lineasMinimasParaNivelGeneral = 3;
+
 /// Nivel de congestión según la velocidad de las combis (umbrales del
-/// backend: ALTA por debajo de 10 km/h, MEDIA por debajo de 18 km/h).
+/// backend: ALTA por debajo de [umbralCongestionAltaKmh], MEDIA por debajo de
+/// [umbralCongestionMediaKmh]).
 enum NivelCongestion {
   baja,
   media,
@@ -38,6 +49,9 @@ class FranjaCongestionResumen {
 /// Tramo lento entre dos paraderos seguidos de una línea.
 class TramoCritico {
   const TramoCritico({
+    this.idRuta,
+    this.idParaderoDesde,
+    this.idParaderoHasta,
     required this.codigoRuta,
     required this.nombreRuta,
     required this.desde,
@@ -48,6 +62,9 @@ class TramoCritico {
   });
 
   factory TramoCritico.fromJson(Map<String, dynamic> json) => TramoCritico(
+    idRuta: (json['idRuta'] as num?)?.toInt(),
+    idParaderoDesde: (json['idParaderoDesde'] as num?)?.toInt(),
+    idParaderoHasta: (json['idParaderoHasta'] as num?)?.toInt(),
     codigoRuta: json['codigoRuta'] as String?,
     nombreRuta: json['nombreRuta'] as String?,
     desde: json['desde'] as String? ?? '',
@@ -57,6 +74,11 @@ class TramoCritico {
     demoraMinutos: (json['demoraMinutos'] as num?)?.toInt() ?? 0,
   );
 
+  /// Línea y paraderos del tramo, para "Ver alternativas". Null con un
+  /// backend anterior que no los envía.
+  final int? idRuta;
+  final int? idParaderoDesde;
+  final int? idParaderoHasta;
   final String? codigoRuta;
   final String? nombreRuta;
   final String desde;
@@ -84,6 +106,8 @@ class ResumenCongestion {
     required this.puntosCriticos,
     required this.porFranja,
     required this.tramosCriticos,
+    this.viajes = 0,
+    this.actualizadoEn,
   });
 
   factory ResumenCongestion.fromJson(Map<String, dynamic> json) =>
@@ -103,6 +127,10 @@ class ResumenCongestion {
           for (final t in json['tramosCriticos'] as List<dynamic>? ?? const [])
             TramoCritico.fromJson(t as Map<String, dynamic>),
         ],
+        viajes: (json['viajes'] as num?)?.toInt() ?? 0,
+        actualizadoEn: DateTime.tryParse(
+          json['actualizadoEn'] as String? ?? '',
+        ),
       );
 
   /// MANANA_PICO, MEDIO_DIA, TARDE_PICO o NOCHE.
@@ -124,5 +152,14 @@ class ResumenCongestion {
   final List<FranjaCongestionResumen> porFranja;
   final List<TramoCritico> tramosCriticos;
 
+  /// Viajes compartidos (pasajero + línea + día) en los últimos 28 días.
+  final int viajes;
+
+  /// Último recálculo del histórico (hora de Lima). Null si no se sabe.
+  final DateTime? actualizadoEn;
+
   bool get tieneDatos => nivelGeneral != null;
+
+  /// Hay pocas líneas con datos: el nivel general no representa a la ciudad.
+  bool get esReferencial => rutasConDatos < lineasMinimasParaNivelGeneral;
 }

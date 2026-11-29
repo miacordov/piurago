@@ -17,6 +17,7 @@ import '../../data/rutas_repository.dart';
 import '../../data/ubicacion/servicio_ubicacion.dart';
 import '../routes/ruta_card.dart';
 import '../shell/app_shell.dart';
+import '../shell/navegacion_app.dart';
 import '../shell/shell_scaffold.dart';
 import '../viaje/mapa_viaje.dart';
 import '../viaje/planificador_viaje.dart';
@@ -40,6 +41,7 @@ class MapPage extends StatefulWidget {
     this.buscadorLugares,
     this.lugaresConocidos = const [],
     this.idRuta,
+    this.viaje,
     this.solicitud = 0,
     this.mostrarMapa = true,
     this.servicioUbicacion = const GeolocatorServicioUbicacion(),
@@ -69,6 +71,9 @@ class MapPage extends StatefulWidget {
   /// Base propia de calles y lugares de Piura para las sugerencias.
   final List<Lugar> lugaresConocidos;
   final int? idRuta;
+
+  /// Viaje que Planificar viaje busca al abrirse (sin [idRuta]).
+  final PedidoViaje? viaje;
 
   /// Número del pedido de abrir el mapa (ver NavegacionApp.solicitudMapa): si
   /// cambia, se muestra [idRuta] (o Planificar viaje) aunque sea la misma.
@@ -115,9 +120,16 @@ class _MapPageState extends State<MapPage> {
     _ubicacion.addListener(_pasarUbicacionAlPlanificador);
     if (widget.idRuta == null) {
       _iniciarPlanificador();
+      _planificarPedido();
     } else {
       _datos = _cargar();
     }
+  }
+
+  /// Si se pidió un viaje (por ejemplo, desde "Ver alternativas"), lo busca.
+  void _planificarPedido() {
+    final viaje = widget.viaje;
+    if (viaje != null) _planificador?.planificar(viaje.origen, viaje.destino);
   }
 
   @override
@@ -125,8 +137,10 @@ class _MapPageState extends State<MapPage> {
     super.didUpdateWidget(anterior);
     if (widget.solicitud == anterior.solicitud) return;
     if (widget.idRuta == null) {
-      // "Planificar viaje": si ya hay una búsqueda o un viaje, se conserva.
+      // "Planificar viaje": si ya hay una búsqueda o un viaje, se conserva,
+      // salvo que se pida uno nuevo.
       if (_planificador == null) _iniciarPlanificador();
+      _planificarPedido();
     } else {
       _planificador?.dispose();
       _planificador = null;

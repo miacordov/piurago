@@ -121,7 +121,15 @@ void main() {
       );
       expect(find.text('Sin datos'), findsOneWidget);
       // Nada depende del tooltip.
-      expect(find.byType(Tooltip), findsNothing);
+      for (final clave in ['MANANA_PICO', 'MEDIO_DIA', 'TARDE_PICO', 'NOCHE']) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key('barra-$clave')),
+            matching: find.byType(Tooltip),
+          ),
+          findsNothing,
+        );
+      }
     });
 
     testWidgets('cada barra se lee con el lector de pantalla', (tester) async {
@@ -291,12 +299,13 @@ void main() {
       await tester.tap(find.text('Ver alternativas'));
       await tester.pumpAndSettle();
 
-      String texto(String clave) => tester
-          .widget<TextField>(find.byKey(ValueKey(clave)))
-          .controller!
-          .text;
-      expect(texto('campo-desde'), desde);
-      expect(texto('campo-hasta'), hasta);
+      // Con resultados, los campos se resumen en "Desde → Hasta".
+      Finder enResumen(String texto) => find.descendant(
+        of: find.byKey(const ValueKey('resumen-viaje')),
+        matching: find.textContaining(texto, findRichText: true),
+      );
+      expect(enResumen(desde), findsOneWidget);
+      expect(enResumen(hasta), findsOneWidget);
       expect(find.text('Líneas que te sirven'), findsOneWidget);
     });
   });

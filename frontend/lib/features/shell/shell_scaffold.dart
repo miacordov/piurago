@@ -97,6 +97,7 @@ class ShellPrincipal extends StatefulWidget {
     super.key,
     required this.seccionInicial,
     this.idRutaInicial,
+    this.viajeInicial,
     this.esDemostracion = false,
     required this.rutas,
     required this.mapa,
@@ -105,13 +106,20 @@ class ShellPrincipal extends StatefulWidget {
 
   final SeccionApp seccionInicial;
   final int? idRutaInicial;
+  final PedidoViaje? viajeInicial;
   final bool esDemostracion;
   final WidgetBuilder rutas;
   final WidgetBuilder congestion;
 
-  /// El mapa recibe la línea pedida y el número de pedido
+  /// El mapa recibe la línea o el viaje pedidos y el número de pedido
   /// ([NavegacionApp.solicitudMapa]).
-  final Widget Function(BuildContext context, int? idRuta, int solicitud) mapa;
+  final Widget Function(
+    BuildContext context,
+    int? idRuta,
+    PedidoViaje? viaje,
+    int solicitud,
+  )
+  mapa;
 
   @override
   State<ShellPrincipal> createState() => _ShellPrincipalState();
@@ -121,6 +129,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   late final NavegacionApp _navegacion = NavegacionApp(
     seccion: widget.seccionInicial,
     idRutaMapa: widget.idRutaInicial,
+    viajeMapa: widget.viajeInicial,
   )..addListener(_alCambiar);
   late final Set<SeccionApp> _visitadas = {widget.seccionInicial};
 
@@ -142,6 +151,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       builder: (context) => widget.mapa(
         context,
         _navegacion.idRutaMapa,
+        _navegacion.viajeMapa,
         _navegacion.solicitudMapa,
       ),
     ),

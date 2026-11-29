@@ -413,7 +413,7 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
         for (final opcion in _p.opciones) ...[
           const SizedBox(height: 12),
           OpcionViajeCard(
-            key: ValueKey('opcion-${opcion.ruta.nombre}'),
+            key: ValueKey(claveDeOpcion(opcion, _p.opciones)),
             opcion: opcion,
             elegida: identical(opcion, _p.elegida),
             onTap: () => _p.elegir(opcion),
@@ -1228,4 +1228,21 @@ class _AgradecimientoCompartir extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Clave de la tarjeta de [opcion]: "opcion-{línea}" o, con transbordo,
+/// "opcion-{línea}›{segunda línea}". Si dos líneas distintas se llaman igual,
+/// se agrega su id para que la clave no se repita.
+String claveDeOpcion(OpcionViaje opcion, List<OpcionViaje> opciones) {
+  String nombre(TramoBus t) {
+    final repetido = opciones
+        .expand((o) => o.tramos)
+        .any(
+          (x) =>
+              x.ruta.nombre == t.ruta.nombre && x.ruta.idRuta != t.ruta.idRuta,
+        );
+    return repetido ? '${t.ruta.nombre}#${t.ruta.idRuta}' : t.ruta.nombre;
+  }
+
+  return 'opcion-${opcion.tramos.map(nombre).join('›')}';
 }

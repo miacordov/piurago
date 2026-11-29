@@ -2,16 +2,31 @@ import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
 import '../../data/api/auth_service.dart';
+import '../../data/models/lugar.dart';
 import 'app_shell.dart';
+
+/// Pedido de abrir Planificar viaje con el origen y el destino ya elegidos
+/// (por ejemplo, "Ver alternativas" a un tramo congestionado).
+class PedidoViaje {
+  const PedidoViaje({required this.origen, required this.destino});
+
+  final Lugar origen;
+  final Lugar destino;
+}
 
 /// Sección visible del shell y pedidos para abrir el mapa en una línea o en
 /// Planificar viaje. Cambiar de sección no reconstruye las pantallas: cada una
 /// conserva lo que el usuario estaba haciendo.
 class NavegacionApp extends ChangeNotifier {
-  NavegacionApp({this._seccion = SeccionApp.mapa, this._idRutaMapa});
+  NavegacionApp({
+    this._seccion = SeccionApp.mapa,
+    this._idRutaMapa,
+    this._viajeMapa,
+  });
 
   SeccionApp _seccion;
   int? _idRutaMapa;
+  PedidoViaje? _viajeMapa;
   int _solicitudMapa = 0;
 
   SeccionApp get seccion => _seccion;
@@ -23,6 +38,9 @@ class NavegacionApp extends ChangeNotifier {
   /// la línea sea la misma.
   int get solicitudMapa => _solicitudMapa;
 
+  /// Viaje que Planificar viaje debe buscar al abrirse (si hay uno).
+  PedidoViaje? get viajeMapa => _viajeMapa;
+
   /// Muestra [seccion] tal como se dejó.
   void ir(SeccionApp seccion) {
     if (seccion == _seccion) return;
@@ -30,10 +48,12 @@ class NavegacionApp extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Va al mapa y le pide mostrar [idRuta] (o Planificar viaje si es null).
-  void abrirMapa({int? idRuta}) {
+  /// Va al mapa y le pide mostrar [idRuta] o, sin ella, Planificar viaje
+  /// (con [viaje] ya cargado, si se indica).
+  void abrirMapa({int? idRuta, PedidoViaje? viaje}) {
     _seccion = SeccionApp.mapa;
     _idRutaMapa = idRuta;
+    _viajeMapa = viaje;
     _solicitudMapa++;
     notifyListeners();
   }
@@ -82,9 +102,13 @@ void irASeccion(BuildContext context, SeccionApp seccion) {
   Navigator.of(context).pushReplacementNamed(_rutaDe(seccion));
 }
 
-/// Abre el mapa en [idRuta] o, sin ella, en Planificar viaje.
-void abrirMapa(BuildContext context, {int? idRuta}) {
+/// Abre el mapa en [idRuta] o, sin ella, en Planificar viaje (con [viaje]
+/// ya buscado, si se indica).
+void abrirMapa(BuildContext context, {int? idRuta, PedidoViaje? viaje}) {
   final navegacion = AlcanceNavegacion.leer(context);
-  if (navegacion != null) return navegacion.abrirMapa(idRuta: idRuta);
-  Navigator.of(context).pushReplacementNamed(AppRoutes.mapa, arguments: idRuta);
+  if (navegacion != null) {
+    return navegacion.abrirMapa(idRuta: idRuta, viaje: viaje);
+  }
+  Navigator.of(context)
+      .pushReplacementNamed(AppRoutes.mapa, arguments: viaje ?? idRuta);
 }
