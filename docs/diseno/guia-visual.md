@@ -137,14 +137,19 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
    - la **tira del recorrido**: 🚶 minutos a pie › [🚌 código de la línea, con su color] › 🚶 minutos a pie;
    - la línea, la empresa y el tipo de servicio;
    - "Sube en {paradero} · {m} m a pie ({min} min)" y "Baja en {paradero} · {m} m a pie ({min} min)";
-   - "Pasa cada ~{n} min".
+   - "Pasa cada ~{n} min";
+   - si el histórico dice que la línea va lenta en esta franja, el aviso **"Tránsito lento ahora · +4 min"** (icono de semáforo en ámbar y texto oscuro: no depende solo del color);
+   - en la primera opción, si gana por el tráfico (sin los datos de congestión habría ganado otra), **"Más rápida por menos tráfico"** (icono de rayo en verde);
+   - en la tarjeta elegida, si un tramo del viaje tiene congestión alta: "Más lento: saliendo de {paradero}".
 
    Un clic en otra tarjeta la elige y cambia el mapa. La tarjeta elegida se resalta y muestra el botón **"Iniciar viaje"**.
 
    **Cómo se estima la duración** (en `busqueda_viaje.dart`; es aproximada):
    - **Caminatas:** 80 m por minuto.
    - **Espera:** la mitad de la frecuencia de la línea; 0 si no se conoce.
-   - **Tramo en bus:** la distancia en línea recta entre los dos paraderos × 1.3 (`factorRecorridoBus`), a 300 m por minuto, unos 18 km/h (`velocidadBusMetrosPorMinuto`).
+   - **Tramo en bus:** la distancia en línea recta entre los dos paraderos × 1.3 (`factorRecorridoBus`), a la **velocidad de la línea en la franja de ahora** según el histórico de congestión (`GET /api/historico-congestion/velocidades`, pedido **una sola vez** al cargar). Si se midieron tramos dentro del recorrido del pasajero, se usa el promedio armónico de esos tramos. La velocidad se limita entre 5 y 40 km/h (`velocidadBusMinimaKmh`, `velocidadBusMaximaKmh`).
+   - **Sin datos de la línea** (o sin backend): 300 m por minuto, unos 18 km/h (`velocidadBusMetrosPorMinuto`), y el dato dice "En bus ~9 min (estimado)".
+   - **Orden:** `compararOpciones` usa estos tiempos, así que una línea con tráfico lento puede bajar aunque pase más seguido.
 5. **Iniciar viaje** abre una guía de 4 pasos que el pasajero avanza a mano, con una **barra de progreso** de 4 tramos:
 
    | Paso | Texto | Botón |

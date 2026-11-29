@@ -672,6 +672,30 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 
 Los parámetros de `recalcular` van **en la URL**, no en el cuerpo. Un anónimo recibe 403.
 
+**`GET /api/historico-congestion/velocidades?franjaHoraria=TARDE_PICO&diaSemana=VIE`** (cualquier token). Devuelve en **un solo pedido** la velocidad de todas las líneas con histórico en esa franja y ese día, para que el planificador de la app estime el tiempo en bus sin pedir línea por línea. Sin parámetros usa la franja y el día **de ahora en Lima** (el servidor corre en UTC: se convierte con `America/Lima`). Una franja o un día inválidos responden 400. Aparece solo en Swagger (`/swagger-ui.html`) porque springdoc lee el controller.
+
+```json
+{
+  "franjaHoraria": "TARDE_PICO",
+  "diaSemana": "VIE",
+  "lineas": [
+    {
+      "idRuta": 1, "codigoRuta": "RD-10",
+      "velocidadKmh": 14.50, "nivel": "MEDIA", "demoraMinPorKm": 1.74,
+      "muestras": 3,
+      "tramos": [
+        { "idParaderoDesde": 11, "idParaderoHasta": 12, "desde": "Grau", "hasta": "Sánchez Cerro",
+          "velocidadKmh": 8.00, "nivel": "ALTA", "demoraMinPorKm": 5.10 }
+      ]
+    }
+  ]
+}
+```
+
+- `muestras` cuenta los **registros del histórico** que describen la línea en esa franja (la línea completa más cada tramo con datos). No es la cantidad de reportes GPS: guardarla exigiría una columna nueva en `historico_congestion` y, con `ddl-auto=validate`, el backend de Render no arrancaría hasta migrar Neon. Se dejó así a propósito.
+- `idParaderoHasta` es `null` en el último paradero de la línea.
+- Solo salen las líneas con el registro de la línea completa (`id_paradero` null): sin ese promedio no hay velocidad que informar.
+
 ### 6.7 `security/`: seguridad
 
 | Archivo | Qué hace |
@@ -732,6 +756,7 @@ Todo usuario necesita un token. La única forma de obtener uno es registrarse, h
 | `GET /api/rutas`, `/{id}`, `/{id}/paraderos`, `/{id}/posiciones` | 401 | ✅ | ✅ |
 | `POST /api/reportes-gps`, `GET /api/reportes-gps/eta/{id}` | 401 | ✅ | ✅ |
 | `GET /api/historico-congestion/ruta/{id}` | 401 | ✅ | ✅ |
+| `GET /api/historico-congestion/velocidades` | 401 | ✅ | ✅ |
 | `POST /api/historico-congestion/recalcular` | 401 | **403** | ✅ |
 | `GET /actuator/health` (y `/actuator/health/**`) | ✅ | ✅ | ✅ |
 | `GET /actuator/info` | 401 | ✅ | ✅ |

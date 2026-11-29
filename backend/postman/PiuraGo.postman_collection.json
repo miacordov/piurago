@@ -901,6 +901,52 @@
           }
         },
         {
+          "name": "Velocidades de todas las líneas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae franja, día y líneas', () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.property('franjaHoraria');",
+                  "  pm.expect(j).to.have.property('diaSemana');",
+                  "  pm.expect(j.lineas).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Velocidad de cada línea y de sus tramos en la franja y el día, en un solo pedido (lo usa el planificador). Sin parámetros usa los de ahora en Lima.",
+            "url": {
+              "raw": "{{baseUrl}}/api/historico-congestion/velocidades?franjaHoraria=TARDE_PICO&diaSemana=VIE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "historico-congestion",
+                "velocidades"
+              ],
+              "query": [
+                {
+                  "key": "franjaHoraria",
+                  "value": "TARDE_PICO"
+                },
+                {
+                  "key": "diaSemana",
+                  "value": "VIE"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Exportar a Excel",
           "event": [
             {
