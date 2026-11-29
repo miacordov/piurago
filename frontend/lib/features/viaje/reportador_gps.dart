@@ -19,14 +19,37 @@ class ReportadorGpsColaborativo {
   /// Tiempo mínimo entre envíos (5 a 10 s).
   final Duration intervalo;
 
-  // RED: todavía sin throttle, sin reintento y sin corte.
+  DateTime? _ultimoEnvio;
+  bool _activo = true;
+
+  /// Reporta la posición si pasó [intervalo] desde el último envío. Reintenta
+  /// una vez en silencio si el backend falla. Devuelve true si se envió ahora.
+  /// No hace nada si ya se llamó a [detener].
   Future<bool> reportar(double latitud, double longitud) async {
-    return repositorio.reportarGps(
-      idRuta: idRuta,
-      latitud: latitud,
-      longitud: longitud,
-    );
+    if (!_activo) return false;
+    final ahora = reloj();
+    final ultimo = _ultimoEnvio;
+    if (ultimo != null && ahora.difference(ultimo) < intervalo) return false;
+    _ultimoEnvio = ahora;
+    return _enviarConReintento(latitud, longitud);
   }
 
-  void detener() {}
+  Future<bool> _enviarConReintento(double latitud, double longitud) async {
+    for (var intento = 0; intento < 2; intento++) {
+      try {
+        final ok = await repositorio.reportarGps(
+          idRuta: idRuta,
+          latitud: latitud,
+          longitud: longitud,
+        );
+        if (ok) return true;
+      } catch (_) {
+        // Falla de red: se reintenta una vez en silencio.
+      }
+    }
+    return false;
+  }
+
+  /// Corta los reportes: al bajar, salir del viaje, llegar o en dispose.
+  void detener() => _activo = false;
 }
