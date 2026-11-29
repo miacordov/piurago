@@ -15,7 +15,7 @@
 4. [Cómo está organizado y por qué](#4-cómo-está-organizado-y-por-qué)
 5. [Base de datos](#5-base-de-datos)
 6. [Detalle por paquete y archivo](#6-detalle-por-paquete-y-archivo)
-7. [Seguridad: quién puede llamar a qué](#7-seguridad-quién-puede-llamar-a-qué)
+7. [Seguridad: quién puede llamar a qué](#7-seguridad-quién-puede-llamar-a-qué) · [Confianza de los datos](#71-confianza-de-los-datos)
 8. [Reglas de negocio y constantes](#8-reglas-de-negocio-y-constantes)
 9. [Códigos de respuesta y errores](#9-códigos-de-respuesta-y-errores)
 10. [Pruebas](#10-pruebas)
@@ -451,9 +451,9 @@ Un DTO define exactamente qué datos viajan por la red. Las clases con `record` 
 | `RutaResponseDTO` | `idRuta`, `codigo`, `nombre`, `empresa`, `puntoInicio`, `puntoFinal`, `sentido`, `descripcion`, `recorrido`, `activa`, `tiempoEstimado`, `frecuenciaMinutos` (**sin** la lista de paraderos) |
 | `ParaderoResponseDTO` | `idParadero`, `nombre`, `latitud`, `longitud`, `ordenSecuencial` |
 | `ReporteGpsResponseDTO` | `idReporte`, `idUsuario`, `idRuta`, `latitud`, `longitud`, `fechaHora` |
-| `EtaResponseDTO` | `idRuta`, `idParadero`, `minutosEstimados`, `velocidadPromedioKmh`, `origen` (`REAL` o `SIMULADO`) |
-| `EtaParaderoResponseDTO` | `idRuta`, `idParadero`, `minutosEstimados`, `origen` (`REAL` o `SIMULADO`), `numeroBuses`, `edadDatoSegundos`, `velocidadKmh`, `frecuenciaMinutos` (solo en `SIMULADO`). ETA hacia un paradero elegido por quien espera |
-| `PosicionesRutaResponseDTO` | `idRuta`, `ventanaMinutos`, `colaboradoresActivos`, `posiciones` (lista de `PosicionColaboradorDTO`) |
+| `EtaResponseDTO` | `idRuta`, `idParadero`, `minutosEstimados`, `velocidadPromedioKmh`, `origen` (`REAL` o `SIMULADO`), `numeroColaboradores`, `confianza` (`BAJA` o `ALTA`) |
+| `EtaParaderoResponseDTO` | `idRuta`, `idParadero`, `minutosEstimados`, `origen` (`REAL` o `SIMULADO`), `numeroBuses`, `edadDatoSegundos`, `velocidadKmh`, `frecuenciaMinutos` (solo en `SIMULADO`), `numeroColaboradores`, `confianza` (`BAJA` o `ALTA`). ETA hacia un paradero elegido por quien espera |
+| `PosicionesRutaResponseDTO` | `idRuta`, `ventanaMinutos`, `colaboradoresActivos`, `confianza` (`BAJA` o `ALTA`), `posiciones` (lista de `PosicionColaboradorDTO`) |
 | `PosicionColaboradorDTO` | `latitud`, `longitud`, `fechaHora`. **Sin** `idUsuario` ni `idReporte`: no identifica al pasajero |
 | `HistoricoCongestionResponseDTO` | `idHistorico`, `idRuta`, `idParadero` (puede ser `null`), `franjaHoraria`, `tiempoDia`, `diaSemana`, `nivelCongestion`, `demoraPromedio`, `velocidadPromedio`, `cantidadPuntosCriticos`, `fechaCalculo` |
 
@@ -479,7 +479,12 @@ La interfaz define **qué** se puede hacer y `impl` define **cómo**.
 - `registrarReporte(idUsuario, idRuta, latitud, longitud)`:
   1. Valida que la latitud esté entre −18,5 y 0,0 y la longitud entre −81,5 y −68,5 (aproximadamente, territorio peruano), con `Range` de Apache Commons Lang3. Descarta lecturas corruptas o falsas.
   2. Verifica que el usuario y la ruta existan.
-  3. Guarda el reporte.
+  3. **Límite de frecuencia:** si el último reporte del mismo usuario es de hace menos de `piurago.reportes.intervalo-minimo-segundos` (3 s), lanza `LimiteFrecuenciaException` → **429** con `Retry-After`.
+  4. **Salto imposible:** si la velocidad implícita desde ese reporte anterior supera `piurago.reportes.velocidad-maxima-kmh` (90 km/h), lanza `ReporteImplausibleException` → **422**.
+  5. **Fuera del recorrido:** si la línea tiene al menos dos paraderos y el punto queda a más de `piurago.reportes.tolerancia-recorrido-metros` (600 m) de la polilínea que forman, **422**. Sin paraderos no se valida.
+  6. Guarda el reporte.
+
+  La hora sale de un `Clock` inyectable, como en `PosicionesServiceImpl`. Detalle en [7.1](#71-confianza-de-los-datos).
 - `obtenerUltimos(idRuta, limite)`: los últimos N reportes de una ruta, del más nuevo al más viejo.
 
 #### `PosicionesService` / `PosicionesServiceImpl`: posiciones y cobertura (RF-06, RF-08)
@@ -489,7 +494,7 @@ La interfaz define **qué** se puede hacer y `impl` define **cómo**.
 1. Si la ruta no existe, lanza `RecursoNoEncontradoException` (404).
 2. Toma la ventana reciente: los últimos `piurago.posiciones.ventana-minutos` minutos (2 por defecto; se acepta de 1 a 60, si no, el backend no arranca).
 3. Pide al repository el **último reporte de cada colaborador** en esa ventana. Si un colaborador tiene dos reportes con la misma hora, se queda uno solo.
-4. Devuelve las posiciones de la más nueva a la más vieja, con solo latitud, longitud y hora, y `colaboradoresActivos` = cuántos colaboradores reportaron en la ventana.
+4. Devuelve las posiciones de la más nueva a la más vieja, con solo latitud, longitud y hora, `colaboradoresActivos` = cuántos colaboradores reportaron en la ventana y `confianza` (`BAJA` con uno o ninguno, `ALTA` con dos o más).
 
 La hora se toma con un `Clock` (el del sistema en la app, uno fijo en las pruebas), así el test no depende de cuándo se ejecuta.
 
@@ -609,9 +614,12 @@ La app genera un UUID aleatorio **una sola vez**, lo guarda en el dispositivo y 
   "numeroBuses": 2,
   "edadDatoSegundos": 8,
   "velocidadKmh": 18.5,
-  "frecuenciaMinutos": null
+  "frecuenciaMinutos": null,
+  "numeroColaboradores": 2,
+  "confianza": "ALTA"
 }
-// Sin buses: { ..., "origen": "SIMULADO", "numeroBuses": 0, "edadDatoSegundos": null, "velocidadKmh": null, "frecuenciaMinutos": 10 }
+// Sin buses (o menos colaboradores que piurago.eta.colaboradores-minimos):
+// { ..., "origen": "SIMULADO", "numeroBuses": 0, "edadDatoSegundos": null, "velocidadKmh": null, "frecuenciaMinutos": 10, "numeroColaboradores": 0, "confianza": "BAJA" }
 ```
 
 ```json
@@ -620,6 +628,7 @@ La app genera un UUID aleatorio **una sola vez**, lo guarda en el dispositivo y 
   "idRuta": 1,
   "ventanaMinutos": 2,
   "colaboradoresActivos": 2,
+  "confianza": "ALTA",
   "posiciones": [
     { "latitud": -5.180000, "longitud": -80.640000, "fechaHora": "2026-11-04T08:00:13" },
     { "latitud": -5.195000, "longitud": -80.633000, "fechaHora": "2026-11-04T07:59:20" }
@@ -640,11 +649,18 @@ La app genera un UUID aleatorio **una sola vez**, lo guarda en el dispositivo y 
 
 El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente manda un `idUsuario` en el JSON, se ignora: así nadie puede publicar reportes a nombre de otro. 400 si las coordenadas están fuera de Perú o faltan campos.
 
+```json
+// 429: reportó antes del intervalo mínimo (cabecera Retry-After: 2)
+{ "error": "Demasiados reportes: esperá 2 s antes de volver a reportar." }
+// 422: el reporte no es creíble
+{ "error": "El punto está a 1500 m del recorrido de la línea." }
+```
+
 **`GET /api/reportes-gps/eta/{idRuta}`**
 
 ```json
 // Respuesta 200 (simulado)
-{ "idRuta": 1, "idParadero": null, "minutosEstimados": 7.0, "velocidadPromedioKmh": null, "origen": "SIMULADO" }
+{ "idRuta": 1, "idParadero": null, "minutosEstimados": 7.0, "velocidadPromedioKmh": null, "origen": "SIMULADO", "numeroColaboradores": 0, "confianza": "BAJA" }
 ```
 
 #### `HistoricoCongestionController` (`/api/historico-congestion`)
@@ -732,6 +748,30 @@ Otros detalles:
 - **El pase interno a `/error` no pide token.** Cuando algo responde 403 o 404, Tomcat hace un segundo pase interno a `/error` (dispatch de tipo `ERROR`) para armar la respuesta. Como la API no tiene sesión, ese pase llega sin token; si se le exigiera autenticación, el cliente recibiría 401 en lugar del error real. `SecurityConfig` libera solo ese pase interno (`dispatcherTypeMatchers(DispatcherType.ERROR)`); una petición normal a `/error` sigue pidiendo token. Lo prueba `SeguridadDispatchErrorTest`.
 - **CORS** solo importa si pruebas Flutter en el navegador (`flutter run -d chrome`). Las apps de Android e iOS y Postman no pasan por CORS. Los orígenes permitidos se configuran en `app.cors.allowed-origin-patterns`; en producción hay que poner el dominio real y **nunca `*`**.
 
+### 7.1 Confianza de los datos
+
+El ETA, las posiciones y la congestión salen de los reportes GPS de los pasajeros. Como el alta anónima es pública, sin protecciones cualquiera podría inventar buses, falsear el ETA o ensuciar el histórico. Estas son las defensas, de la entrada al uso del dato:
+
+| Capa | Qué evita | Cómo | Respuesta | Configuración |
+|---|---|---|---|---|
+| Límite por IP | Fabricar miles de usuarios anónimos o probar contraseñas | `LimiteIpFilter` + `LimitadorPorIp` (ventana fija por IP) en `POST /api/usuarios/anonimo` y `/api/auth/**` | **429** + `Retry-After` | `piurago.seguridad.limite-ip-por-minuto=10` |
+| IP real detrás de Render | Que todos compartan la IP del proxy | `X-Forwarded-For` resuelto por Spring | — | `server.forward-headers-strategy=framework` |
+| Frecuencia por usuario | Inundar una línea desde un mismo token | `ReporteGpsServiceImpl`: compara con el último reporte del usuario | **429** + `Retry-After` | `piurago.reportes.intervalo-minimo-segundos=3` |
+| Salto imposible | Teletransportarse entre reportes | Velocidad implícita (haversine / segundos) | **422** | `piurago.reportes.velocidad-maxima-kmh=90` |
+| Fuera del recorrido | Reportar en una línea por la que no se va | Distancia punto→polilínea de paraderos (proyección plana local) | **422** | `piurago.reportes.tolerancia-recorrido-metros=600` |
+| Corroboración | Que un solo dispositivo decida el ETA | `origen` es `REAL` solo con al menos N colaboradores; si no, `SIMULADO` | campos `numeroColaboradores`, `confianza` | `piurago.eta.colaboradores-minimos=1` (demo) / `2` (producción) |
+| Limpieza | Cuentas anónimas abandonadas | `LimpiezaUsuariosProgramada` (03:45 Lima) borra anónimos con `fechaUltimoAcceso` de hace más de N días y sin reportes | — | `piurago.usuarios.inactividad-dias=30`, `piurago.usuarios.limpieza-automatica`, `piurago.usuarios.limpieza-cron` |
+
+**`confianza`:** `BAJA` con uno o ningún colaborador, `ALTA` con dos o más. Va en `EtaResponseDTO`, `EtaParaderoResponseDTO` y `PosicionesRutaResponseDTO` para que la app pueda mostrar qué tan respaldado está el dato.
+
+**Por qué 600 m y no 300 m:** el backend solo conoce los **paraderos** de cada línea (propuestos, aproximados), no el trazado oficial calle por calle, que vive en el frontend (`trazados_oficiales.dart`). Entre dos paraderos la combi puede ir por una calle paralela, así que la tolerancia es más amplia. Si el trazado se lleva al backend, se puede bajar a 300 m para las líneas que lo tengan.
+
+**Por qué filtro propio y no Bucket4j:** con una ventana fija por IP alcanza para este caso y evita sumar una dependencia. El contador vive en memoria: con varias instancias en Render, cada una cuenta por separado (aceptable con una sola instancia; si se escala, mover el contador a una caché compartida).
+
+**En la app:** el reportador del frontend espera el `Retry-After` de un 429 y, tras 3 rechazos 422 seguidos, deja de enviar y la guía pregunta "Parece que no vas en esta línea. ¿Cambiaste de línea?".
+
+**Para producción:** poner `piurago.eta.colaboradores-minimos=2` (por ejemplo, con la variable de entorno `PIURAGO_ETA_COLABORADORESMINIMOS=2` en Render; Spring quita los guiones al leer variables de entorno).
+
 ---
 
 ## 8. Reglas de negocio y constantes
@@ -758,6 +798,12 @@ Los valores marcados como **supuesto** no vienen de datos reales: son decisiones
 | Velocidad máxima plausible | 100 km/h | idem |
 | Ventana de análisis | 28 días, máximo 5000 reportes | idem |
 | Retención de reportes GPS | 30 días (mínimo 28); se borran a diario a las 03:30 | `application.properties`, `RetencionGpsServiceImpl` |
+| Intervalo mínimo entre reportes de un usuario | 3 s | `application.properties`, `ReporteGpsServiceImpl` |
+| Velocidad máxima entre dos reportes del mismo usuario | 90 km/h | idem |
+| Tolerancia al recorrido de la línea | 600 m (paraderos aproximados) | idem |
+| Colaboradores mínimos para ETA `REAL` | 1 (demo); 2 en producción | `application.properties`, `EtaServiceImpl` |
+| Límite por IP en alta anónima y auth | 10 por minuto | `application.properties`, `LimitadorPorIp` |
+| Inactividad para borrar un anónimo | 30 días; a diario a las 03:45 | `application.properties`, `LimpiezaUsuariosServiceImpl` |
 | Zona horaria | `America/Lima` | `PiuragopiuraBackendApplication`, `EtaServiceImpl` |
 
 ---
@@ -771,6 +817,8 @@ Los valores marcados como **supuesto** no vienen de datos reales: son decisiones
 | 404 | El recurso no existe | Ruta inexistente en `GET /api/rutas/{id}/posiciones` (los endpoints anteriores siguen respondiendo 400) |
 | 401 | No autenticado | Sin token, token alterado o vencido; contraseña incorrecta en el login |
 | 403 | Autenticado pero sin permiso | Un anónimo llama a `recalcular`; origen CORS no permitido |
+| 422 | El dato llegó bien pero no es creíble | Reporte GPS con salto de velocidad imposible o fuera del recorrido de la línea |
+| 429 | Demasiadas peticiones; trae `Retry-After` | Reportes GPS de un mismo usuario más seguidos que el intervalo mínimo; más de 10 altas anónimas o intentos de login por minuto desde una IP |
 | 500 | Error inesperado del servidor | Un fallo no controlado; revisar el log |
 
 ---

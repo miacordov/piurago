@@ -674,7 +674,52 @@
                   "language": "json"
                 }
               }
+            },
+            "description": "Reporta la posición real del pasajero. Protecciones (Parte 4): un reporte cada piurago.reportes.intervalo-minimo-segundos (3 s) por usuario, si no 429 con Retry-After; 422 si implica más de 90 km/h desde el reporte anterior o cae a más de 600 m del recorrido de la línea."
+          }
+        },
+        {
+          "name": "Reporte demasiado pronto: 429",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 429', () => pm.response.to.have.status(429));",
+                  "pm.test('indica cuándo reintentar', () => pm.expect(pm.response.headers.get('Retry-After')).to.exist);"
+                ]
+              }
             }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes-gps",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes-gps"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": {{idRuta}},\n  \"latitud\": -5.1945,\n  \"longitud\": -80.6328\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Segundo reporte enseguida del anterior: el backend lo corta con 429 y Retry-After."
           }
         },
         {
