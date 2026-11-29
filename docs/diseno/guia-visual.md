@@ -19,7 +19,18 @@ Buscar rutas, encontrar transporte a tiempo y ver reportes de tráfico, para pod
 7. Viaje finalizado (resumen con la duración real)
 8. Congestión (dashboard alimentado por los viajes confirmados)
 
-Navegación: barra lateral con Rutas, Mapa y Congestión. En móvil (menos de 760 px) la barra lateral pasa a ser un cajón con pestañas (código).
+Navegación (`lib/features/shell/`): tres secciones, **Mapa**, **Líneas** y **Congestión**.
+- En pantallas anchas (760 px o más): barra lateral y barra superior ("Piura, Perú" como etiqueta, "Modo demostración" y el avatar).
+- En el celular: barra superior con el logo y el avatar, y **barra de navegación inferior** (`NavigationBar` de Material 3) con la sección activa resaltada. Ya no hay menú desplegable (Drawer). Captura: `capturas-app/p8-celular-mapa-barra-inferior.png`.
+- **Cambiar de sección no pierde lo que estabas haciendo.** Las tres secciones viven en un solo `ShellPrincipal` (un `IndexedStack`): una búsqueda de viaje sigue ahí al ir a Líneas y volver. Cada sección se construye la primera vez que se visita. Mientras está oculta, sus animaciones y la consulta de buses en vivo se pausan (`TickerMode`). "Ver en mapa" de una línea, "Planificar viaje" y "Ver mapa" de la congestión usan `abrirMapa`.
+
+**Cuenta** (avatar arriba a la derecha):
+- El avatar muestra el ícono de pasajero para el anónimo y las **iniciales** del correo para el registrado ("ana.torres@…" → "AT").
+- Al tocarlo se abre un menú: un desplegable en escritorio y una hoja inferior en el celular. Capturas: `capturas-app/p8-celular-cuenta-anonima.png` y `capturas-app/p8-escritorio-cuenta-registrada.png`. El menú tiene:
+  - "Pasajero anónimo" o el correo;
+  - "Iniciar sesión / Crear cuenta" para el anónimo, o "Cerrar sesión" para el registrado, que vuelve a una sesión anónima y al mapa;
+  - "Qué datos comparto": "Tu ubicación solo se comparte si la activas durante un viaje. Otros pasajeros ven la posición del bus, nunca tu nombre ni tu correo. Puedes dejar de compartir cuando quieras."
+- `AuthService` avisa cada cambio de sesión (`ChangeNotifier`) y llega al avatar con `AlcanceCuenta`, así que el avatar se actualiza al entrar o salir.
 
 ## Paleta
 
@@ -59,14 +70,14 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 ## Pantallas
 
 ### 1. Inicio de sesión (`01-login.png`)
-Panel izquierdo de color primario con el logo, el titular "Tu ruta por Piura, más clara y más cerca." y una ilustración de ruta con "Rutas en tiempo real". A la derecha: "BIENVENIDO A PIURAGO", "Inicia sesión", correo, contraseña, botón "Iniciar sesión", "o inicia sesión con:" (Correo institucional / Cuenta de Google), "¿No tienes una cuenta? Regístrate aquí" y "Continuar como pasajero anónimo". En móvil el panel pasa a ser una franja superior y se oculta la ilustración (código).
+Panel izquierdo de color primario con el logo, el titular "Tu ruta por Piura, más clara y más cerca." y una ilustración de ruta con "Rutas en tiempo real". A la derecha: "BIENVENIDO A PIURAGO", "Inicia sesión", correo, contraseña, botón "Iniciar sesión", "¿No tienes una cuenta? Regístrate aquí" y "Continuar como pasajero anónimo". En móvil el panel pasa a ser una franja superior y se oculta la ilustración (código).
 Backend: `POST /api/auth/login`, `POST /api/auth/registro`, `POST /api/usuarios/anonimo`.
 
 ### 2. Activa tu ubicación (`02-activa-ubicacion.png`)
 Mismo panel izquierdo. A la derecha: círculo con ícono de ubicación, "UN ÚLTIMO PASO", "Activa tu ubicación", "Te mostraremos los paraderos y líneas más cercanas a ti.", botón "Activar ubicación" y "Continuar sin activar ubicación". Es una pantalla completa, no un cuadro flotante.
 
 ### 3. Rutas (`03-rutas.png`)
-Barra superior con "Piura, Perú", la píldora "Modo demostración" (con punto verde) y el avatar. Contenido: "TRANSPORTE URBANO", "Encuentra tu ruta", buscador "Buscar línea, zona o paradero", "Rutas cercanas" con contador de líneas. Tarjeta de línea: ficha de color (azul, verde o naranja), nombre, zona, tres paraderos, "Próxima unidad N min" y botón "Ver en mapa". Si no hay resultados: "No encontramos rutas" / "Prueba con otra línea, zona o paradero."
+La sección se llama **Líneas** y el título es "Líneas de transporte" (las líneas siguen agrupadas por empresa). Captura: `capturas-app/p8-celular-lineas.png`. Barra superior con "Piura, Perú", la píldora "Modo demostración" (con punto verde) y el avatar. Contenido: "TRANSPORTE URBANO", "Encuentra tu ruta", buscador "Buscar línea, zona o paradero", "Rutas cercanas" con contador de líneas. Tarjeta de línea: ficha de color (azul, verde o naranja), nombre, zona, tres paraderos, "Próxima unidad N min" y botón "Ver en mapa". Si no hay resultados: "No encontramos rutas" / "Prueba con otra línea, zona o paradero."
 Backend: `GET /api/rutas`. El buscador filtra en la app. Las líneas reales (RD-05, RD-10...) reemplazan a las inventadas.
 
 **Diseño actual** (rediseñado tomando como referencia la lista de líneas de Moovit y https://piuratransporta.com/rutas). El prototipo usaba tarjetas altas en cuadrícula; con 20 líneas había que bajar mucho para encontrar una.
@@ -90,7 +101,7 @@ Backend: `GET /api/rutas`. El buscador filtra en la app. Las líneas reales (RD-
 La lógica de filtrado está en `frontend/lib/features/routes/filtro_rutas.dart`.
 
 ### 4. Mapa con ruta seleccionada (`04-mapa-ruta-seleccionada.png`)
-Buscador "¿A dónde quieres ir?" con botón de ubicación, chip del clima (fuera del alcance: se omite), línea de ruta discontinua con halo blanco, paraderos como círculos blancos con borde primario, tarjeta flotante "Línea 10 · El Moradito, 5 paraderos · ETA 4 min", controles de zoom y ubicación, nota "Recorrido ilustrativo · ETA de demostración". Panel derecho: "RUTA SELECCIONADA", nombre y zona, caja "Próxima unidad estimada", lista "Paraderos de la ruta" con el ETA de cada paradero, botón primario "Estoy a bordo" (inicia el viaje por esa línea) y botón secundario "Marcar como superada" (solo estado local).
+Buscador "¿A dónde quieres ir?" con botón de ubicación, chip del clima (fuera del alcance: se omite), línea de ruta discontinua con halo blanco, paraderos como círculos blancos con borde primario, tarjeta flotante "Línea 10 · El Moradito, 5 paraderos · ETA 4 min", controles de zoom y ubicación, nota "Recorrido ilustrativo · ETA de demostración". Panel derecho: "RUTA SELECCIONADA", nombre y zona, caja "Próxima unidad estimada", lista "Paraderos de la ruta" con el ETA de cada paradero, botón primario "Estoy a bordo" (inicia el viaje por esa línea). Se quitó "Marcar como superada", que no hacía nada.
 Backend: `GET /api/rutas/{id}/paraderos`, `GET /api/reportes-gps/eta/{idRuta}`, `GET /api/rutas/{id}/posiciones`. Mapa real con `flutter_map` + OpenStreetMap.
 
 **Buses en vivo** (`lib/features/map/buses_en_vivo.dart`). Con una línea elegida (en esta pantalla o en Planificar viaje, la del tramo en curso si hay transbordo), la app pide `GET /api/rutas/{id}/posiciones` cada 8 s:
@@ -127,7 +138,7 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
 
 ### Flujo
 
-1. Se abre al entrar por "Mapa" en la barra lateral (sin ruta indicada). El mapa se centra en Piura y no dibuja ninguna línea. Desde el panel "Ruta seleccionada" se llega con el botón "Planificar viaje", sin cambiar de pantalla.
+1. Se abre al entrar por "Mapa" en la navegación (sin ruta indicada). El mapa se centra en Piura y no dibuja ninguna línea. Desde el panel "Ruta seleccionada" se llega con el botón "Planificar viaje", sin cambiar de pantalla.
 2. **Destino primero** ("Escribe tu destino…") y luego el **origen** ("Escribe el punto de partida…"). Cada lugar se elige con un clic:
    - **Una sugerencia**, como en piuratransporta.com. Es una sola lista de hasta 5 lugares:
      - **Primero, al instante y sin red:** los paraderos y la **base propia de Piura**. La base tiene unas 2470 calles, avenidas, jirones, urbanizaciones, mercados, colegios, hospitales y otros lugares de Piura, Castilla y Veintiséis de Octubre, tomados de OpenStreetMap. Está en `lib/data/lugares/lugares_piura.dart`.
@@ -177,7 +188,7 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
 
    **Con transbordo** la guía tiene 7 pasos (la barra, 7 tramos): 1 "Camina a la parada", 2 "Espera el bus {A}", 3 a bordo de la A ("Bájate cerca de {X}"), 4 **"Camina a {Y}"** con "Baja en {X} y camina {m} m ({min} min)" (icono de transbordo, botón "Ya llegué"), 5 **"Sube a la línea {B}"** con el paradero y la frecuencia ("Ya subí"), 6 a bordo de la B, 7 "Camina a tu destino". El GPS colaborativo reporta con la línea del tramo en curso: al subir a la B, el reporte pasa a la B. En el mapa se ven las dos líneas, los cuatro paraderos y las tres caminatas punteadas.
 
-   En todo momento está "Salir del viaje". El GPS se comparte **solo** si el pasajero enciende el interruptor del paso 3 (opt-in, apagado por defecto); mientras esté apagado, la guía no usa el GPS ni envía nada. Es el mismo flujo al que se entra por Empresas > Ver en mapa con "Estoy a bordo".
+   En todo momento está "Salir del viaje". El GPS se comparte **solo** si el pasajero enciende el interruptor del paso 3 (opt-in, apagado por defecto); mientras esté apagado, la guía no usa el GPS ni envía nada. Es el mismo flujo al que se entra por Líneas > Ver en mapa con "Estoy a bordo".
 6. **Disposición:**
    - **Escritorio** (700 px o más): el mapa y, a la derecha, el panel de 359 px.
    - **Celular:** como en Moovit y piuratransporta, el mapa ocupa toda la pantalla y el panel es una **hoja que se desliza desde abajo**. Empieza a media pantalla y se puede bajar (para ver el mapa) o subir (para ver todos los resultados).
@@ -239,11 +250,11 @@ Mensajes:
 | Congestión | Pestañas del prototipo vs franjas del backend (`MANANA_PICO`, `MEDIO_DIA`, `TARDE_PICO`, `NOCHE`); barras por hora vs una por franja; "+18 min" vs `demora_promedio` en minutos por kilómetro; tramos con nombre vs solo `cantidad_puntos_criticos`; "nivel general" de la ciudad vs cálculo por ruta |
 | Recálculo de la congestión | Hoy es manual (`POST /api/historico-congestion/recalcular`, solo usuarios registrados) |
 | Semáforo | El informe pide verde, amarillo y rojo; el prototipo usa el color primario para el nivel medio |
-| Acceso con Google y correo institucional | No están en el RF-01 (solo correo y contraseña) |
+| Acceso con Google y correo institucional | No están en el RF-01 (solo correo y contraseña): se quitaron los botones, que solo decían "próxima versión" |
 | Alertas de tráfico y ruta alternativa | No están en los requerimientos ni en el backend |
 | Reportar un problema con el viaje | No está en los requerimientos ni en el backend |
 | "Estoy a bordo" (antes "Compartir ruta") | Se renombró: "Compartir ruta" sonaba a enviar un enlace. Ahora inicia la guía de viaje por esa línea; compartir el GPS es un opt-in dentro de la guía |
-| Clima y "Marcar como superada" | Fuera del alcance: se omiten o quedan como estado local |
+| Clima y "Marcar como superada" | Fuera del alcance: se omiten (el botón se quitó) |
 | GPS en web | En el navegador el GPS funciona normalmente solo con la pestaña abierta: la colaboración confiable es en la app móvil |
 
 Varias de estas diferencias ya están como Issues en GitHub (hitos "APF3 (semana 12)" y "Proyecto final (semana 18)").
