@@ -6,6 +6,7 @@ import 'models/eta.dart';
 import 'models/paradero.dart';
 import 'models/resumen_congestion.dart';
 import 'models/ruta.dart';
+import 'models/velocidades_congestion.dart';
 import 'paraderos_propuestos.dart';
 import 'trazados_oficiales.dart';
 
@@ -90,6 +91,13 @@ abstract class FuenteCongestion {
 
   /// Histórico de congestión en Excel (.xlsx), o null si el backend falla.
   Future<Uint8List?> exportarCongestionExcel();
+
+  /// Velocidad de todas las líneas y sus tramos en la franja y el día; sin
+  /// ellos, los de ahora en Lima. Null si el backend no responde.
+  Future<VelocidadesCongestion?> velocidadesCongestion({
+    String? franjaHoraria,
+    String? diaSemana,
+  });
 }
 
 /// Rutas reales de Piura y Castilla tomadas de https://piuratransporta.com/rutas

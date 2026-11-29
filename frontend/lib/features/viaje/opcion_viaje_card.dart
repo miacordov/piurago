@@ -95,8 +95,30 @@ String? textoFueraDeHorario(OpcionViaje o) {
   };
 }
 
-/// "En bus ~9 min": cuánto dura el tramo a bordo.
-String textoEnBus(OpcionViaje o) => 'En bus ~${o.minutosEnBus} min';
+/// "En bus ~9 min": cuánto dura el tramo a bordo. Sin datos de congestión
+/// de la línea se avisa que es una estimación: "En bus ~9 min (estimado)".
+String textoEnBus(OpcionViaje o) => o.tiempoEnBusEstimado
+    ? 'En bus ~${o.minutosEnBus} min (estimado)'
+    : 'En bus ~${o.minutosEnBus} min';
+
+/// "Tránsito lento ahora · +4 min": minutos de más en bus por el tráfico de
+/// esta franja, o null si la línea va a su ritmo normal.
+String? textoTrafico(OpcionViaje o) {
+  final demora = o.minutosDemoraPorTrafico;
+  if (demora < 1) return null;
+  return 'Tránsito lento ahora · +$demora min';
+}
+
+/// "Más rápida por menos tráfico" en la primera opción cuando gana por el
+/// tráfico (sin los datos de congestión habría ganado otra).
+String? textoMasRapida(OpcionViaje o) =>
+    o.masRapidaPorMenosTrafico ? 'Más rápida por menos tráfico' : null;
+
+/// "Más lento: saliendo de Grau": el tramo con congestión alta del viaje.
+String? textoTramoLento(OpcionViaje o) {
+  final tramo = o.tramoMasLento;
+  return tramo == null ? null : 'Más lento: saliendo de $tramo';
+}
 
 /// Tarjeta de una línea que sirve para el viaje: arriba el nombre de la
 /// empresa (así se reconoce el transporte en Piura), la duración
@@ -126,6 +148,9 @@ class OpcionViajeCard extends StatelessWidget {
     final espera = textoEspera(opcion);
     final direccion = textoDireccion(opcion);
     final fueraDeHorario = textoFueraDeHorario(opcion);
+    final trafico = textoTrafico(opcion);
+    final masRapida = textoMasRapida(opcion);
+    final tramoLento = textoTramoLento(opcion);
     return Material(
       color: elegida ? AppColors.background : AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -203,6 +228,22 @@ class OpcionViajeCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (masRapida != null) ...[
+                const SizedBox(height: 8),
+                _Aviso(
+                  icono: Icons.bolt,
+                  texto: masRapida,
+                  color: AppColors.success,
+                ),
+              ],
+              if (trafico != null) ...[
+                const SizedBox(height: 8),
+                _Aviso(
+                  icono: Icons.traffic,
+                  texto: trafico,
+                  color: AppColors.warning,
+                ),
+              ],
               if (fueraDeHorario != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -257,6 +298,7 @@ class OpcionViajeCard extends StatelessWidget {
               ],
               if (elegida) ...[
                 for (final texto in [
+                  tramoLento,
                   textoPasaPor(opcion),
                   textoParaderosEnElCamino(opcion),
                 ].nonNulls) ...[
@@ -400,6 +442,37 @@ class _Dato extends StatelessWidget {
         Flexible(
           child: Text(
             texto,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.text,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Aviso corto con icono y texto (no solo color, para quien no distingue
+/// colores): tráfico lento o la opción que gana por menos tráfico.
+class _Aviso extends StatelessWidget {
+  const _Aviso({required this.icono, required this.texto, required this.color});
+
+  final IconData icono;
+  final String texto;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icono, size: 16, color: color),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            texto,
+            // El color va en el icono; el texto, oscuro para que se lea.
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,

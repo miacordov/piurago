@@ -164,62 +164,67 @@ void main() {
   });
 
   group('velocidadesCongestion()', () {
-    test('pide las velocidades de todas las líneas en un solo pedido', () async {
-      final pedidos = <Uri>[];
-      final repo = repositorio((request) async {
-        pedidos.add(request.url);
-        expect(request.headers['Authorization'], 'Bearer token');
-        return http.Response(
-          jsonEncode({
-            'franjaHoraria': 'TARDE_PICO',
-            'diaSemana': 'VIE',
-            'lineas': [
-              {
-                'idRuta': 7,
-                'codigoRuta': 'RD-10',
-                'velocidadKmh': 9.5,
-                'nivel': 'ALTA',
-                'demoraMinPorKm': 3.9,
-                'muestras': 1,
-                'tramos': [],
-              },
-            ],
-          }),
-          200,
-          headers: {'content-type': 'application/json; charset=utf-8'},
+    test(
+      'pide las velocidades de todas las líneas en un solo pedido',
+      () async {
+        final pedidos = <Uri>[];
+        final repo = repositorio((request) async {
+          pedidos.add(request.url);
+          expect(request.headers['Authorization'], 'Bearer token');
+          return http.Response(
+            jsonEncode({
+              'franjaHoraria': 'TARDE_PICO',
+              'diaSemana': 'VIE',
+              'lineas': [
+                {
+                  'idRuta': 7,
+                  'codigoRuta': 'RD-10',
+                  'velocidadKmh': 9.5,
+                  'nivel': 'ALTA',
+                  'demoraMinPorKm': 3.9,
+                  'muestras': 1,
+                  'tramos': [],
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        });
+
+        final v = await repo.velocidadesCongestion(
+          franjaHoraria: 'TARDE_PICO',
+          diaSemana: 'VIE',
         );
-      });
 
-      final v = await repo.velocidadesCongestion(
-        franjaHoraria: 'TARDE_PICO',
-        diaSemana: 'VIE',
-      );
+        expect(pedidos.single.path, '/api/historico-congestion/velocidades');
+        expect(pedidos.single.queryParameters, {
+          'franjaHoraria': 'TARDE_PICO',
+          'diaSemana': 'VIE',
+        });
+        expect(v!.lineas.single.codigoRuta, 'RD-10');
+        expect(v.lineas.single.nivel, NivelCongestion.alta);
+      },
+    );
 
-      expect(pedidos.single.path, '/api/historico-congestion/velocidades');
-      expect(pedidos.single.queryParameters, {
-        'franjaHoraria': 'TARDE_PICO',
-        'diaSemana': 'VIE',
-      });
-      expect(v!.lineas.single.codigoRuta, 'RD-10');
-      expect(v.lineas.single.nivel, NivelCongestion.alta);
-    });
+    test(
+      'sin franja ni día no manda parámetros (el backend usa los de ahora)',
+      () async {
+        Uri? pedido;
+        final repo = repositorio((request) async {
+          pedido = request.url;
+          return http.Response(
+            '{"franjaHoraria":"NOCHE","diaSemana":"DOM","lineas":[]}',
+            200,
+          );
+        });
 
-    test('sin franja ni día no manda parámetros (el backend usa los de ahora)',
-        () async {
-      Uri? pedido;
-      final repo = repositorio((request) async {
-        pedido = request.url;
-        return http.Response(
-          '{"franjaHoraria":"NOCHE","diaSemana":"DOM","lineas":[]}',
-          200,
-        );
-      });
+        final v = await repo.velocidadesCongestion();
 
-      final v = await repo.velocidadesCongestion();
-
-      expect(pedido!.queryParameters, isEmpty);
-      expect(v!.lineas, isEmpty);
-    });
+        expect(pedido!.queryParameters, isEmpty);
+        expect(v!.lineas, isEmpty);
+      },
+    );
 
     test('si el backend falla devuelve null', () async {
       final caido = repositorio((_) async => http.Response('error', 500));

@@ -528,20 +528,22 @@ void main() {
       ],
     );
 
-    test('pide las velocidades una sola vez y las usa en cada búsqueda',
-        () async {
-      final repo = RepositorioConCongestion(lentas());
-      final planificador = await cargado(repo);
-      planificador
-        ..fijarDestino(lugar(planificador, 'Hospital Sur'))
-        ..fijarOrigen(lugar(planificador, 'Mercado Central'));
-      planificador.fijarOrigen(lugar(planificador, 'Mercado Central'));
+    test(
+      'pide las velocidades una sola vez y las usa en cada búsqueda',
+      () async {
+        final repo = RepositorioConCongestion(lentas());
+        final planificador = await cargado(repo);
+        planificador
+          ..fijarDestino(lugar(planificador, 'Hospital Sur'))
+          ..fijarOrigen(lugar(planificador, 'Mercado Central'));
+        planificador.fijarOrigen(lugar(planificador, 'Mercado Central'));
 
-      expect(repo.pedidosVelocidades, 1);
-      expect(planificador.opciones, isNotEmpty);
-      expect(planificador.opciones.first.velocidadKmh, 9);
-      expect(planificador.opciones.first.tiempoEnBusEstimado, isFalse);
-    });
+        expect(repo.pedidosVelocidades, 1);
+        expect(planificador.opciones, isNotEmpty);
+        expect(planificador.opciones.first.velocidadKmh, 9);
+        expect(planificador.opciones.first.tiempoEnBusEstimado, isFalse);
+      },
+    );
 
     test('si no llegan las velocidades busca igual con 18 km/h', () async {
       final repo = RepositorioConCongestion(null);
