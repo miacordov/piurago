@@ -2,6 +2,7 @@ package com.piuragopiura.piuragopiura_backend.controller;
 
 import com.piuragopiura.piuragopiura_backend.dto.HistoricoCongestionResponseDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ResumenCongestionDTO;
+import com.piuragopiura.piuragopiura_backend.dto.VelocidadesCongestionDTO;
 import com.piuragopiura.piuragopiura_backend.service.ExportacionCongestionService;
 import com.piuragopiura.piuragopiura_backend.service.HistoricoCongestionService;
 import org.springframework.http.ContentDisposition;
@@ -52,6 +53,14 @@ public class HistoricoCongestionController {
             @RequestParam(required = false) String franjaHoraria,
             @RequestParam(required = false) String diaSemana) {
         return historicoCongestionService.resumenCiudad(franjaHoraria, diaSemana);
+    }
+
+    /** Velocidad de todas las líneas y sus tramos en la franja y el día (por defecto, los de ahora en Lima). */
+    @GetMapping("/velocidades")
+    public VelocidadesCongestionDTO velocidades(
+            @RequestParam(required = false) String franjaHoraria,
+            @RequestParam(required = false) String diaSemana) {
+        return historicoCongestionService.velocidades(franjaHoraria, diaSemana);
     }
 
     @PostMapping("/recalcular-todas")
