@@ -7,7 +7,6 @@ import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
-import '../../data/api/http_rutas_repository.dart';
 import '../../data/lugares/buscador_lugares.dart';
 import '../../data/models/lugar.dart';
 import '../../data/models/eta.dart';
@@ -43,10 +42,15 @@ class MapPage extends StatefulWidget {
     this.mostrarMapa = true,
     this.servicioUbicacion = const GeolocatorServicioUbicacion(),
     this.sesionUbicacion,
+    this.reloj = DateTime.now,
   });
 
   final RutasRepository repository;
   final ServicioUbicacion servicioUbicacion;
+
+  /// Reloj inyectable para el viaje en vivo (duración real y throttle de
+  /// reportes GPS). En las pruebas se controla el tiempo.
+  final DateTime Function() reloj;
 
   /// Para pedir el permiso automáticamente solo una vez por sesión, aunque
   /// el mapa se abra varias veces. Sin ella, cada apertura vuelve a pedir.
@@ -242,6 +246,7 @@ class _MapPageState extends State<MapPage> {
             repository: widget.repository,
             servicioUbicacion: widget.servicioUbicacion,
             ubicacion: _ubicacion,
+            reloj: widget.reloj,
           );
         },
       ),
@@ -261,6 +266,7 @@ class _Contenido extends StatefulWidget {
     required this.repository,
     required this.servicioUbicacion,
     required this.ubicacion,
+    required this.reloj,
   });
 
   final Ruta ruta;
@@ -273,6 +279,7 @@ class _Contenido extends StatefulWidget {
   final RutasRepository repository;
   final ServicioUbicacion servicioUbicacion;
   final UbicacionUsuario ubicacion;
+  final DateTime Function() reloj;
 
   @override
   State<_Contenido> createState() => _ContenidoState();
@@ -309,32 +316,26 @@ class _ContenidoState extends State<_Contenido> {
     }
   }
 
-  Future<void> _finalizarViaje() async {
+  Future<void> _finalizarViaje(ResumenViaje resumen) async {
     await ViajeFinalizadoDialog.mostrar(
       context,
       ruta: widget.ruta,
-      paraderosVisitados: widget.paraderos.length,
+      paraderosVisitados: resumen.paraderosRecorridos,
+      duracionMinutos: resumen.duracionMinutos,
     );
     if (mounted) {
       setState(() => _enViaje = false);
     }
   }
 
-  void _reportarGps(Paradero paradero) {
-    final repo = widget.repository;
-    if (repo is HttpRutasRepository) {
-      repo.reportarGps(
-        idRuta: widget.ruta.idRuta,
-        latitud: paradero.latitud,
-        longitud: paradero.longitud,
-      );
-    }
-  }
-
   void _reportarCoordenadasGps(double lat, double lng) {
     final repo = widget.repository;
-    if (repo is HttpRutasRepository) {
-      repo.reportarGps(idRuta: widget.ruta.idRuta, latitud: lat, longitud: lng);
+    if (repo is FuenteReportesGps) {
+      (repo as FuenteReportesGps).reportarGps(
+        idRuta: widget.ruta.idRuta,
+        latitud: lat,
+        longitud: lng,
+      );
     }
   }
 
@@ -353,10 +354,11 @@ class _ContenidoState extends State<_Contenido> {
         ? ViajeEnVivoPanel(
             ruta: widget.ruta,
             paraderos: widget.paraderos,
+            esDemostracion: widget.esDemostracion,
             onFinalizarViaje: _finalizarViaje,
-            onParaderoAlcanzado: _reportarGps,
             onPosicionGpsRecibida: _reportarCoordenadasGps,
             servicioUbicacion: widget.servicioUbicacion,
+            reloj: widget.reloj,
           )
         : RutaPanel(
             ruta: widget.ruta,

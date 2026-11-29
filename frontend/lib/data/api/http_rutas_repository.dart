@@ -20,7 +20,12 @@ import 'auth_service.dart';
 /// locales: para usar el trazado oficial o los paraderos locales de una ruta
 /// se busca la misma línea por su código (RD-12, I-18...).
 class HttpRutasRepository
-    implements RutasRepository, FuenteEta, FuenteCongestion, FuenteReportes {
+    implements
+        RutasRepository,
+        FuenteEta,
+        FuenteCongestion,
+        FuenteReportes,
+        FuenteReportesGps {
   HttpRutasRepository({
     http.Client? cliente,
     Uri? baseUrl,
@@ -169,6 +174,7 @@ class HttpRutasRepository
   }
 
   /// Envía un reporte GPS al backend durante el viaje en vivo.
+  @override
   Future<bool> reportarGps({
     required int idRuta,
     required double latitud,
