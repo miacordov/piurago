@@ -149,7 +149,13 @@ void main() {
       fijarPantalla(tester, tamanos.currentValue!);
       await abrir(tester, ruta: AppRoutes.rutas);
 
-      await tester.tap(find.byKey(const ValueKey('ruta-2')));
+      final tarjeta = find.byKey(const ValueKey('ruta-2'));
+      await tester.scrollUntilVisible(
+        tarjeta,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(tarjeta);
       await tester.pumpAndSettle();
 
       expect(find.text('RUTA SELECCIONADA'), findsOneWidget);

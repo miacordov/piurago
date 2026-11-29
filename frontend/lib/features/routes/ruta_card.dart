@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/routes.dart';
+import '../shell/navegacion_app.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/eta.dart';
@@ -62,9 +62,7 @@ class RutaCard extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () =>
-              Navigator.of(context)
-                  .pushReplacementNamed(AppRoutes.mapa, arguments: ruta.idRuta),
+          onTap: () => abrirMapa(context, idRuta: ruta.idRuta),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
             child: Row(

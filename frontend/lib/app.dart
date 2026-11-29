@@ -13,6 +13,9 @@ import 'features/congestion/congestion_page.dart';
 import 'features/map/map_page.dart';
 import 'features/map/ubicacion_usuario.dart';
 import 'features/routes/routes_page.dart';
+import 'features/shell/app_shell.dart';
+import 'features/shell/navegacion_app.dart';
+import 'features/shell/shell_scaffold.dart';
 
 class PiuraGoApp extends StatelessWidget {
   const PiuraGoApp({
@@ -69,6 +72,28 @@ class PiuraGoApp extends StatelessWidget {
     final repository = rutasRepository ?? const FakeRutasRepository();
     final ubicacion = servicioUbicacion ?? const GeolocatorServicioUbicacion();
 
+    Widget shell(BuildContext context, SeccionApp seccion) => ShellPrincipal(
+      seccionInicial: seccion,
+      idRutaInicial: seccion == SeccionApp.mapa
+          ? ModalRoute.of(context)?.settings.arguments as int?
+          : null,
+      esDemostracion: repository.esDemostracion,
+      rutas: (_) => RoutesPage(repository: repository),
+      congestion: (_) => CongestionPage(repository: repository),
+      mapa: (_, idRuta, solicitud) => MapPage(
+        repository: repository,
+        buscadorLugares: buscadorLugares,
+        lugaresConocidos: lugaresConocidos,
+        idRuta: idRuta,
+        solicitud: solicitud,
+        mostrarMapa: mostrarMapaBase,
+        servicioUbicacion: ubicacion,
+        sesionUbicacion: sesionUbicacion ?? _sesionPorDefecto,
+        almacen: almacen,
+        reloj: reloj,
+      ),
+    );
+
     return MaterialApp(
       title: 'PiuraGo',
       debugShowCheckedModeBanner: false,
@@ -77,24 +102,17 @@ class PiuraGoApp extends StatelessWidget {
       // destino. El token anónimo se pide solo al cargar las rutas
       // (AuthService.obtenerToken) y el login queda en el avatar.
       initialRoute: AppRoutes.mapa,
+      // El avatar de cualquier pantalla se actualiza al entrar o salir.
+      builder: (context, child) =>
+          AlcanceCuenta(notifier: authService, child: child!),
       routes: {
         AppRoutes.login: (_) => LoginPage(authService: authService),
-        AppRoutes.rutas: (_) => RoutesPage(repository: repository),
-        AppRoutes.mapa: (context) {
-          final idRuta = ModalRoute.of(context)?.settings.arguments as int?;
-          return MapPage(
-            repository: repository,
-            buscadorLugares: buscadorLugares,
-            lugaresConocidos: lugaresConocidos,
-            idRuta: idRuta,
-            mostrarMapa: mostrarMapaBase,
-            servicioUbicacion: ubicacion,
-            sesionUbicacion: sesionUbicacion ?? _sesionPorDefecto,
-            almacen: almacen,
-            reloj: reloj,
-          );
-        },
-        AppRoutes.congestion: (_) => CongestionPage(repository: repository),
+        // Las tres secciones viven en un solo shell (ver ShellPrincipal):
+        // estas rutas solo eligen con cuál se abre.
+        AppRoutes.rutas: (context) => shell(context, SeccionApp.rutas),
+        AppRoutes.mapa: (context) => shell(context, SeccionApp.mapa),
+        AppRoutes.congestion: (context) =>
+            shell(context, SeccionApp.congestion),
       },
     );
   }

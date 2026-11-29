@@ -1,10 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../data/api/auth_service.dart';
+import 'navegacion_app.dart';
+import 'shell_scaffold.dart';
 
-/// Secciones de la barra lateral.
-enum SeccionApp { rutas, mapa, congestion }
+/// Secciones de la aplicación.
+enum SeccionApp {
+  rutas('Líneas', Icons.directions_bus),
+  mapa('Mapa', Icons.map_outlined),
+  congestion('Congestión', Icons.traffic);
+
+  const SeccionApp(this.nombre, this.icono);
+
+  final String nombre;
+  final IconData icono;
+}
+
+/// Orden de las secciones en las barras de navegación.
+const seccionesEnOrden = [
+  SeccionApp.mapa,
+  SeccionApp.rutas,
+  SeccionApp.congestion,
+];
 
 /// Logo y nombre de la aplicación.
 class BrandLogo extends StatelessWidget {
@@ -56,10 +78,6 @@ class SideNav extends StatelessWidget {
 
   final SeccionApp seccion;
 
-  void _ir(BuildContext context, String ruta) {
-    Navigator.of(context).pushReplacementNamed(ruta);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -87,24 +105,14 @@ class SideNav extends StatelessWidget {
               ),
             ),
           ),
-          _NavItem(
-            icon: Icons.map_outlined,
-            label: 'Mapa',
-            selected: seccion == SeccionApp.mapa,
-            onTap: () => _ir(context, AppRoutes.mapa),
-          ),
-          _NavItem(
-            icon: Icons.directions_bus,
-            label: 'Empresas',
-            selected: seccion == SeccionApp.rutas,
-            onTap: () => _ir(context, AppRoutes.rutas),
-          ),
-          _NavItem(
-            icon: Icons.traffic,
-            label: 'Congestión',
-            selected: seccion == SeccionApp.congestion,
-            onTap: () => _ir(context, AppRoutes.congestion),
-          ),
+          for (final s in seccionesEnOrden)
+            _NavItem(
+              key: ValueKey('seccion-${s.nombre}'),
+              icon: s.icono,
+              label: s.nombre,
+              selected: seccion == s,
+              onTap: () => irASeccion(context, s),
+            ),
         ],
       ),
     );
@@ -113,6 +121,7 @@ class SideNav extends StatelessWidget {
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.selected,
@@ -194,16 +203,8 @@ class TopBar extends StatelessWidget {
               color: AppColors.text,
             ),
           ),
-          const Icon(
-            Icons.chevron_right,
-            size: 18,
-            color: AppColors.textMuted,
-          ),
           const Spacer(),
-          if (esDemostracion) ...[
-            const DemoPill(),
-            const SizedBox(width: 12),
-          ],
+          if (esDemostracion) ...[const DemoPill(), const SizedBox(width: 12)],
           const UserAvatar(),
         ],
       ),
@@ -243,19 +244,209 @@ class DemoPill extends StatelessWidget {
   }
 }
 
+/// Iniciales del usuario a partir de su correo: "ana.torres@…" → "AT".
+String inicialesDe(String email) {
+  final local = email.split('@').first;
+  return local
+      .split(RegExp(r'[._+-]'))
+      .where((p) => p.isNotEmpty)
+      .take(2)
+      .map((p) => p[0].toUpperCase())
+      .join();
+}
+
+/// Qué ve el pasajero de su privacidad en el menú de la cuenta.
+const textoDatosQueComparto =
+    'Tu ubicación solo se comparte si la activas durante un viaje. Otros '
+    'pasajeros ven la posición del bus, nunca tu nombre ni tu correo. '
+    'Puedes dejar de compartir cuando quieras.';
+
+enum _AccionCuenta { acceder, cerrarSesion }
+
+/// Avatar de la cuenta: pasajero anónimo (ícono) o registrado (iniciales).
+/// Abre un menú con el estado de la sesión, el acceso o la salida y qué datos
+/// se comparten: desplegable en escritorio, hoja inferior en el celular.
 class UserAvatar extends StatelessWidget {
   const UserAvatar({super.key});
 
+  Future<void> _abrirMenu(BuildContext context, AuthService? auth) async {
+    final email = auth != null && auth.esRegistrado ? auth.emailActual : null;
+    final angosta =
+        MediaQuery.sizeOf(context).width < ShellScaffold.anchoMinimoEscritorio;
+    final accion = angosta
+        ? await showModalBottomSheet<_AccionCuenta>(
+            context: context,
+            showDragHandle: true,
+            backgroundColor: AppColors.surface,
+            builder: (context) => SafeArea(
+              child: _MenuCuenta(
+                email: email,
+                alElegir: (a) => Navigator.of(context).pop(a),
+              ),
+            ),
+          )
+        : await _menuDesplegable(context, email);
+    if (accion == null || !context.mounted) return;
+    switch (accion) {
+      case _AccionCuenta.acceder:
+        unawaited(Navigator.of(context).pushNamed(AppRoutes.login));
+      case _AccionCuenta.cerrarSesion:
+        await auth?.cerrarSesion();
+        // Vuelve a una sesión anónima (sin esperar: puede no haber red).
+        unawaited(auth?.obtenerToken());
+        if (context.mounted) abrirMapa(context);
+    }
+  }
+
+  Future<_AccionCuenta?> _menuDesplegable(BuildContext context, String? email) {
+    final caja = context.findRenderObject()! as RenderBox;
+    final abajo = caja.localToGlobal(caja.size.bottomRight(Offset.zero));
+    final pantalla = MediaQuery.sizeOf(context);
+    return showMenu<_AccionCuenta>(
+      context: context,
+      color: AppColors.surface,
+      position: RelativeRect.fromLTRB(
+        abajo.dx - 320,
+        abajo.dy + 8,
+        pantalla.width - abajo.dx,
+        0,
+      ),
+      constraints: const BoxConstraints(minWidth: 320, maxWidth: 320),
+      items: [
+        _ContenidoMenu(
+          child: _MenuCuenta(
+            email: email,
+            alElegir: (a) => Navigator.of(context).pop(a),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final auth = AlcanceCuenta.of(context);
+    final email = auth != null && auth.esRegistrado ? auth.emailActual : null;
     return IconButton(
-      tooltip: 'Iniciar sesión',
+      key: const ValueKey('avatar-cuenta'),
+      tooltip: email == null
+          ? 'Tu cuenta: pasajero anónimo'
+          : 'Tu cuenta: $email',
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       padding: EdgeInsets.zero,
-      onPressed: () => Navigator.of(context).pushNamed(AppRoutes.login),
-      icon: const CircleAvatar(
+      onPressed: () => _abrirMenu(context, auth),
+      icon: CircleAvatar(
         radius: 17,
-        backgroundColor: AppColors.blueTile,
-        child: Icon(Icons.person_outline, size: 18, color: AppColors.primary),
+        backgroundColor: email == null ? AppColors.blueTile : AppColors.primary,
+        child: email == null
+            ? const Icon(
+                Icons.person_outline,
+                size: 18,
+                color: AppColors.primary,
+              )
+            : Text(
+                inicialesDe(email),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// Entrada del menú desplegable que muestra un contenido libre (no es una
+/// opción que se elige).
+class _ContenidoMenu extends PopupMenuEntry<_AccionCuenta> {
+  const _ContenidoMenu({required this.child});
+
+  final Widget child;
+
+  @override
+  double get height => 200;
+
+  @override
+  bool represents(_AccionCuenta? value) => false;
+
+  @override
+  State<_ContenidoMenu> createState() => _ContenidoMenuState();
+}
+
+class _ContenidoMenuState extends State<_ContenidoMenu> {
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _MenuCuenta extends StatelessWidget {
+  const _MenuCuenta({required this.email, required this.alElegir});
+
+  /// Correo del usuario registrado; null para el pasajero anónimo.
+  final String? email;
+  final ValueChanged<_AccionCuenta> alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    final registrado = email != null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            leading: Icon(
+              registrado ? Icons.account_circle : Icons.person_outline,
+              color: AppColors.primary,
+            ),
+            title: Text(
+              registrado ? email! : 'Pasajero anónimo',
+              style: AppText.label,
+            ),
+            subtitle: Text(
+              registrado ? 'Sesión iniciada' : 'Usas PiuraGo sin cuenta',
+              style: AppText.small,
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+          if (registrado)
+            ListTile(
+              leading: const Icon(Icons.logout, color: AppColors.text),
+              title: const Text('Cerrar sesión'),
+              onTap: () => alElegir(_AccionCuenta.cerrarSesion),
+            )
+          else
+            ListTile(
+              leading: const Icon(Icons.login, color: AppColors.primary),
+              title: const Text('Iniciar sesión / Crear cuenta'),
+              onTap: () => alElegir(_AccionCuenta.acceder),
+            ),
+          const Divider(height: 1, color: AppColors.border),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text('Qué datos comparto', style: AppText.label),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 6),
+                Text(textoDatosQueComparto, style: AppText.body),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

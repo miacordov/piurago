@@ -265,7 +265,7 @@ void main() {
     expect(find.text('Reintentar'), findsOneWidget);
   });
 
-  testWidgets('en el celular se navega con el menú desplegable', (
+  testWidgets('en el celular se navega con la barra inferior', (
     tester,
   ) async {
     fijarPantalla(tester, celular);
@@ -273,10 +273,9 @@ void main() {
 
     expect(find.text('Líneas de transporte'), findsOneWidget);
     expect(find.text('Modo demostración'), findsNothing);
+    expect(find.byTooltip('Open navigation menu'), findsNothing);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Congestión'));
+    await tester.tap(find.byKey(const ValueKey('seccion-Congestión')));
     await tester.pumpAndSettle();
 
     expect(find.text('Congestión en Piura'), findsOneWidget);

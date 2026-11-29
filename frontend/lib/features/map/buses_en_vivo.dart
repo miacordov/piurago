@@ -175,9 +175,37 @@ class _SeguimientoBusesState extends State<SeguimientoBuses> {
     final seguidor = SeguidorBuses(fuente: fuente)..seguir(widget.idRuta);
     _seguidor = seguidor;
     _ciclo = AppLifecycleListener(
-      onHide: seguidor.pausar,
-      onShow: seguidor.reanudar,
+      onHide: () {
+        _enSegundoPlano = true;
+        _actualizarPausa();
+      },
+      onShow: () {
+        _enSegundoPlano = false;
+        _actualizarPausa();
+      },
     );
+  }
+
+  bool _enSegundoPlano = false;
+  bool _oculto = false;
+
+  /// Consulta solo si la app está al frente y la pantalla está visible (en el
+  /// shell, una sección oculta tiene TickerMode apagado).
+  void _actualizarPausa() {
+    final seguidor = _seguidor;
+    if (seguidor == null) return;
+    if (_enSegundoPlano || _oculto) {
+      seguidor.pausar();
+    } else {
+      seguidor.reanudar();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _oculto = !TickerMode.valuesOf(context).enabled;
+    _actualizarPausa();
   }
 
   @override

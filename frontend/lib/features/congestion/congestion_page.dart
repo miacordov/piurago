@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../core/guardar_archivo.dart';
-import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/resumen_congestion.dart';
 import '../../data/rutas_repository.dart';
 import '../shell/app_shell.dart';
+import '../shell/navegacion_app.dart';
 import '../shell/shell_scaffold.dart';
 
 /// Franja horaria del histórico del backend (FranjaHoraria.java).
@@ -161,8 +161,7 @@ class _CongestionPageState extends State<CongestionPage> {
       }
     }
     if (!mounted) return;
-    Navigator.of(context)
-        .pushReplacementNamed(AppRoutes.mapa, arguments: idRuta);
+    abrirMapa(context, idRuta: idRuta);
   }
 
   @override

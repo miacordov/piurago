@@ -40,6 +40,7 @@ class MapPage extends StatefulWidget {
     this.buscadorLugares,
     this.lugaresConocidos = const [],
     this.idRuta,
+    this.solicitud = 0,
     this.mostrarMapa = true,
     this.servicioUbicacion = const GeolocatorServicioUbicacion(),
     this.sesionUbicacion,
@@ -68,6 +69,10 @@ class MapPage extends StatefulWidget {
   /// Base propia de calles y lugares de Piura para las sugerencias.
   final List<Lugar> lugaresConocidos;
   final int? idRuta;
+
+  /// Número del pedido de abrir el mapa (ver NavegacionApp.solicitudMapa): si
+  /// cambia, se muestra [idRuta] (o Planificar viaje) aunque sea la misma.
+  final int solicitud;
 
   /// false en las pruebas, que no tienen acceso a internet: el mapa se
   /// dibuja sin las teselas de OpenStreetMap.
@@ -111,6 +116,20 @@ class _MapPageState extends State<MapPage> {
     if (widget.idRuta == null) {
       _iniciarPlanificador();
     } else {
+      _datos = _cargar();
+    }
+  }
+
+  @override
+  void didUpdateWidget(MapPage anterior) {
+    super.didUpdateWidget(anterior);
+    if (widget.solicitud == anterior.solicitud) return;
+    if (widget.idRuta == null) {
+      // "Planificar viaje": si ya hay una búsqueda o un viaje, se conserva.
+      if (_planificador == null) _iniciarPlanificador();
+    } else {
+      _planificador?.dispose();
+      _planificador = null;
       _datos = _cargar();
     }
   }

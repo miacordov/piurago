@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
@@ -8,6 +7,7 @@ import '../../data/models/eta.dart';
 import '../../data/models/ruta.dart';
 import '../../data/rutas_repository.dart';
 import '../shell/app_shell.dart';
+import '../shell/navegacion_app.dart';
 import '../shell/shell_scaffold.dart';
 import 'filtro_rutas.dart';
 import 'ruta_card.dart';
@@ -249,7 +249,7 @@ class _Encabezado extends StatelessWidget {
       children: [
         const Text('TRANSPORTE URBANO', style: AppText.eyebrow),
         const SizedBox(height: 6),
-        const Text('Empresas de transporte', style: AppText.heading),
+        const Text('Líneas de transporte', style: AppText.heading),
         const SizedBox(height: 16),
         const _AccesoPlanificar(),
         const SizedBox(height: 16),
@@ -314,8 +314,7 @@ class _AccesoPlanificar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final boton = FilledButton.icon(
-      onPressed: () =>
-          Navigator.of(context).pushReplacementNamed(AppRoutes.mapa),
+      onPressed: () => abrirMapa(context),
       style: appCompactButtonStyle(),
       icon: const Icon(Icons.alt_route, size: 16),
       label: const Text('Planificar viaje'),

@@ -4,7 +4,6 @@ import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/ui.dart';
 import '../../data/api/auth_service.dart';
 import 'auth_shell.dart';
 
@@ -217,17 +216,6 @@ class _LoginPageState extends State<LoginPage> {
                       ],
                     ),
             ),
-            const SizedBox(height: 22),
-            const _SeparadorConTexto(texto: 'o inicia sesión con:'),
-            const SizedBox(height: 14),
-            _AccesoAlternativo(
-              onCorreoInstitucional: () => mostrarProximamente(
-                context,
-                'El acceso con correo institucional',
-              ),
-              onGoogle: () =>
-                  mostrarProximamente(context, 'El acceso con Google'),
-            ),
             const SizedBox(height: 20),
             Center(
               child: Wrap(
@@ -268,103 +256,6 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SeparadorConTexto extends StatelessWidget {
-  const _SeparadorConTexto({required this.texto});
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: Divider(color: AppColors.border)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(texto, style: AppText.small),
-        ),
-        const Expanded(child: Divider(color: AppColors.border)),
-      ],
-    );
-  }
-}
-
-class _AccesoAlternativo extends StatelessWidget {
-  const _AccesoAlternativo({
-    required this.onCorreoInstitucional,
-    required this.onGoogle,
-  });
-
-  final VoidCallback onCorreoInstitucional;
-  final VoidCallback onGoogle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 46,
-      decoration: BoxDecoration(
-        color: AppColors.field,
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(23),
-              onTap: onCorreoInstitucional,
-              child: const Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.mail_outline, size: 16, color: AppColors.text),
-                    SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Correo institucional',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: AppColors.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(23),
-              onTap: onGoogle,
-              child: const Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'G',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Cuenta de Google',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: AppColors.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
