@@ -23,14 +23,14 @@ Arquitectura del backend: MVC + DAO bajo principios SOLID, desarrollado con TDD.
 
 ## Estado
 
-- Backend: importado y funcionando. Las 39 pruebas unitarias pasan y la API conecta a Neon.
-- Frontend: por construir.
+- Backend: funcionando, con pruebas unitarias (JUnit 5) y la API conectada a Neon.
+- Frontend: app Flutter (web y Android) en marcha, con suite de pruebas de widgets (`flutter test`).
 - Despliegue: pendiente.
 
 ## Cómo ejecutarlo
 
 - Backend: ver [`backend/README.md`](backend/README.md). Las credenciales se guardan en `backend/config/application-local.properties`, que Git ignora.
-- Frontend: se completará al crear el proyecto Flutter.
+- Frontend: `cd frontend && flutter run -d chrome`. Para revisar: `flutter analyze` y `flutter test`.
 
 ## Documentación
 

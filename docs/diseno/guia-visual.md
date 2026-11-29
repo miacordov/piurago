@@ -97,7 +97,9 @@ Backend: `GET /api/rutas/{id}/paraderos`, `GET /api/reportes-gps/eta/{idRuta}`. 
 Modal: "¿Ya estás a bordo de la Línea 10 - El Moradito?", "Al confirmar, podremos mostrar tu avance durante el recorrido.", aviso "Tu ubicación se compartirá de forma anónima con otros usuarios solo mientras dure el viaje.", botones "Cancelar" y "Sí, confirmar abordaje". Al confirmar empieza el envío del GPS.
 
 ### 6. Viaje en vivo (`06-viaje-en-vivo.png`)
-Panel: "En viaje" con insignia "EN VIVO", "Compartiendo tu ubicación como colaborador", caja "Paradero actual" con "Siguiente" y "Llegas en 00:07" (fuente monoespaciada, color primario) y barra de progreso, lista de paraderos con "Estás aquí" (verde) y el ETA de cada uno, botón rojo "Finalizar viaje" y el pie "Tu ubicación se comparte de forma anónima."
+Panel: "En viaje" con insignia "EN VIVO", "Compartiendo tu ubicación como colaborador", caja con el paradero actual ("Cerca de: …"), el "Siguiente" y una barra de progreso, lista de paraderos con "Estás aquí" (verde), botón rojo "Finalizar viaje" y el pie "Tu ubicación se comparte de forma anónima."
+
+El avance es con datos GPS reales, no simulado: el paradero actual, el siguiente y el progreso salen de la posición del dispositivo (el paradero más cercano de la línea). La posición real se reporta al backend con un throttle (~7 s); nunca se envían las coordenadas de un paradero. Mientras no llega señal GPS se muestra "Esperando tu ubicación GPS…" sin inventar tiempos. El tiempo por paradero solo aparece si hay un ETA real. En modo demostración (datos de prueba, sin backend) aparece "Simular avance" para recorrer la lista sin GPS y sin enviar nada.
 Backend: `POST /api/reportes-gps` con `idRuta`, `latitud` y `longitud` cada 5 a 10 segundos (el usuario sale del token). Se detiene al finalizar.
 
 ### 7. Viaje finalizado (`07-viaje-finalizado.png`)
