@@ -123,6 +123,22 @@ class RepositorioConEta extends RepositorioPrueba implements FuenteEta {
   }
 }
 
+/// Repositorio de prueba que además recibe los reportes GPS colaborativos,
+/// como el que llama al backend. Anota cada reporte para comprobarlos.
+class RepositorioConGps extends RepositorioPrueba implements FuenteReportesGps {
+  final reportes = <({int idRuta, double lat, double lng})>[];
+
+  @override
+  Future<bool> reportarGps({
+    required int idRuta,
+    required double latitud,
+    required double longitud,
+  }) async {
+    reportes.add((idRuta: idRuta, lat: latitud, lng: longitud));
+    return true;
+  }
+}
+
 /// Buscador de lugares en línea falso (sin red): anota lo que se le pide y
 /// responde "Resultado de {texto}" lejos de las líneas, salvo que se indique
 /// otra respuesta. Puede fallar o responder como un 429.

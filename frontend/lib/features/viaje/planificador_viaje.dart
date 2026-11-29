@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../data/api/almacen_sesion.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
 import '../../data/rutas_repository.dart';
 import 'busqueda_viaje.dart';
+import 'reportador_gps.dart';
 
 /// Campo del buscador que recibe el lugar elegido o el punto tocado en el mapa.
 enum CampoViaje { desde, hasta }
@@ -56,11 +58,17 @@ class PlanificadorViaje extends ChangeNotifier {
     this._repository, {
     this.lugaresConocidos = const [],
     DateTime Function()? reloj,
+    AlmacenSesion? almacen,
   }) : _reloj = reloj ?? relojPorDefecto,
+       _almacen = almacen ?? AlmacenSesionMemoria(),
        _calles = [
          for (final l in lugaresConocidos)
            if (l.tipo == TipoLugar.calle) l,
        ];
+
+  /// Dónde se recuerda si el pasajero eligió compartir su ubicación.
+  final AlmacenSesion _almacen;
+  static const _claveCompartir = 'piurago.compartirUbicacion';
 
   /// Base propia de calles y lugares de Piura que se suma a los paraderos
   /// en las sugerencias (lib/data/lugares/lugares_piura.dart).
@@ -117,6 +125,15 @@ class PlanificadorViaje extends ChangeNotifier {
   int? _restantes;
   AvisoBajada? _aviso;
 
+  /// El pasajero eligió compartir su ubicación (opt-in). Apagado por defecto.
+  bool _compartiendo = false;
+
+  /// Reporta la posición al backend mientras se va a bordo y se comparte.
+  ReportadorGpsColaborativo? _reportador;
+
+  /// Se mostró/ debe mostrarse el agradecimiento al terminar de compartir.
+  bool _agradecerCompartir = false;
+
   /// Se llama una vez cada vez que aparece un aviso nuevo para bajarse (el
   /// mapa lo usa para vibrar y sonar).
   void Function(AvisoBajada aviso)? alAvisar;
@@ -145,6 +162,15 @@ class PlanificadorViaje extends ChangeNotifier {
 
   /// A bordo y con GPS: aviso para bajarse, o null si todavía falta.
   AvisoBajada? get avisoBajada => _aviso;
+
+  /// El pasajero está compartiendo su ubicación (opt-in).
+  bool get compartiendo => _compartiendo;
+
+  /// Compartió durante el viaje y conviene agradecérselo al terminar.
+  bool get agradecerCompartir => _agradecerCompartir;
+
+  // RED: todavía sin lógica (no persiste, no reporta, no corta).
+  void activarCompartir(bool valor) {}
 
   /// Paraderos de una ruta ya cargados en memoria.
   List<Paradero> paraderosDe(int idRuta) =>
