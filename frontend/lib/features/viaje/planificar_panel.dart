@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/lugares/buscador_lugares.dart';
+import '../map/buses_en_vivo.dart';
 import 'busqueda_viaje.dart';
 import 'opcion_viaje_card.dart';
 import 'planificador_viaje.dart';
@@ -24,7 +25,11 @@ class PlanificarPanel extends StatefulWidget {
     this.esDemostracion = false,
     this.controladorScroll,
     this.onReportar,
+    this.buses,
   });
+
+  /// Buses en vivo de la línea elegida, para el indicador de colaboradores.
+  final SeguidorBuses? buses;
 
   /// Abre "Reportar un cambio" (null: no se muestra el botón).
   final VoidCallback? onReportar;
@@ -198,9 +203,18 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
           controller: widget.controladorScroll,
           padding: const EdgeInsets.all(24),
           child: switch (_p.estado) {
-            _ when _p.paso != null => _GuiaViaje(
-              planificador: _p,
-              esDemostracion: widget.esDemostracion,
+            _ when _p.paso != null => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _GuiaViaje(
+                  planificador: _p,
+                  esDemostracion: widget.esDemostracion,
+                ),
+                if (widget.buses case final buses?) ...[
+                  const SizedBox(height: 12),
+                  IndicadorColaboradores(seguidor: buses),
+                ],
+              ],
             ),
             EstadoViaje.cargando => const _Cargando(),
             EstadoViaje.error => _Error(onReintentar: _p.reintentar),
@@ -392,6 +406,10 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             ),
           ],
         ),
+        if (widget.buses case final buses?) ...[
+          const SizedBox(height: 8),
+          IndicadorColaboradores(seguidor: buses),
+        ],
         for (final opcion in _p.opciones) ...[
           const SizedBox(height: 12),
           OpcionViajeCard(

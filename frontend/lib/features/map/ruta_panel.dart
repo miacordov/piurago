@@ -7,6 +7,7 @@ import '../../core/ui.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
+import 'buses_en_vivo.dart';
 
 /// Panel con el detalle de la ruta seleccionada y sus paraderos.
 class RutaPanel extends StatelessWidget {
@@ -18,7 +19,11 @@ class RutaPanel extends StatelessWidget {
     this.onPlanificarViaje,
     this.onEstoyABordo,
     this.onReportar,
+    this.buses,
   });
+
+  /// Buses en vivo de la línea, para el indicador de colaboradores.
+  final SeguidorBuses? buses;
 
   /// Abre "Reportar un cambio" con esta línea elegida.
   final VoidCallback? onReportar;
@@ -97,6 +102,10 @@ class RutaPanel extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _CajaEta(ruta: ruta, paraderos: paraderos.length, eta: eta),
+          if (buses case final buses?) ...[
+            const SizedBox(height: 12),
+            IndicadorColaboradores(seguidor: buses),
+          ],
           if (onPlanificarViaje != null) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(

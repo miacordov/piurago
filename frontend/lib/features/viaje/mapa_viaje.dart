@@ -3,7 +3,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../map/buses_en_vivo.dart';
 import '../map/ruta_map.dart';
+import '../routes/ruta_card.dart';
 import '../map/ubicacion_usuario.dart';
 import 'busqueda_viaje.dart';
 import 'planificador_viaje.dart';
@@ -18,7 +20,11 @@ class MapaViaje extends StatelessWidget {
     this.esDemostracion = false,
     this.mostrarTeselas = true,
     this.ubicacion,
+    this.buses,
   });
+
+  /// Buses en vivo de la línea en curso, si se siguen.
+  final SeguidorBuses? buses;
 
   final PlanificadorViaje planificador;
   final bool esDemostracion;
@@ -46,7 +52,18 @@ class MapaViaje extends StatelessWidget {
         final trazadoSegunda = segundo == null
             ? const <LatLng>[]
             : planificador.trazadoDe(segundo.ruta.idRuta);
+        final enCurso = planificador.tramoEnCurso;
+        // Si comparto a bordo, mi propio bus ya es mi punto azul.
+        final propia =
+            planificador.compartiendo && planificador.paso == PasoViaje.aBordo
+            ? ubicacion?.posicion?.punto
+            : null;
         return RutaMap(
+          buses: buses,
+          colorBuses: enCurso == null
+              ? AppColors.primary
+              : ColoresDeTono.de(enCurso.ruta.tono).icono,
+          omitirBusCercaDe: propia,
           paraderos: elegida == null
               ? const []
               : planificador.paraderosDe(elegida.ruta.idRuta),

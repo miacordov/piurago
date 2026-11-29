@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -219,7 +217,6 @@ void main() {
         ]),
       );
       final s = SeguidorBuses(fuente: fuente)..seguir(7);
-      addTearDown(s.dispose);
       await mapa(tester, s);
 
       expect(find.byTooltip('Bus en vivo · hace 15 s'), findsOneWidget);
@@ -227,6 +224,8 @@ void main() {
       // Solo el dato de menos de 20 s late.
       expect(find.byKey(const ValueKey('pulso-bus')), findsOneWidget);
       expect(find.text('hace 15 s'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      s.dispose();
     });
 
     testWidgets('no dibuja mi propio bus si comparto la ubicación', (
@@ -236,21 +235,23 @@ void main() {
         (_) => conBuses([bus(-5.2050, -80.63), bus(-5.2150, -80.63)]),
       );
       final s = SeguidorBuses(fuente: fuente)..seguir(7);
-      addTearDown(s.dispose);
       await mapa(tester, s, propia: const LatLng(-5.2051, -80.63));
 
       expect(find.byTooltip('Bus en vivo · hace 15 s'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      s.dispose();
     });
 
     testWidgets('un error no rompe el mapa', (tester) async {
       final fuente = FuenteFalsa((_) => throw Exception('caído'));
       final s = SeguidorBuses(fuente: fuente)..seguir(7);
-      addTearDown(s.dispose);
       await mapa(tester, s);
 
       expect(tester.takeException(), isNull);
       expect(find.byType(RutaMap), findsOneWidget);
       expect(find.byTooltip('Bus en vivo · hace 15 s'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      s.dispose();
     });
   });
 
@@ -260,7 +261,7 @@ void main() {
         fuente: fuente,
         idRuta: 7,
         builder: (context, seguidor) =>
-            IndicadorColaboradores(seguidor: seguidor),
+            IndicadorColaboradores(seguidor: seguidor!),
       ),
     );
 
@@ -368,7 +369,8 @@ void main() {
           ),
         ),
       );
-      expect(find.bySemanticsLabel('En vivo'), findsOneWidget);
+      expect(find.text('En vivo'), findsOneWidget);
+      expect(find.byIcon(Icons.sensors), findsWidgets);
     });
   });
 }
