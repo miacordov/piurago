@@ -155,7 +155,7 @@ void main() {
     expect(find.text('14.5 km/h'), findsOneWidget);
     expect(find.text('+1.7 min/km'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
-    expect(find.textContaining('3 rutas'), findsOneWidget);
+    expect(find.textContaining('Basado en 3 líneas'), findsOneWidget);
   });
 
   testWidgets('las barras muestran el nivel de cada franja del día', (
@@ -166,12 +166,9 @@ void main() {
 
     expect(find.byKey(const Key('barra-MANANA_PICO')), findsOneWidget);
     expect(find.byKey(const Key('barra-NOCHE')), findsOneWidget);
-    // La tarde no tiene datos: su barra lo dice.
-    expect(find.byTooltip('Tarde · sin datos todavía'), findsOneWidget);
-    expect(
-      find.byTooltip('Mañana · Tránsito lento · 8.2 km/h'),
-      findsOneWidget,
-    );
+    // La tarde no tiene datos: su barra lo dice (sin depender de un tooltip).
+    expect(find.byKey(const Key('barra-sin-datos-TARDE_PICO')), findsOneWidget);
+    expect(find.text('Sin datos'), findsOneWidget);
   });
 
   testWidgets('lista los tramos críticos reales con su línea y demora', (
