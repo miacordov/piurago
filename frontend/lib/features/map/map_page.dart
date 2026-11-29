@@ -14,6 +14,7 @@ import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
 import '../../data/rutas_repository.dart';
+import '../../data/ubicacion/colaboracion_gps.dart';
 import '../../data/ubicacion/servicio_ubicacion.dart';
 import '../shell/app_shell.dart';
 import '../shell/shell_scaffold.dart';
@@ -299,43 +300,124 @@ class _ContenidoState extends State<_Contenido> {
     );
   }
 
+  /// Viaje en curso: existe solo entre el abordaje y el fin del viaje.
+  ColaboracionGps? _colaboracion;
+  DateTime? _inicioViaje;
+  bool _finalizando = false;
+
+  @override
+  void dispose() {
+    _colaboracion?.dispose();
+    super.dispose();
+  }
+
+  /// Flujo del GPS colaborativo: 1) confirmación de abordaje (consentimiento),
+  /// 2) permiso del sistema, 3) recién entonces se abre el GPS. Si falta el
+  /// permiso no se envía nada y se explica por qué.
   Future<void> _iniciarViaje() async {
     final confirmado = await ConfirmarAbordajeDialog.mostrar(
       context,
       widget.ruta,
     );
-    if (confirmado == true && mounted) {
-      setState(() => _enViaje = true);
+    if (confirmado != true || !mounted) return;
+
+    final colaboracion = ColaboracionGps(
+      servicio: widget.servicioUbicacion,
+      enviar: _enviadorGps(),
+    );
+    final estado = await colaboracion.iniciar();
+    if (!mounted) {
+      colaboracion.dispose();
+      return;
     }
+    if (estado != EstadoPermisoUbicacion.concedido) {
+      colaboracion.dispose();
+      await _avisarSinPermiso(estado);
+      return;
+    }
+    setState(() {
+      _colaboracion = colaboracion;
+      _inicioViaje = DateTime.now();
+      _finalizando = false;
+      _enViaje = true;
+    });
   }
 
-  Future<void> _finalizarViaje() async {
+  /// Solo el repositorio real envía al backend; en el modo demostración no.
+  EnviarPosicion? _enviadorGps() {
+    final repo = widget.repository;
+    if (repo is! HttpRutasRepository) return null;
+    final idRuta = widget.ruta.idRuta;
+    return (punto) => repo.reportarGps(
+      idRuta: idRuta,
+      latitud: punto.latitude,
+      longitud: punto.longitude,
+    );
+  }
+
+  Future<void> _avisarSinPermiso(EstadoPermisoUbicacion estado) {
+    final servicio = widget.servicioUbicacion;
+    final gpsApagado = estado == EstadoPermisoUbicacion.servicioDesactivado;
+    final irAjustes =
+        !servicio.esWeb &&
+        (gpsApagado || estado == EstadoPermisoUbicacion.denegadoParaSiempre);
+    final detalle = gpsApagado
+        ? 'El GPS de tu equipo está apagado, así que no se envió ningún dato.'
+        : servicio.esWeb
+        ? 'No diste permiso de ubicación, así que no se envió ningún dato. '
+              'Puedes activarlo desde el candado de la barra de direcciones.'
+        : 'No diste permiso de ubicación, así que no se envió ningún dato.';
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('No podemos compartir tu ubicación'),
+        content: Text(
+          '$detalle\n\nPuedes seguir consultando rutas, paraderos y tiempos '
+          'sin compartirla.',
+        ),
+        actions: [
+          if (irAjustes)
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                gpsApagado
+                    ? servicio.abrirAjustesUbicacion()
+                    : servicio.abrirAjustesApp();
+              },
+              child: Text(gpsApagado ? 'Activar GPS' : 'Abrir ajustes'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Lo llama el botón "Finalizar viaje" o la llegada al último paradero.
+  /// Primero detiene el GPS y luego muestra el resumen.
+  Future<void> _finalizarViaje(int paraderosRecorridos) async {
+    if (_finalizando) return;
+    _finalizando = true;
+    _colaboracion?.detener();
+    final inicio = _inicioViaje ?? DateTime.now();
+    final duracion = DateTime.now().difference(inicio).inMinutes;
+
     await ViajeFinalizadoDialog.mostrar(
       context,
       ruta: widget.ruta,
-      paraderosVisitados: widget.paraderos.length,
+      paraderosVisitados: paraderosRecorridos,
+      duracionMinutos: duracion,
     );
-    if (mounted) {
-      setState(() => _enViaje = false);
-    }
-  }
-
-  void _reportarGps(Paradero paradero) {
-    final repo = widget.repository;
-    if (repo is HttpRutasRepository) {
-      repo.reportarGps(
-        idRuta: widget.ruta.idRuta,
-        latitud: paradero.latitud,
-        longitud: paradero.longitud,
-      );
-    }
-  }
-
-  void _reportarCoordenadasGps(double lat, double lng) {
-    final repo = widget.repository;
-    if (repo is HttpRutasRepository) {
-      repo.reportarGps(idRuta: widget.ruta.idRuta, latitud: lat, longitud: lng);
-    }
+    if (!mounted) return;
+    final colaboracion = _colaboracion;
+    setState(() {
+      _enViaje = false;
+      _colaboracion = null;
+      _inicioViaje = null;
+    });
+    colaboracion?.dispose();
   }
 
   @override
@@ -353,10 +435,8 @@ class _ContenidoState extends State<_Contenido> {
         ? ViajeEnVivoPanel(
             ruta: widget.ruta,
             paraderos: widget.paraderos,
+            colaboracion: _colaboracion!,
             onFinalizarViaje: _finalizarViaje,
-            onParaderoAlcanzado: _reportarGps,
-            onPosicionGpsRecibida: _reportarCoordenadasGps,
-            servicioUbicacion: widget.servicioUbicacion,
           )
         : RutaPanel(
             ruta: widget.ruta,

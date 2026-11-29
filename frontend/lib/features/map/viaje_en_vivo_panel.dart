@@ -1,118 +1,80 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
-import '../../data/ubicacion/servicio_ubicacion.dart';
+import '../../data/ubicacion/colaboracion_gps.dart';
+import 'progreso_viaje.dart';
 
-/// Panel lateral cuando el usuario está en viaje en vivo (referencia 06-viaje-en-vivo.png).
-/// Muestra el avance colaborativo por paraderos, escucha la posición GPS real
-/// del dispositivo en primer plano y ofrece el botón para finalizar viaje.
+/// Panel lateral del viaje en vivo (referencia 06-viaje-en-vivo.png).
+///
+/// Todo lo que muestra sale de la posición real del GPS que entrega
+/// [colaboracion]: el paradero cercano, el siguiente y la distancia. Si no
+/// hay señal lo dice, y no inventa avances ni tiempos. Al llegar al último
+/// paradero llama a [onFinalizarViaje] automáticamente.
 class ViajeEnVivoPanel extends StatefulWidget {
   const ViajeEnVivoPanel({
     super.key,
     required this.ruta,
     required this.paraderos,
+    required this.colaboracion,
     required this.onFinalizarViaje,
-    this.onParaderoAlcanzado,
-    this.onPosicionGpsRecibida,
-    this.servicioUbicacion = const GeolocatorServicioUbicacion(),
   });
 
   final Ruta ruta;
   final List<Paradero> paraderos;
-  final VoidCallback onFinalizarViaje;
-  final void Function(Paradero paraderoActual)? onParaderoAlcanzado;
-  final void Function(double latitud, double longitud)? onPosicionGpsRecibida;
-  final ServicioUbicacion servicioUbicacion;
+  final ColaboracionGps colaboracion;
+
+  /// Recibe cuántos paraderos se recorrieron.
+  final void Function(int paraderosRecorridos) onFinalizarViaje;
 
   @override
   State<ViajeEnVivoPanel> createState() => _ViajeEnVivoPanelState();
 }
 
 class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
-  int _indiceParaderoActual = 0;
-  int _segundosRestantes = 95;
-  Timer? _timer;
-  StreamSubscription<LatLng>? _gpsSubscription;
+  late final ProgresoViaje _progreso = ProgresoViaje(widget.paraderos);
+  bool _finalAvisado = false;
 
   @override
   void initState() {
     super.initState();
-    _iniciarCuentaRegresiva();
-    _iniciarEscuchaGps();
-    if (widget.paraderos.isNotEmpty) {
-      widget.onParaderoAlcanzado?.call(widget.paraderos.first);
-    }
-  }
-
-  void _iniciarEscuchaGps() {
-    _gpsSubscription = widget.servicioUbicacion.escucharPosicion().listen(
-      (pos) {
-        if (!mounted) return;
-        widget.onPosicionGpsRecibida?.call(pos.latitude, pos.longitude);
-      },
-      onError: (_) {},
-    );
+    widget.colaboracion.addListener(_alCambiarColaboracion);
+    _procesarPosicion();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _gpsSubscription?.cancel();
+    widget.colaboracion.removeListener(_alCambiarColaboracion);
     super.dispose();
   }
 
-  void _iniciarCuentaRegresiva() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        if (_segundosRestantes > 0) {
-          _segundosRestantes--;
-        } else {
-          // Avanza simuladamente al siguiente paradero al llegar a 0
-          if (_indiceParaderoActual < widget.paraderos.length - 1) {
-            _indiceParaderoActual++;
-            _segundosRestantes = 120;
-            widget.onParaderoAlcanzado
-                ?.call(widget.paraderos[_indiceParaderoActual]);
-          }
-        }
-      });
-    });
+  void _alCambiarColaboracion() {
+    if (mounted) setState(_procesarPosicion);
   }
 
-  void _avanzarParaderoManual() {
-    if (_indiceParaderoActual < widget.paraderos.length - 1) {
-      setState(() {
-        _indiceParaderoActual++;
-        _segundosRestantes = 110;
+  void _procesarPosicion() {
+    final posicion = widget.colaboracion.ultimaPosicion;
+    if (posicion != null) _progreso.actualizar(posicion);
+    if (_progreso.llegoAlFinal && !_finalAvisado) {
+      _finalAvisado = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _finalizar();
       });
-      widget.onParaderoAlcanzado?.call(widget.paraderos[_indiceParaderoActual]);
     }
   }
 
-  String _formatearTiempo(int seg) {
-    final m = (seg ~/ 60).toString().padLeft(2, '0');
-    final s = (seg % 60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
+  void _finalizar() => widget.onFinalizarViaje(_progreso.paraderosRecorridos);
 
   @override
   Widget build(BuildContext context) {
+    final colaboracion = widget.colaboracion;
     final paraderos = widget.paraderos;
-    final tieneParaderos = paraderos.isNotEmpty;
-    final paraderoActual = tieneParaderos ? paraderos[_indiceParaderoActual] : null;
-    final siguienteParadero =
-        (tieneParaderos && _indiceParaderoActual < paraderos.length - 1)
-            ? paraderos[_indiceParaderoActual + 1]
-            : null;
-
-    final progreso = 1.0 - (_segundosRestantes / 120.0).clamp(0.0, 1.0);
+    final sinSenal = colaboracion.sinSenal;
+    final actual = _progreso.actual;
+    final siguiente = _progreso.siguiente;
+    final metros = _progreso.metrosAlSiguiente;
 
     return Container(
       color: AppColors.surface,
@@ -125,28 +87,7 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
               children: [
                 const Text('EN VIAJE', style: AppText.eyebrow),
                 const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerSoft,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircleAvatar(radius: 4, backgroundColor: AppColors.danger),
-                      SizedBox(width: 6),
-                      Text(
-                        'EN VIVO',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.danger,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _Insignia(sinSenal: sinSenal),
               ],
             ),
             const SizedBox(height: 6),
@@ -159,12 +100,17 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Compartiendo tu ubicación como colaborador',
+            Text(
+              sinSenal
+                  ? 'Buscando tu señal GPS… Mientras tanto no se envía nada.'
+                  : 'Compartiendo tu ubicación como colaborador',
               style: AppText.small,
             ),
+            if (!colaboracion.puedeEnviar) ...[
+              const SizedBox(height: 12),
+              const _AvisoDemostracion(),
+            ],
             const SizedBox(height: 20),
-            // Tarjeta de Paradero Actual y Siguiente
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -181,9 +127,9 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          paraderoActual != null
-                              ? 'Cerca de: ${paraderoActual.nombre}'
-                              : 'En ruta',
+                          actual != null
+                              ? 'Cerca de: ${actual.nombre}'
+                              : 'Ubicándote en la ruta…',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -196,8 +142,8 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    siguienteParadero != null
-                        ? 'Siguiente: ${siguienteParadero.nombre}'
+                    siguiente != null
+                        ? 'Siguiente: ${siguiente.nombre}'
                         : 'Llegando al destino final',
                     style: const TextStyle(
                       fontSize: 14,
@@ -205,82 +151,54 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
                       color: AppColors.text,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Tiempo al próximo paradero:',
-                          style: AppText.small,
+                  if (metros != null) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Distancia al siguiente paradero:',
+                            style: AppText.small,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _formatearTiempo(_segundosRestantes),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'monospace',
-                          color: AppColors.primary,
+                        const SizedBox(width: 8),
+                        Text(
+                          formatearDistancia(metros),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: progreso,
-                      minHeight: 6,
-                      backgroundColor: AppColors.track,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+                      ],
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                const Text(
-                  'PARADEROS DEL RECORRIDO',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                if (_indiceParaderoActual < paraderos.length - 1)
-                  TextButton.icon(
-                    onPressed: _avanzarParaderoManual,
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: const Icon(Icons.skip_next, size: 16),
-                    label: const Text('Simular avance', style: TextStyle(fontSize: 11)),
-                  ),
-              ],
+            const Text(
+              'PARADEROS DEL RECORRIDO',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: AppColors.textMuted,
+              ),
             ),
             const SizedBox(height: 12),
             for (int i = 0; i < paraderos.length; i++)
               _FilaParaderoEnVivo(
                 indice: i,
                 paradero: paraderos[i],
-                esActual: i == _indiceParaderoActual,
-                yaPaso: i < _indiceParaderoActual,
+                esActual: _progreso.tienePosicion && i == _progreso.indiceActual,
+                yaPaso: _progreso.tienePosicion && i < _progreso.indiceActual,
               ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: widget.onFinalizarViaje,
+                onPressed: _finalizar,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.dangerStrong,
                   foregroundColor: Colors.white,
@@ -294,14 +212,86 @@ class _ViajeEnVivoPanelState extends State<ViajeEnVivoPanel> {
               ),
             ),
             const SizedBox(height: 12),
-            const Center(
+            Center(
               child: Text(
-                'Tu ubicación se comparte de forma anónima.',
+                colaboracion.puedeEnviar
+                    ? 'Tu ubicación se comparte de forma anónima. '
+                          'Ubicaciones enviadas: ${colaboracion.enviados}'
+                    : 'Tu ubicación se comparte de forma anónima.',
                 style: AppText.small,
+                textAlign: TextAlign.center,
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "450 m" o "1.2 km".
+String formatearDistancia(double metros) {
+  if (metros < 1000) return '${(metros / 10).round() * 10} m';
+  return '${(metros / 1000).toStringAsFixed(1)} km';
+}
+
+class _Insignia extends StatelessWidget {
+  const _Insignia({required this.sinSenal});
+
+  final bool sinSenal;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = sinSenal ? AppColors.warning : AppColors.danger;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: sinSenal ? AppColors.orangeTile : AppColors.dangerSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(radius: 4, backgroundColor: color),
+          const SizedBox(width: 6),
+          Text(
+            sinSenal ? 'SIN SEÑAL' : 'EN VIVO',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AvisoDemostracion extends StatelessWidget {
+  const _AvisoDemostracion();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.orangeTile,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, size: 16, color: AppColors.warning),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Modo demostración: tu ubicación solo se usa en este equipo '
+              'y no se envía al servidor.',
+              style: AppText.small,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -322,8 +312,8 @@ class _FilaParaderoEnVivo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color colorPunto;
-    Widget indicador;
+    final Color colorPunto;
+    final Widget? indicador;
 
     if (esActual) {
       colorPunto = AppColors.success;
@@ -354,10 +344,7 @@ class _FilaParaderoEnVivo extends StatelessWidget {
       indicador = const Icon(Icons.check, size: 14, color: AppColors.textMuted);
     } else {
       colorPunto = AppColors.primary;
-      indicador = Text(
-        '+${((indice) * 3)} min',
-        style: AppText.small,
-      );
+      indicador = null;
     }
 
     return Padding(
@@ -391,14 +378,11 @@ class _FilaParaderoEnVivo extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: esActual ? FontWeight.w700 : FontWeight.w400,
-                color: yaPaso
-                    ? AppColors.textMuted
-                    : (esActual ? AppColors.text : AppColors.text),
+                color: yaPaso ? AppColors.textMuted : AppColors.text,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          indicador,
+          if (indicador != null) ...[const SizedBox(width: 8), indicador],
         ],
       ),
     );

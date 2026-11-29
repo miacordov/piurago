@@ -12,7 +12,7 @@ class ViajeFinalizadoDialog extends StatelessWidget {
     super.key,
     required this.ruta,
     required this.paraderosVisitados,
-    this.duracionMinutos = 14,
+    required this.duracionMinutos,
   });
 
   final Ruta ruta;
@@ -23,7 +23,7 @@ class ViajeFinalizadoDialog extends StatelessWidget {
     BuildContext context, {
     required Ruta ruta,
     required int paraderosVisitados,
-    int duracionMinutos = 14,
+    required int duracionMinutos,
   }) {
     return showDialog<void>(
       context: context,

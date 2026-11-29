@@ -85,13 +85,13 @@ void main() {
     expect(find.text('Simular avance'), findsNothing);
     expect(find.textContaining('Buscando tu señal GPS'), findsOneWidget);
 
-    gps.emitir(_en(paraderos[1]));
+    gps.emitir(_en(paraderos[0]));
     await tester.pumpAndSettle();
 
     expect(find.text('EN VIVO'), findsOneWidget);
     expect(find.textContaining('Compartiendo tu ubicación'), findsOneWidget);
-    expect(find.text('Cerca de: ${paraderos[1].nombre}'), findsOneWidget);
-    expect(find.text('Siguiente: ${paraderos[2].nombre}'), findsOneWidget);
+    expect(find.text('Cerca de: ${paraderos[0].nombre}'), findsOneWidget);
+    expect(find.text('Siguiente: ${paraderos[1].nombre}'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Finalizar viaje'));
     await tester.pumpAndSettle();
