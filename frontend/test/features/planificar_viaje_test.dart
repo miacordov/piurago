@@ -30,6 +30,9 @@ Future<void> irAlMapa(
       rutasRepository: repositorio ?? RepositorioPrueba(),
       buscadorLugares: buscador ?? BuscadorFalso(),
       mostrarMapaBase: false,
+      // Hora fija dentro del horario de la Línea A (06:00–22:00): con el
+      // reloj real, de noche en UTC (como en CI) quedaba fuera de horario.
+      reloj: () => DateTime(2026, 11, 30, 10),
     ),
   );
   await tester.pumpAndSettle();
