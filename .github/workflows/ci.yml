@@ -21,11 +21,13 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Run Spring Boot Unit Tests
+      # Todas las pruebas: unitarias (Mockito) y de integración (perfil "test"
+      # con H2 en memoria), sin credenciales de Neon.
+      - name: Run Spring Boot Tests (unitarias e integración)
         working-directory: backend
         run: |
           chmod +x mvnw
-          ./mvnw test -Dtest='JwtUtilTest,*ServiceImplTest,SwaggerDocsTest'
+          ./mvnw -B test
 
   frontend-test:
     name: Frontend Tests (Flutter)
