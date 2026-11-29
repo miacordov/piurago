@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/data/lugares/buscador_lugares.dart';
 import 'package:piurago/data/models/eta.dart';
 import 'package:piurago/data/models/lugar.dart';
 import 'package:piurago/data/models/paradero.dart';
+import 'package:piurago/data/models/resumen_congestion.dart';
 import 'package:piurago/data/models/ruta.dart';
+import 'package:piurago/data/models/velocidades_congestion.dart';
 import 'package:piurago/data/rutas_repository.dart';
 
 /// Paradero de prueba. Todos están sobre la misma longitud salvo que se
@@ -173,4 +177,30 @@ class BuscadorFalso implements BuscadorLugares {
   @override
   String get atribucion =>
       'Búsqueda de lugares: Photon · © OpenStreetMap contributors';
+}
+
+/// Repositorio de prueba que además da las velocidades de congestión de la
+/// franja, como el backend. Cuenta cuántas veces se le piden.
+class RepositorioConCongestion extends RepositorioPrueba
+    implements FuenteCongestion {
+  RepositorioConCongestion(this.velocidades);
+
+  VelocidadesCongestion? velocidades;
+  int pedidosVelocidades = 0;
+
+  @override
+  Future<VelocidadesCongestion?> velocidadesCongestion({
+    String? franjaHoraria,
+    String? diaSemana,
+  }) async {
+    pedidosVelocidades++;
+    return velocidades;
+  }
+
+  @override
+  Future<ResumenCongestion?> resumenCongestion({String? franjaHoraria}) async =>
+      null;
+
+  @override
+  Future<Uint8List?> exportarCongestionExcel() async => null;
 }
