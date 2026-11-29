@@ -1,0 +1,81 @@
+# Backup automático de la base de producción (Neon), todos los días.
+#
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   NEON_DATABASE_URL  Cadena de conexión de Neon en formato postgresql://
+#                      (postgresql://usuario:clave@host/neondb?sslmode=require).
+#   BACKUP_PASSPHRASE  Frase para cifrar el respaldo (20 o más caracteres).
+#
+# El repositorio es público: cualquier persona con cuenta de GitHub puede
+# descargar los artifacts. Por eso el respaldo se CIFRA (AES-256) antes de
+# subirlo; sin la frase no se puede leer. Se conservan 7 días.
+# Restaurar: ver docs/mantenimiento/plan-mantenimiento.md.
+name: Backup diario de la base
+
+on:
+  schedule:
+    - cron: '0 8 * * *'   # 08:00 UTC = 03:00 de Lima (antes de la retención GPS de las 03:30)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Respaldo cifrado de Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Verificar secretos
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$NEON_DATABASE_URL" ]; then
+            echo "::error::Falta el secreto NEON_DATABASE_URL"; exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::Falta el secreto BACKUP_PASSPHRASE (mínimo 20 caracteres)"; exit 1
+          fi
+
+      - name: Instalar el cliente de PostgreSQL 18
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Respaldo con pg_dump
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: ./scripts/backup_db.sh backups 1
+
+      - name: Cifrar el respaldo (AES-256)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          for archivo in backups/*.dump; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+                --symmetric --cipher-algo AES256 --output "$archivo.gpg" "$archivo" \
+                <<< "$BACKUP_PASSPHRASE"
+            rm -f "$archivo"
+          done
+          ls -lh backups
+
+      - name: Guardar el respaldo (7 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: piurago-backup-${{ github.run_number }}
+          path: backups/
+          retention-days: 7
+          if-no-files-found: error

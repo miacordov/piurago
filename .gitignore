@@ -35,3 +35,9 @@ local.properties
 # ---------- Sistema operativo ----------
 .DS_Store
 Thumbs.db
+
+# ---------- Respaldos de la base (contienen datos personales: NUNCA subir) ----------
+backups/
+backups-*/
+*.dump
+*.dump.sha256
