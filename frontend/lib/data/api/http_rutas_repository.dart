@@ -203,13 +203,20 @@ class HttpRutasRepository
     }
   }
 
-  /// ETA de la próxima unidad según el backend: minutos y si es una
-  /// estimación (origen SIMULADO, sin pasajeros compartiendo el GPS).
+  /// ETA según el backend: minutos y si es una estimación (origen SIMULADO, sin
+  /// pasajeros compartiendo el GPS). Con [idParadero] consulta el ETA hacia ese
+  /// paradero (`GET /api/rutas/{id}/eta?paradero=`); sin él, el ETA al próximo
+  /// paradero del bus (`GET /api/reportes-gps/eta/{idRuta}`).
   @override
-  Future<Eta?> eta(int idRuta) async {
+  Future<Eta?> eta(int idRuta, {int? idParadero}) async {
     try {
       final token = await authService.obtenerToken();
-      final url = _baseUrl.replace(path: '/api/reportes-gps/eta/$idRuta');
+      final url = idParadero == null
+          ? _baseUrl.replace(path: '/api/reportes-gps/eta/$idRuta')
+          : _baseUrl.replace(
+              path: '/api/rutas/$idRuta/eta',
+              queryParameters: {'paradero': '$idParadero'},
+            );
 
       final respuesta = await _cliente.get(
         url,

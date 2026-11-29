@@ -29,8 +29,10 @@ abstract class RutasRepository {
 /// Fuente del tiempo de llegada de la próxima unidad. La implementa el
 /// repositorio que llama al backend; los datos de prueba no tienen ETA.
 abstract class FuenteEta {
-  /// ETA de la ruta, o null si el backend no responde.
-  Future<Eta?> eta(int idRuta);
+  /// ETA de la ruta, o null si el backend no responde. Con [idParadero] devuelve
+  /// el ETA hacia ese paradero (el que espera el pasajero); sin él, el ETA al
+  /// próximo paradero del bus.
+  Future<Eta?> eta(int idRuta, {int? idParadero});
 }
 
 /// Destino de la posición GPS real del colaborador. La implementa el
