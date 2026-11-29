@@ -62,13 +62,13 @@ class RepoCapturaGps implements RutasRepository, FuenteReportesGps {
   bool get esDemostracion => false;
 
   @override
-  Future<bool> reportarGps({
+  Future<ResultadoReporteGps> reportarGps({
     required int idRuta,
     required double latitud,
     required double longitud,
   }) async {
     reportados.add((lat: latitud, lng: longitud));
-    return true;
+    return const ResultadoReporteGps.enviado();
   }
 
   bool get reportoAlgunParadero => reportados.any(
