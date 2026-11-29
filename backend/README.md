@@ -22,6 +22,8 @@ API REST de PiuraGo: rutas y paraderos de transporte urbano en Piura, reportes G
 | `SPRING_DATASOURCE_PASSWORD` | Contrasena de la base | Lo da el panel de Neon |
 | `JWT_SECRET` | Clave para firmar los tokens | Minimo 32 caracteres, aleatoria, sin comillas |
 | `APP_CORS_ALLOWED_ORIGIN_PATTERNS` | Origenes que pueden llamar a la API desde un navegador | Opcional. Por defecto: localhost. En produccion, el dominio real; nunca `*` |
+| `MONITOREO_TOKEN` | Token de las herramientas de monitoreo para `/actuator/metrics` y `/actuator/prometheus` | Opcional. Minimo 24 caracteres, aleatorio (`openssl rand -hex 24`). Sin el, esos endpoints quedan cerrados |
+| `SPRING_PROFILES_ACTIVE` | Perfil de Spring | En Render: `prod` (logs en JSON). En local no hace falta |
 
 ### Opcion A (recomendada en tu laptop): archivo local
 
@@ -57,10 +59,10 @@ Hay que rotar siempre que una credencial se haya compartido por un medio insegur
 ## Probar
 
 ```bash
-./mvnw test -Dtest='JwtUtilTest,*ServiceImplTest'
+./mvnw test
 ```
 
-Son las 39 pruebas unitarias (no necesitan conexion a Neon). Si se corre `./mvnw test` sin filtro, tambien se ejecuta `PiuragopiuraBackendApplicationTests`, que levanta la aplicacion completa y **necesita credenciales y conexion a Neon**.
+Corre todas las pruebas: las unitarias (Mockito) y las de integracion (`src/test/java/.../integracion/`), que levantan la aplicacion completa con el perfil `test` y una base H2 en memoria. **No necesitan credenciales, ni Neon, ni Docker.** Es lo mismo que ejecuta la CI en cada push y Pull Request.
 
 Prueba rapida con la API corriendo (`http://localhost:8080`):
 
@@ -137,6 +139,14 @@ La congestión sale de los mismos reportes GPS de los pasajeros, igual para toda
 El Excel se arma con **Apache POI** (`ExportacionCongestionServiceImpl`). El ancho de las columnas se calcula con el largo del texto y no con `autoSizeColumn`, porque este necesita fuentes del sistema y las imágenes de Docker livianas, como la de Render, pueden no traerlas.
 
 Se configura con `piurago.congestion.recalculo-ms` (cada cuánto, por defecto 1 hora), `piurago.congestion.recalculo-inicial-ms` y `piurago.congestion.recalculo-automatico=false` para apagarlo.
+
+## Monitoreo
+
+Logs con niveles y `requestId` (JSON en el perfil `prod`), metricas propias con Micrometer, `/actuator/health` publico para UptimeRobot y `/actuator/metrics` y `/actuator/prometheus` con el token de monitoreo. Plan completo (indicadores, umbrales, frecuencia y responsables): [docs/monitoreo/plan-monitoreo.md](../docs/monitoreo/plan-monitoreo.md).
+
+```bash
+curl -H "Authorization: Bearer $MONITOREO_TOKEN" https://piurago.onrender.com/actuator/metrics/piurago.colaboradores.activos
+```
 
 ## Estructura
 

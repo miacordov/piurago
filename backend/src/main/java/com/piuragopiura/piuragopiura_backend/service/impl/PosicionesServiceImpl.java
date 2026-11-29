@@ -72,4 +72,10 @@ public class PosicionesServiceImpl implements PosicionesService {
                 .toList();
         return new PosicionesRutaResponseDTO(idRuta, ventanaMinutos, posiciones.size(), posiciones);
     }
+
+    @Override
+    public long contarColaboradoresActivos() {
+        return reporteGpsRepository.contarColaboradoresDesde(
+                LocalDateTime.now(reloj).minusMinutes(ventanaMinutos));
+    }
 }

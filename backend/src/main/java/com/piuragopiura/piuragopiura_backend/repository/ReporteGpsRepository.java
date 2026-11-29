@@ -46,4 +46,8 @@ public interface ReporteGpsRepository extends JpaRepository<ReporteGps, Long> {
             """)
     List<ReporteGps> findUltimaPorColaborador(@Param("idRuta") Long idRuta,
                                               @Param("desde") LocalDateTime desde);
+
+    /** Colaboradores distintos con algún reporte posterior a {@code desde} (métrica de cobertura). */
+    @Query("SELECT COUNT(DISTINCT r.usuario.idUsuario) FROM ReporteGps r WHERE r.fechaHora > :desde")
+    long contarColaboradoresDesde(@Param("desde") LocalDateTime desde);
 }
