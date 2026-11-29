@@ -50,8 +50,10 @@ class EtaServiceImplTest {
     void setUp() {
         // Caché real y vacía en cada test, para que un test no contamine a otro.
         Cache<Long, EtaResponseDTO> cache = CacheBuilder.newBuilder().build();
+        Cache<String, com.piuragopiura.piuragopiura_backend.dto.EtaParaderoResponseDTO> cacheParadero =
+                CacheBuilder.newBuilder().build();
         service = new EtaServiceImpl(reporteGpsService, paraderoRepository, rutaRepository,
-                historicoRepository, cache);
+                historicoRepository, cache, cacheParadero);
     }
 
     // ---------- ayudas ----------

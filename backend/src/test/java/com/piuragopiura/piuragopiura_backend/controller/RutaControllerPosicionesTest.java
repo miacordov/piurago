@@ -6,6 +6,7 @@ import com.piuragopiura.piuragopiura_backend.exception.RecursoNoEncontradoExcept
 import com.piuragopiura.piuragopiura_backend.security.JwtAuthFilter;
 import com.piuragopiura.piuragopiura_backend.security.JwtUtil;
 import com.piuragopiura.piuragopiura_backend.security.SecurityConfig;
+import com.piuragopiura.piuragopiura_backend.service.EtaService;
 import com.piuragopiura.piuragopiura_backend.service.PosicionesService;
 import com.piuragopiura.piuragopiura_backend.service.RutaService;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,7 @@ class RutaControllerPosicionesTest {
 
     @MockitoBean private RutaService rutaService;
     @MockitoBean private PosicionesService posicionesService;
+    @MockitoBean private EtaService etaService;
     @MockitoBean private JwtUtil jwtUtil;
     @MockitoBean private UserDetailsService userDetailsService;
 
