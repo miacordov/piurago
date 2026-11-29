@@ -755,7 +755,7 @@ El ETA, las posiciones y la congestión salen de los reportes GPS de los pasajer
 | Capa | Qué evita | Cómo | Respuesta | Configuración |
 |---|---|---|---|---|
 | Límite por IP | Fabricar miles de usuarios anónimos o probar contraseñas | `LimiteIpFilter` + `LimitadorPorIp` (ventana fija por IP) en `POST /api/usuarios/anonimo` y `/api/auth/**` | **429** + `Retry-After` | `piurago.seguridad.limite-ip-por-minuto=10` |
-| IP real detrás de Render | Que todos compartan la IP del proxy | `X-Forwarded-For` resuelto por Spring | — | `server.forward-headers-strategy=framework` |
+| IP real detrás de Render | Que todos compartan la IP del proxy, o que un cliente la falsee | Tomcat (`RemoteIpValve`) lee `X-Forwarded-For` de derecha a izquierda y solo si quien conecta es un proxy interno | — | `server.forward-headers-strategy=native` (no `framework`: tomaría el primer valor, que escribe el cliente) |
 | Frecuencia por usuario | Inundar una línea desde un mismo token | `ReporteGpsServiceImpl`: compara con el último reporte del usuario | **429** + `Retry-After` | `piurago.reportes.intervalo-minimo-segundos=3` |
 | Salto imposible | Teletransportarse entre reportes | Velocidad implícita (haversine / segundos) | **422** | `piurago.reportes.velocidad-maxima-kmh=90` |
 | Fuera del recorrido | Reportar en una línea por la que no se va | Distancia punto→polilínea de paraderos (proyección plana local) | **422** | `piurago.reportes.tolerancia-recorrido-metros=600` |
@@ -765,6 +765,8 @@ El ETA, las posiciones y la congestión salen de los reportes GPS de los pasajer
 **`confianza`:** `BAJA` con uno o ningún colaborador, `ALTA` con dos o más. Va en `EtaResponseDTO`, `EtaParaderoResponseDTO` y `PosicionesRutaResponseDTO` para que la app pueda mostrar qué tan respaldado está el dato.
 
 **Por qué 600 m y no 300 m:** el backend solo conoce los **paraderos** de cada línea (propuestos, aproximados), no el trazado oficial calle por calle, que vive en el frontend (`trazados_oficiales.dart`). Entre dos paraderos la combi puede ir por una calle paralela, así que la tolerancia es más amplia. Si el trazado se lleva al backend, se puede bajar a 300 m para las líneas que lo tengan.
+
+**Verificar en Render:** si el proxy de Render no está en las redes internas que Tomcat reconoce por defecto (10/8, 172.16/12, 192.168/16, 100.64/10, 127/8…), Tomcat ignora `X-Forwarded-For` y todos los usuarios comparten la IP del proxy: el límite bloquearía a todos tras 10 altas por minuto. Si pasa, configurar `server.tomcat.remoteip.internal-proxies` con la red del proxy.
 
 **Por qué filtro propio y no Bucket4j:** con una ventana fija por IP alcanza para este caso y evita sumar una dependencia. El contador vive en memoria: con varias instancias en Render, cada una cuenta por separado (aceptable con una sola instancia; si se escala, mover el contador a una caché compartida).
 

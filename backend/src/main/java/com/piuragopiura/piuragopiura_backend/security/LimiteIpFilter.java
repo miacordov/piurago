@@ -16,7 +16,10 @@ import java.io.IOException;
  * Corta con 429 (y Retry-After) las peticiones que superan el límite por IP en el
  * alta anónima (POST /api/usuarios/anonimo) y la autenticación (/api/auth/**). La
  * IP real detrás de Render llega por X-Forwarded-For; con
- * server.forward-headers-strategy=framework, request.getRemoteAddr() ya la resuelve.
+ * server.forward-headers-strategy=native, Tomcat la resuelve en
+ * request.getRemoteAddr() leyendo el encabezado de derecha a izquierda y solo si
+ * quien conecta es un proxy interno. Con "framework" se tomaría el primer valor,
+ * que lo escribe el cliente: cualquiera podría saltarse el límite.
  */
 @Component
 public class LimiteIpFilter extends OncePerRequestFilter {
