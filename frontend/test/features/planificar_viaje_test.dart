@@ -217,7 +217,7 @@ void main() {
 
     await elegir(tester, campoDesde, 'merc', 'Mercado Central');
 
-    expect(find.text('No encontramos una ruta directa'), findsOneWidget);
+    expect(find.text('No encontramos una ruta'), findsOneWidget);
   });
 
   testWidgets('un lugar del buscador cerca de una línea da resultados', (
@@ -471,7 +471,7 @@ void main() {
 
     await viajar(tester, 'Estadio Lejano', 'Plaza Norte');
 
-    expect(find.text('No encontramos una ruta directa'), findsOneWidget);
+    expect(find.text('No encontramos una ruta'), findsOneWidget);
   });
 
   testWidgets('a menos de 300 m sugiere ir caminando', (tester) async {
