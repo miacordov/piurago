@@ -37,4 +37,20 @@ class MigracionesTest {
         assertThat(leer("src/main/resources/application-carga.properties"))
                 .contains("file:db/migraciones/003_indice_reporte_gps_fecha.sql");
     }
+
+    @Test
+    void laMigracion004CreaMisLugaresSinFallarSiYaExiste() throws IOException {
+        String sql = leer("db/migraciones/004_lugar_guardado.sql");
+
+        assertThat(sql).containsIgnoringCase("CREATE TABLE IF NOT EXISTS lugar_guardado");
+        assertThat(sql).containsIgnoringCase("REFERENCES usuario (id_usuario) ON DELETE CASCADE");
+        assertThat(sql).containsIgnoringCase("UNIQUE (id_usuario, nombre)");
+    }
+
+    @Test
+    void elEsquemaInicialYElPerfilDeCargaTraenMisLugares() throws IOException {
+        assertThat(leer("db/schema.sql")).contains("CREATE TABLE lugar_guardado");
+        assertThat(leer("src/main/resources/application-carga.properties"))
+                .contains("file:db/migraciones/004_lugar_guardado.sql");
+    }
 }
