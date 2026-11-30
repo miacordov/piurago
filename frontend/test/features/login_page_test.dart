@@ -22,6 +22,7 @@ class Backend {
   final pedidos = <String>[];
   int estadoLogin = 200;
   int estadoRegistro = 200;
+  String cuerpoRegistro = '';
   bool sinRed = false;
 
   late final cliente = MockClient((request) async {
@@ -37,7 +38,13 @@ class Backend {
           200,
         );
       case '/api/auth/registro':
-        if (estadoRegistro != 200) return http.Response('', estadoRegistro);
+        if (estadoRegistro != 200) {
+          return http.Response.bytes(
+            utf8.encode(cuerpoRegistro),
+            estadoRegistro,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
         return http.Response(
           jsonEncode({'token': 't-registro', 'email': 'ana@correo.com'}),
           200,
@@ -161,15 +168,88 @@ void main() {
     await tester.enterText(campoContrasena, 'clave123');
     await tocar(tester, find.text('Crear cuenta'));
 
+    // Sin motivo del servidor: un mensaje general, sin adivinar la causa.
     expect(
       find.text(
-        'No pudimos crear la cuenta. Puede que ese correo ya esté registrado.',
+        'No pudimos crear la cuenta. Revisa tus datos e inténtalo de nuevo.',
       ),
       findsOneWidget,
     );
 
     await tocar(tester, find.text('Inicia sesión aquí'));
     expect(campoNombre, findsNothing);
+  });
+
+  Future<void> registrarse(
+    WidgetTester tester,
+    Backend backend, {
+    String contrasena = 'clave-segura-1',
+  }) async {
+    fijarPantalla(tester);
+    await abrir(tester, backend.auth());
+    await tocar(tester, find.text('Regístrate aquí'));
+    await tester.enterText(campoNombre, 'Ana');
+    await tester.enterText(campoCorreo, 'ana@correo.com');
+    await tester.enterText(campoContrasena, contrasena);
+    await tocar(tester, find.text('Crear cuenta'));
+  }
+
+  testWidgets('el registro pide al menos 8 caracteres antes de enviar', (
+    tester,
+  ) async {
+    final backend = Backend();
+    await registrarse(tester, backend, contrasena: '123456');
+
+    expect(
+      find.text('La contraseña debe tener al menos 8 caracteres'),
+      findsOneWidget,
+    );
+    expect(backend.pedidos, isNot(contains('/api/auth/registro')));
+  });
+
+  testWidgets('en el registro el campo de contraseña dice el mínimo', (
+    tester,
+  ) async {
+    fijarPantalla(tester);
+    await abrir(tester, Backend().auth());
+    expect(find.text('Mínimo 8 caracteres'), findsNothing);
+
+    await tocar(tester, find.text('Regístrate aquí'));
+
+    expect(find.text('Mínimo 8 caracteres'), findsOneWidget);
+    expect(find.text('••••••••'), findsNothing);
+  });
+
+  testWidgets('si el correo ya tiene cuenta, muestra el motivo del servidor', (
+    tester,
+  ) async {
+    final backend = Backend()
+      ..estadoRegistro = 400
+      ..cuerpoRegistro = '{"error":"El email ya está registrado"}';
+    await registrarse(tester, backend);
+
+    expect(find.text('El email ya está registrado'), findsOneWidget);
+  });
+
+  testWidgets('si el servidor rechaza un campo, muestra ese motivo', (
+    tester,
+  ) async {
+    final backend = Backend()
+      ..estadoRegistro = 400
+      ..cuerpoRegistro = '{"email":"Debe ser un correo válido"}';
+    await registrarse(tester, backend);
+
+    expect(find.text('Debe ser un correo válido'), findsOneWidget);
+  });
+
+  testWidgets('con demasiados intentos pide esperar', (tester) async {
+    final backend = Backend()..estadoRegistro = 429;
+    await registrarse(tester, backend);
+
+    expect(
+      find.text('Demasiados intentos. Espera un minuto e inténtalo de nuevo.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('como pasajero anónimo pide su token y avanza', (tester) async {
