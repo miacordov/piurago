@@ -62,7 +62,7 @@ class PiuraGoApp extends StatelessWidget {
   final BuscadorLugares? buscadorLugares;
 
   /// Base propia de calles y lugares para las sugerencias (en la app se usa
-  /// lugaresPiura; en las pruebas, ninguna).
+  /// lugaresDePiura; en las pruebas, ninguna).
   final List<Lugar> lugaresConocidos;
 
   /// Permite desactivar el mapa real (por ejemplo, en las pruebas, que no

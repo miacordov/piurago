@@ -168,27 +168,6 @@ void main() {
       },
     );
 
-    test('con tres directas no busca transbordos', () {
-      Ruta directa(int id) =>
-          Ruta(idRuta: id, nombre: 'D$id', frecuenciaMinutos: 60);
-      final paraderos = {
-        ...paraderosRed,
-        for (final id in [7, 8, 9])
-          id: [
-            paraderoPrueba(id * 10, 'Origen $id', -5.2000),
-            paraderoPrueba(id * 10 + 1, 'Destino $id', -5.2100, -80.6000),
-          ],
-      };
-      final resultado = buscar(
-        [lineaA, lineaB, directa(7), directa(8), directa(9)],
-        paraderos,
-        desde: origenRed,
-        hasta: destinoRed,
-      );
-      expect(resultado.opciones, hasLength(3));
-      expect(resultado.opciones.any((o) => o.esTransbordo), isFalse);
-    });
-
     Map<int, List<Paradero>> conDirecta() => {
       ...paraderosRed,
       3: [
@@ -197,7 +176,7 @@ void main() {
       ],
     };
 
-    test('no se ofrece primero si la directa es mejor', () {
+    test('con una línea directa no sugiere transbordos', () {
       final resultado = buscar(
         [
           lineaA,
@@ -208,28 +187,12 @@ void main() {
         desde: origenRed,
         hasta: destinoRed,
       );
-      // Directa: 10 de espera + 16 en bus = 26; con transbordo, 28.
-      expect(resultado.opciones.first.esTransbordo, isFalse);
-      expect(resultado.opciones.first.minutosTotales, 26);
+      expect(resultado.opciones.map((o) => o.ruta.nombre), ['D']);
     });
 
-    test('un transbordo solo gana si es al menos 10 min más rápido', () {
-      expect(ventajaMinimaTransbordoMinutos, 10);
-      // Directa cada 30 min: 15 + 16 = 31, solo 3 más que el transbordo.
-      final casi = buscar(
-        [
-          lineaA,
-          lineaB,
-          const Ruta(idRuta: 3, nombre: 'D', frecuenciaMinutos: 30),
-        ],
-        conDirecta(),
-        desde: origenRed,
-        hasta: destinoRed,
-      );
-      expect(casi.opciones.first.esTransbordo, isFalse);
-
-      // Directa cada 60 min: 30 + 16 = 46, 18 más que el transbordo.
-      final lenta = buscar(
+    test('aunque la directa sea más lenta, no sugiere pagar dos pasajes', () {
+      // Directa cada 60 min: 30 + 16 = 46, contra 28 con transbordo.
+      final resultado = buscar(
         [
           lineaA,
           lineaB,
@@ -239,8 +202,8 @@ void main() {
         desde: origenRed,
         hasta: destinoRed,
       );
-      expect(lenta.opciones.first.esTransbordo, isTrue);
-      expect(lenta.opciones[1].ruta.nombre, 'D');
+      expect(resultado.opciones.any((o) => o.esTransbordo), isFalse);
+      expect(resultado.opciones.single.ruta.nombre, 'D');
     });
 
     test('24 líneas se buscan en menos de 150 ms', () {

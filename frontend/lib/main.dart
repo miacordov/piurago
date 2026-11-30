@@ -8,7 +8,7 @@ import 'data/api/auth_service.dart';
 import 'data/api/http_rutas_repository.dart';
 import 'data/lugares/buscador_lugares.dart';
 import 'data/lugares/buscador_lugares_prueba.dart';
-import 'data/lugares/lugares_piura.dart';
+import 'data/lugares/lugares_corregidos.dart';
 import 'data/lugares/mis_lugares.dart';
 import 'data/lugares/photon_buscador_lugares.dart';
 import 'data/rutas_repository.dart';
@@ -85,7 +85,7 @@ Future<void> main() async {
       rutasRepository: rutasRepo,
       authService: _datosPrueba ? null : authService,
       buscadorLugares: buscador,
-      lugaresConocidos: lugaresPiura,
+      lugaresConocidos: lugaresDePiura,
       almacen: AlmacenSesionSegura(),
       misLugares: misLugares,
       historialViajes: historialViajes,
