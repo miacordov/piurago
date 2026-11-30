@@ -181,4 +181,18 @@ class MiTrayectoServiceImplTest {
 
         assertThat(service.deAhora(7L).orElseThrow().llegadaNombre()).isEqualTo("Mercado");
     }
+
+    @Test
+    void siLaLineaNoTieneCodigoUsaSuNombre() {
+        Ruta sinCodigo = ruta(1L, null);
+        sinCodigo.setNombre("Grau - Castilla");
+        casaUtp(sinCodigo, habil(23, 7, 0), 25);
+        casaUtp(sinCodigo, habil(24, 7, 0), 25);
+        casaUtp(sinCodigo, habil(25, 7, 0), 25);
+
+        MiTrayectoDTO t = service.deAhora(7L).orElseThrow();
+
+        assertThat(t.consejo()).isEqualTo("Sueles salir a las 7:00 y tomar la Grau - Castilla.");
+        assertThat(t.lineas().get(0).codigo()).isEqualTo("Grau - Castilla");
+    }
 }
