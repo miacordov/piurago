@@ -13,6 +13,7 @@ import 'data/lugares/mis_lugares.dart';
 import 'data/lugares/photon_buscador_lugares.dart';
 import 'data/rutas_repository.dart';
 import 'data/viajes/historial_viajes.dart';
+import 'features/viaje/avisame.dart';
 
 /// Con --dart-define=DATOS_PRUEBA=true el buscador de lugares y rutas no usa la red.
 const _datosPrueba = bool.fromEnvironment('DATOS_PRUEBA');
@@ -68,6 +69,11 @@ Future<void> main() async {
       ? null
       : HistorialViajes(baseUrl: Uri.parse(_urlApi), authService: authService);
 
+  // "Avísame cuando llegue mi combi": solo con el backend (hay ETA).
+  final avisame = rutasRepo is FuenteEta
+      ? Avisame(fuente: rutasRepo as FuenteEta, avisador: avisarEnElDispositivo)
+      : null;
+
   runApp(
     PiuraGoApp(
       rutasRepository: rutasRepo,
@@ -77,6 +83,7 @@ Future<void> main() async {
       almacen: AlmacenSesionSegura(),
       misLugares: misLugares,
       historialViajes: historialViajes,
+      avisame: avisame,
     ),
   );
 }

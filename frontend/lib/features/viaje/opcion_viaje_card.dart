@@ -192,12 +192,16 @@ class OpcionViajeCard extends StatelessWidget {
     this.elegida = false,
     this.onTap,
     this.onIniciarViaje,
+    this.onAvisame,
   });
 
   final OpcionViaje opcion;
   final bool elegida;
   final VoidCallback? onTap;
   final VoidCallback? onIniciarViaje;
+
+  /// "Avísame cuando llegue": vigila la línea hacia el paradero de subida.
+  final VoidCallback? onAvisame;
 
   @override
   Widget build(BuildContext context) {
@@ -392,6 +396,19 @@ class OpcionViajeCard extends StatelessWidget {
                   icon: const Icon(Icons.navigation_outlined, size: 18),
                   label: const Text('Iniciar viaje'),
                 ),
+                if (onAvisame != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const ValueKey('avisame'),
+                    onPressed: onAvisame,
+                    style: appOutlinedButtonStyle(),
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 18,
+                    ),
+                    label: const Text('Avísame cuando llegue'),
+                  ),
+                ],
               ],
             ],
           ),

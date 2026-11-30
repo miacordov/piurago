@@ -33,6 +33,7 @@ void main() {
     avisador: avisos?.add,
     // El temporizador no corre en las pruebas: se llama a revisar().
     intervalo: const Duration(days: 1),
+    revisarAlIniciar: false,
     reloj: reloj,
   );
 
@@ -112,7 +113,10 @@ void main() {
     await a.revisar();
 
     expect(a.estado, EstadoAvisame.vencido);
-    expect(a.mensaje, 'Dejamos de vigilar tu A-01: pasó una hora sin que llegue');
+    expect(
+      a.mensaje,
+      'Dejamos de vigilar tu A-01: pasó una hora sin que llegue',
+    );
     expect(fuente.pedidos, isEmpty);
   });
 

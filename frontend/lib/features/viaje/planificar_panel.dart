@@ -8,6 +8,8 @@ import '../../data/lugares/buscador_lugares.dart';
 import '../map/buses_en_vivo.dart';
 import 'busqueda_viaje.dart';
 import 'mis_lugares_ui.dart';
+import 'avisame.dart';
+import 'avisame_ui.dart';
 import 'tarjeta_mi_trayecto.dart';
 import 'opcion_viaje_card.dart';
 import 'planificador_viaje.dart';
@@ -218,24 +220,31 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
         return SingleChildScrollView(
           controller: widget.controladorScroll,
           padding: const EdgeInsets.all(24),
-          child: switch (_p.estado) {
-            _ when _p.paso != null => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _GuiaViaje(
-                  planificador: _p,
-                  esDemostracion: widget.esDemostracion,
+          // El banner de "Avísame" se ve arriba en todos los estados.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const BannerAvisame(),
+              switch (_p.estado) {
+                _ when _p.paso != null => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _GuiaViaje(
+                      planificador: _p,
+                      esDemostracion: widget.esDemostracion,
+                    ),
+                    if (widget.buses case final buses?) ...[
+                      const SizedBox(height: 12),
+                      IndicadorColaboradores(seguidor: buses),
+                    ],
+                  ],
                 ),
-                if (widget.buses case final buses?) ...[
-                  const SizedBox(height: 12),
-                  IndicadorColaboradores(seguidor: buses),
-                ],
-              ],
-            ),
-            EstadoViaje.cargando => const _Cargando(),
-            EstadoViaje.error => _Error(onReintentar: _p.reintentar),
-            _ => _formulario(),
-          },
+                EstadoViaje.cargando => const _Cargando(),
+                EstadoViaje.error => _Error(onReintentar: _p.reintentar),
+                _ => _formulario(),
+              },
+            ],
+          ),
         );
       },
     );
@@ -455,6 +464,9 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             elegida: identical(opcion, _p.elegida),
             onTap: () => _p.elegir(opcion),
             onIniciarViaje: _p.iniciarViaje,
+            onAvisame: AlcanceAvisame.of(context) == null
+                ? null
+                : () => abrirAvisame(context, opcion),
           ),
         ],
       ],
