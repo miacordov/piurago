@@ -514,7 +514,8 @@
                   "// Un punto sobre el recorrido para los reportes GPS (el backend rechaza los que se alejan).",
                   "const primero = pm.response.json()[0];",
                   "if (primero) {",
-                  "  pm.collectionVariables.set('latParadero', primero.latitud);",
+                  "  // ~10 m al lado del paradero: no coincide con el punto exacto (limpieza_reportes_falsos.sql lo borraría).",
+            "  pm.collectionVariables.set('latParadero', (Number(primero.latitud) + 0.0001).toFixed(6));",
                   "  pm.collectionVariables.set('lonParadero', primero.longitud);",
                   "}"
                 ]
