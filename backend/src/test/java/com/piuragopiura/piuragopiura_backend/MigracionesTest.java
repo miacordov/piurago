@@ -80,4 +80,18 @@ class MigracionesTest {
         assertThat(leer("src/main/resources/application-carga.properties"))
                 .contains("file:db/migraciones/006_viaje_compartido.sql");
     }
+
+    @Test
+    void elSeed003DejaSoloLasLineasDePiuraTransportaYElPerfilDeCargaLoCorreAlFinal() throws IOException {
+        String sql = leer("db/seeds/003_lineas_como_piuratransporta.sql");
+
+        assertThat(sql).contains(
+                "UPDATE ruta SET activa = FALSE\nWHERE codigo IN ('RD-07', 'RD-12', 'RD-13', 'RD-17')");
+        assertThat(sql).contains("UPDATE ruta SET activa = TRUE\nWHERE codigo IN ('RD-18', 'RD-19')");
+        assertThat(sql).doesNotContainIgnoringCase("DELETE");
+        assertThat(leer("db/seeds/002_rutas_plan_regulador.sql"))
+                .doesNotContain("'RD-07'").doesNotContain("'RD-13'");
+        assertThat(leer("src/main/resources/application-carga.properties")).contains(
+                "file:db/seeds/002_rutas_plan_regulador.sql,file:db/seeds/003_lineas_como_piuratransporta.sql");
+    }
 }
