@@ -74,4 +74,12 @@ void main() {
     expect(barra.backgroundColor, AppColors.primary);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('los filtros de Líneas usan la fuente de la app', (tester) async {
+    await abrir(tester, escritorio);
+    await ir(tester, 'Líneas');
+
+    final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip).first);
+    expect(chip.labelStyle!.fontFamily, 'PlusJakartaSans');
+  });
 }

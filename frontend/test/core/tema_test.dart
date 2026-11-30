@@ -88,10 +88,14 @@ void main() {
       AppColors.accentTile,
       AppColors.accentText,
     };
+    // Todas las líneas con el mismo estilo: ninguna destaca por su tono.
+    final azul = ColoresDeTono.de(RutaTono.azul);
+    expect(paleta, contains(azul.fondo));
+    expect(paleta, contains(azul.icono));
     for (final tono in RutaTono.values) {
       final c = ColoresDeTono.de(tono);
-      expect(paleta, contains(c.fondo), reason: tono.name);
-      expect(paleta, contains(c.icono), reason: tono.name);
+      expect(c.fondo, azul.fondo, reason: tono.name);
+      expect(c.icono, azul.icono, reason: tono.name);
     }
   });
 }

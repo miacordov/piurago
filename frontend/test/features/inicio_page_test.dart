@@ -238,6 +238,23 @@ void main() {
       }
     });
 
+    testWidgets('Líneas y Congestión van en baldosas sólidas, no pálidas', (
+      tester,
+    ) async {
+      await abrir(tester);
+
+      Color fondo(String nombre) => tester
+          .widget<BaldosaIcono>(
+            find.descendant(
+              of: find.byKey(ValueKey('acceso-$nombre')),
+              matching: find.byType(BaldosaIcono),
+            ),
+          )
+          .fondo;
+      expect(fondo('Líneas'), AppColors.primaryDark);
+      expect(fondo('Congestión'), AppColors.accent);
+    });
+
     testWidgets('Tu mes es una tarjeta índigo con los puntos en ámbar', (
       tester,
     ) async {
