@@ -109,6 +109,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/historico-congestion/recalcular",
                                 "/api/historico-congestion/recalcular-todas").hasRole("REGISTRADO")
+                        // El Excel de la congestión es para quien tiene cuenta (congestión con adelanto).
+                        .requestMatchers(HttpMethod.GET, "/api/historico-congestion/exportar").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);

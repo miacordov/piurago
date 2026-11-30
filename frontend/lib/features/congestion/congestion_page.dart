@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../../data/models/lugar.dart';
 import '../../data/models/resumen_congestion.dart';
 import '../../data/rutas_repository.dart';
+import '../auth/invitacion_cuenta.dart';
 import '../shell/app_shell.dart';
 import '../shell/navegacion_app.dart';
 import '../shell/shell_scaffold.dart';
@@ -177,7 +178,22 @@ class _CongestionPageState extends State<CongestionPage> {
     await _carga;
   }
 
+  /// Congestión con adelanto: sin cuenta se ve la de ahora (y la franja en
+  /// curso); las otras franjas y el Excel invitan a crear la cuenta.
+  bool get _esRegistrado =>
+      widget.esRegistrado ?? AlcanceCuenta.of(context)?.esRegistrado ?? false;
+
+  bool _bloqueada(String franja) =>
+      !_esRegistrado && franja != franjaDe(widget.reloj());
+
   void _seleccionar(String? franja) {
+    if (franja != null && _bloqueada(franja)) {
+      mostrarInvitacionCuenta(
+        context,
+        mensaje: 'Crea tu cuenta gratis para ver cómo estará más tarde',
+      );
+      return;
+    }
     if (franja == _franjaSeleccionada) return;
     setState(() {
       _franjaSeleccionada = franja;
@@ -186,6 +202,13 @@ class _CongestionPageState extends State<CongestionPage> {
   }
 
   Future<void> _exportar() async {
+    if (!_esRegistrado) {
+      await mostrarInvitacionCuenta(
+        context,
+        mensaje: 'Crea tu cuenta gratis para descargar la congestión en Excel',
+      );
+      return;
+    }
     final fuente = _fuente;
     if (fuente == null || _exportando) return;
     setState(() => _exportando = true);
@@ -288,6 +311,7 @@ class _CongestionPageState extends State<CongestionPage> {
                           ? null
                           : _BotonExportar(
                               exportando: _exportando,
+                              bloqueado: !_esRegistrado,
                               onPressed: _exportar,
                             ),
                     ),
@@ -297,6 +321,7 @@ class _CongestionPageState extends State<CongestionPage> {
                     seleccionada: _franjaSeleccionada,
                     franjaActual: franjaDe(widget.reloj()),
                     relleno: relleno,
+                    bloqueada: _bloqueada,
                     onSelect: _seleccionar,
                   ),
                   const SizedBox(height: 24),
@@ -394,9 +419,16 @@ class _Encabezado extends StatelessWidget {
 }
 
 class _BotonExportar extends StatelessWidget {
-  const _BotonExportar({required this.exportando, required this.onPressed});
+  const _BotonExportar({
+    required this.exportando,
+    required this.bloqueado,
+    required this.onPressed,
+  });
 
   final bool exportando;
+
+  /// Sin cuenta: lleva candado e invita a registrarse.
+  final bool bloqueado;
   final VoidCallback onPressed;
 
   @override
@@ -410,7 +442,10 @@ class _BotonExportar extends StatelessWidget {
               height: 16,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Icon(Icons.download_rounded, size: 18),
+          : Icon(
+              bloqueado ? Icons.lock_outline : Icons.download_rounded,
+              size: 18,
+            ),
       label: const Text('Exportar a Excel'),
     );
   }
@@ -528,12 +563,14 @@ class _SelectorFranjas extends StatelessWidget {
     required this.seleccionada,
     required this.franjaActual,
     required this.relleno,
+    required this.bloqueada,
     required this.onSelect,
   });
 
   final String? seleccionada;
   final String franjaActual;
   final double relleno;
+  final bool Function(String franja) bloqueada;
   final ValueChanged<String?> onSelect;
 
   @override
@@ -556,6 +593,7 @@ class _SelectorFranjas extends StatelessWidget {
               titulo: f.titulo,
               subtitulo: f.horas,
               enCurso: f.clave == franjaActual,
+              bloqueada: bloqueada(f.clave),
               activa: seleccionada == f.clave,
               onTap: () => onSelect(f.clave),
             ),
@@ -572,6 +610,7 @@ class _BotonFranja extends StatelessWidget {
     required this.titulo,
     this.subtitulo,
     this.enCurso = false,
+    this.bloqueada = false,
     required this.activa,
     required this.onTap,
   });
@@ -581,6 +620,9 @@ class _BotonFranja extends StatelessWidget {
 
   /// Es la franja de este momento.
   final bool enCurso;
+
+  /// Pide cuenta: lleva candado y se anuncia así al lector de pantalla.
+  final bool bloqueada;
   final bool activa;
   final VoidCallback onTap;
 
@@ -590,6 +632,10 @@ class _BotonFranja extends StatelessWidget {
     return Semantics(
       selected: activa,
       button: true,
+      label: bloqueada
+          ? '$titulo${subtitulo == null ? '' : ' $subtitulo'}, requiere cuenta'
+          : null,
+      excludeSemantics: bloqueada,
       child: Material(
         color: activa ? AppColors.primarySoft : AppColors.surface,
         shape: RoundedRectangleBorder(
@@ -624,6 +670,14 @@ class _BotonFranja extends StatelessWidget {
                         fontSize: 12,
                         color: AppColors.textMuted,
                       ),
+                    ),
+                  ],
+                  if (bloqueada) ...[
+                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.lock_outline,
+                      size: 16,
+                      color: AppColors.textMuted,
                     ),
                   ],
                   if (enCurso) ...[

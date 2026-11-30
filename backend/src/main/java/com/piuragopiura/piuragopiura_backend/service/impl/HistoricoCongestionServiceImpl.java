@@ -151,12 +151,17 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
 
     @Override
     public boolean esDeAhora(String franjaHoraria, String diaSemana) {
-        throw new UnsupportedOperationException("pendiente");
+        LocalDateTime ahora = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
+        boolean franjaDeAhora = vacio(franjaHoraria)
+                || normalizar(franjaHoraria, FRANJAS, "franjaHoraria").equals(FranjaHoraria.franjaDe(ahora));
+        boolean diaDeAhora = vacio(diaSemana)
+                || normalizar(diaSemana, DIAS, "diaSemana").equals(FranjaHoraria.diaDe(ahora));
+        return franjaDeAhora && diaDeAhora;
     }
 
     @Override
     public ResumenCongestionDTO resumenCiudad(String franjaHoraria, String diaSemana) {
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
         String franja = vacio(franjaHoraria) ? FranjaHoraria.franjaDe(ahora)
                 : normalizar(franjaHoraria, FRANJAS, "franjaHoraria");
         String dia = vacio(diaSemana) ? FranjaHoraria.diaDe(ahora)

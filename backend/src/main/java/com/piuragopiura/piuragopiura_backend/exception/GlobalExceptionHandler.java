@@ -43,6 +43,13 @@ public ResponseEntity<Map<String, String>> handleBadCredentials(
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
 }
 
+    @ExceptionHandler(SoloRegistradosException.class)
+    public ResponseEntity<Map<String, String>> handleSoloRegistrados(SoloRegistradosException ex) {
+        Map<String, String> body = new HashMap<>();
+        body.put("error", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
     @ExceptionHandler(LimiteFrecuenciaException.class)
     public ResponseEntity<Map<String, String>> handleLimiteFrecuencia(LimiteFrecuenciaException ex) {
         Map<String, String> body = new HashMap<>();

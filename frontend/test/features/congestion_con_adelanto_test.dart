@@ -9,7 +9,8 @@ import 'package:piurago/data/api/auth_service.dart';
 import 'package:piurago/features/congestion/congestion_page.dart';
 import 'package:piurago/features/shell/navegacion_app.dart';
 
-import 'congestion_honesta_test.dart' show celular, escritorio, reloj, resumen, tamanos;
+import 'congestion_honesta_test.dart'
+    show celular, escritorio, reloj, resumen, tamanos;
 import 'congestion_page_test.dart' show GuardadorDePrueba, RepoConCongestion;
 
 AuthService cuenta({String? email}) {
@@ -36,19 +37,30 @@ Future<List<String?>> abrir(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      builder: (context, child) =>
-          AlcanceCuenta(notifier: auth, child: child!),
-      home: CongestionPage(repository: repo, reloj: reloj, guardador: guardador),
-      onGenerateRoute: (settings) {
-        rutas.add(settings.name);
-        return MaterialPageRoute(
-          builder: (_) => const Scaffold(body: Text('pantalla de la cuenta')),
-        );
-      },
+      builder: (context, child) => AlcanceCuenta(notifier: auth, child: child!),
+      home: CongestionPage(
+        repository: repo,
+        reloj: reloj,
+        guardador: guardador,
+      ),
+      navigatorObservers: [_Rutas(rutas)],
     ),
   );
   await tester.pumpAndSettle();
+  rutas.clear(); // la pantalla inicial
   return rutas;
+}
+
+/// Anota el nombre de cada pantalla que se abre (la de la cuenta es '/').
+class _Rutas extends NavigatorObserver {
+  _Rutas(this.nombres);
+
+  final List<String?> nombres;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute) nombres.add(route.settings.name);
+  }
 }
 
 Future<void> tocar(WidgetTester tester, Finder boton) async {
@@ -60,28 +72,26 @@ Future<void> tocar(WidgetTester tester, Finder boton) async {
 
 void main() {
   group('anónimo', () {
-    testWidgets(
-      've la congestión de ahora y la franja en curso sin candado',
-      (tester) async {
-        final repo = RepoConCongestion((_) => resumen());
-        await abrir(tester, repo, cuenta(), tamano: tamanos.currentValue!);
+    testWidgets('ve la congestión de ahora y la franja en curso sin candado', (
+      tester,
+    ) async {
+      final repo = RepoConCongestion((_) => resumen());
+      await abrir(tester, repo, cuenta(), tamano: tamanos.currentValue!);
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('Tránsito en las líneas con datos'), findsOneWidget);
-        // Martes 7:30: la mañana es la franja en curso y se puede ver.
-        await tocar(tester, find.byKey(const Key('pestana-MANANA_PICO')));
-        expect(repo.pedidas, [null, 'MANANA_PICO']);
-        expect(find.byKey(const Key('invitacion-cuenta')), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('pestana-MANANA_PICO')),
-            matching: find.byIcon(Icons.lock_outline),
-          ),
-          findsNothing,
-        );
-      },
-      variant: tamanos,
-    );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Tránsito en las líneas con datos'), findsOneWidget);
+      // Martes 7:30: la mañana es la franja en curso y se puede ver.
+      await tocar(tester, find.byKey(const Key('pestana-MANANA_PICO')));
+      expect(repo.pedidas, [null, 'MANANA_PICO']);
+      expect(find.byKey(const Key('invitacion-cuenta')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('pestana-MANANA_PICO')),
+          matching: find.byIcon(Icons.lock_outline),
+        ),
+        findsNothing,
+      );
+    }, variant: tamanos);
 
     testWidgets(
       'las otras franjas tienen candado e invitan a crear la cuenta',
@@ -153,7 +163,9 @@ void main() {
 
       expect(guardador.bytes, isNull);
       expect(
-        find.text('Crea tu cuenta gratis para descargar la congestión en Excel'),
+        find.text(
+          'Crea tu cuenta gratis para descargar la congestión en Excel',
+        ),
         findsOneWidget,
       );
     });
