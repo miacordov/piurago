@@ -1020,6 +1020,14 @@ class _GuiaViaje extends StatelessWidget {
             ],
           ),
         ),
+        if (paso == PasoViaje.aBordo) ...[
+          const SizedBox(height: 12),
+          _InterruptorCompartir(planificador: planificador),
+        ],
+        if (planificador.agradecerCompartir) ...[
+          const SizedBox(height: 12),
+          const _AgradecimientoCompartir(),
+        ],
         const SizedBox(height: 16),
         FilledButton(
           onPressed: llegaste
@@ -1046,6 +1054,115 @@ class _GuiaViaje extends StatelessWidget {
           style: AppText.small,
         ),
       ],
+    );
+  }
+}
+
+/// Interruptor opt-in para compartir la ubicación (GPS colaborativo) mientras
+/// se va a bordo. Apagado por defecto; el texto explica la privacidad. Cuando
+/// está encendido muestra el indicador "Compartiendo tu ubicación".
+class _InterruptorCompartir extends StatelessWidget {
+  const _InterruptorCompartir({required this.planificador});
+
+  final PlanificadorViaje planificador;
+
+  @override
+  Widget build(BuildContext context) {
+    final compartiendo = planificador.compartiendo;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.field,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ayudar a otros: compartir mi ubicación (anónima)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tu ubicación se compartirá de forma anónima con otros '
+                      'usuarios solo mientras dure el viaje.',
+                      style: AppText.small,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Switch(
+                value: compartiendo,
+                onChanged: planificador.activarCompartir,
+              ),
+            ],
+          ),
+          if (compartiendo)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8, top: 2),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.wifi_tethering,
+                    size: 16,
+                    color: AppColors.success,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Compartiendo tu ubicación',
+                      style: AppText.small.copyWith(
+                        color: AppColors.success,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Agradecimiento al pasajero cuando dejó de compartir (al bajar o llegar).
+class _AgradecimientoCompartir extends StatelessWidget {
+  const _AgradecimientoCompartir();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.greenTile,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.favorite_outline, size: 18, color: AppColors.success),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Gracias por compartir tu ubicación: ayudaste a otros pasajeros.',
+              style: AppText.small.copyWith(color: AppColors.text),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

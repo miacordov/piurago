@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
+import '../../data/api/almacen_sesion.dart';
 import '../../data/lugares/buscador_lugares.dart';
 import '../../data/models/lugar.dart';
 import '../../data/models/eta.dart';
@@ -19,12 +20,10 @@ import '../shell/shell_scaffold.dart';
 import '../viaje/mapa_viaje.dart';
 import '../viaje/planificador_viaje.dart';
 import '../viaje/planificar_panel.dart';
-import 'confirmar_abordaje_dialog.dart';
 import 'ruta_map.dart';
 import 'ruta_panel.dart';
 import '../reportes/reportar_dialog.dart';
 import 'ubicacion_usuario.dart';
-import 'viaje_en_vivo_panel.dart';
 import 'viaje_finalizado_dialog.dart';
 
 /// Pantalla del mapa, con dos modos de panel:
@@ -43,10 +42,15 @@ class MapPage extends StatefulWidget {
     this.servicioUbicacion = const GeolocatorServicioUbicacion(),
     this.sesionUbicacion,
     this.reloj = DateTime.now,
+    this.almacen,
   });
 
   final RutasRepository repository;
   final ServicioUbicacion servicioUbicacion;
+
+  /// Almacenamiento local para recordar la elección de compartir ubicación.
+  /// En producción es el cifrado del dispositivo; en pruebas, en memoria.
+  final AlmacenSesion? almacen;
 
   /// Reloj inyectable para el viaje en vivo (duración real y throttle de
   /// reportes GPS). En las pruebas se controla el tiempo.
@@ -144,6 +148,8 @@ class _MapPageState extends State<MapPage> {
         PlanificadorViaje(
             widget.repository,
             lugaresConocidos: widget.lugaresConocidos,
+            almacen: widget.almacen,
+            reloj: widget.reloj,
           )
           ..alAvisar = _avisarBajada
           ..cargar();
@@ -244,9 +250,9 @@ class _MapPageState extends State<MapPage> {
             mostrarMapa: widget.mostrarMapa,
             onPlanificarViaje: _planificarViaje,
             repository: widget.repository,
-            servicioUbicacion: widget.servicioUbicacion,
             ubicacion: _ubicacion,
             reloj: widget.reloj,
+            almacen: widget.almacen,
           );
         },
       ),
@@ -264,9 +270,9 @@ class _Contenido extends StatefulWidget {
     required this.mostrarMapa,
     required this.onPlanificarViaje,
     required this.repository,
-    required this.servicioUbicacion,
     required this.ubicacion,
     required this.reloj,
+    this.almacen,
   });
 
   final Ruta ruta;
@@ -277,16 +283,40 @@ class _Contenido extends StatefulWidget {
   final bool mostrarMapa;
   final VoidCallback onPlanificarViaje;
   final RutasRepository repository;
-  final ServicioUbicacion servicioUbicacion;
   final UbicacionUsuario ubicacion;
   final DateTime Function() reloj;
+  final AlmacenSesion? almacen;
 
   @override
   State<_Contenido> createState() => _ContenidoState();
 }
 
 class _ContenidoState extends State<_Contenido> {
-  bool _enViaje = false;
+  /// Guía de viaje activa cuando el pasajero está a bordo (la misma de
+  /// Planificar viaje). Null = se muestra el panel de la ruta.
+  PlanificadorViaje? _viaje;
+  PasoViaje? _ultimoPaso;
+
+  @override
+  void dispose() {
+    final viaje = _viaje;
+    if (viaje != null) {
+      widget.ubicacion.removeListener(_pasarUbicacion);
+      viaje.dispose();
+    }
+    super.dispose();
+  }
+
+  /// El GPS compartido del mapa también alimenta la guía a bordo.
+  void _pasarUbicacion() {
+    final pos = widget.ubicacion.posicion;
+    if (pos != null) _viaje?.usarUbicacionActual(pos.punto);
+  }
+
+  void _avisarBajada(AvisoBajada _) {
+    HapticFeedback.heavyImpact();
+    SystemSound.play(SystemSoundType.alert);
+  }
 
   /// Abre "Reportar un cambio" con esta línea ya elegida.
   Future<void> _reportar() async {
@@ -306,37 +336,84 @@ class _ContenidoState extends State<_Contenido> {
     );
   }
 
-  Future<void> _iniciarViaje() async {
-    final confirmado = await ConfirmarAbordajeDialog.mostrar(
-      context,
-      widget.ruta,
+  /// "Estoy a bordo": pregunta el paradero de bajada y arranca la misma guía
+  /// de viaje directamente en el paso a bordo de esta línea.
+  Future<void> _estoyABordo() async {
+    final bajada = await showDialog<Paradero>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('¿Dónde bajás?'),
+        children: [
+          for (final p in widget.paraderos)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(p),
+              child: Text(p.nombre),
+            ),
+        ],
+      ),
     );
-    if (confirmado == true && mounted) {
-      setState(() => _enViaje = true);
+    if (bajada == null || !mounted) return;
+
+    final viaje = PlanificadorViaje(
+      widget.repository,
+      almacen: widget.almacen,
+      reloj: widget.reloj,
+    )..alAvisar = _avisarBajada;
+    await viaje.cargar();
+    if (!mounted) {
+      viaje.dispose();
+      return;
     }
+    viaje
+      ..addListener(_alCambiarViaje)
+      ..iniciarABordoDeLinea(widget.ruta, widget.paraderos, bajada: bajada);
+    widget.ubicacion.addListener(_pasarUbicacion);
+    setState(() {
+      _viaje = viaje;
+      _ultimoPaso = viaje.paso;
+    });
+    _pasarUbicacion();
   }
 
-  Future<void> _finalizarViaje(ResumenViaje resumen) async {
-    await ViajeFinalizadoDialog.mostrar(
-      context,
-      ruta: widget.ruta,
-      paraderosVisitados: resumen.paraderosRecorridos,
-      duracionMinutos: resumen.duracionMinutos,
-    );
-    if (mounted) {
-      setState(() => _enViaje = false);
+  /// Detecta el fin del viaje (llegó o salió) para cerrar la guía.
+  void _alCambiarViaje() {
+    final viaje = _viaje;
+    if (viaje == null) return;
+    final paso = viaje.paso;
+    if (paso != null) {
+      _ultimoPaso = paso;
+      return;
     }
+    final llego = _ultimoPaso == PasoViaje.llegaste;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _terminarViaje(mostrarResumen: llego);
+    });
   }
 
-  void _reportarCoordenadasGps(double lat, double lng) {
-    final repo = widget.repository;
-    if (repo is FuenteReportesGps) {
-      (repo as FuenteReportesGps).reportarGps(
-        idRuta: widget.ruta.idRuta,
-        latitud: lat,
-        longitud: lng,
+  Future<void> _terminarViaje({required bool mostrarResumen}) async {
+    final viaje = _viaje;
+    if (viaje == null) return;
+    final duracion = viaje.duracionMinutos ?? 0;
+    final opcion = viaje.elegida;
+    final recorridos = opcion == null
+        ? widget.paraderos.length
+        : 2 + opcion.paraderosIntermedios.length;
+
+    widget.ubicacion.removeListener(_pasarUbicacion);
+    viaje.removeListener(_alCambiarViaje);
+    viaje.dispose();
+    _viaje = null;
+    _ultimoPaso = null;
+
+    if (mostrarResumen && mounted) {
+      await ViajeFinalizadoDialog.mostrar(
+        context,
+        ruta: widget.ruta,
+        paraderosVisitados: recorridos,
+        duracionMinutos: duracion,
       );
     }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -350,22 +427,18 @@ class _ContenidoState extends State<_Contenido> {
       ubicacion: widget.ubicacion,
     );
 
-    final Widget panel = _enViaje
-        ? ViajeEnVivoPanel(
-            ruta: widget.ruta,
-            paraderos: widget.paraderos,
+    final viaje = _viaje;
+    final Widget panel = viaje != null
+        ? PlanificarPanel(
+            planificador: viaje,
             esDemostracion: widget.esDemostracion,
-            onFinalizarViaje: _finalizarViaje,
-            onPosicionGpsRecibida: _reportarCoordenadasGps,
-            servicioUbicacion: widget.servicioUbicacion,
-            reloj: widget.reloj,
           )
         : RutaPanel(
             ruta: widget.ruta,
             eta: widget.eta,
             paraderos: widget.paraderos,
             onPlanificarViaje: widget.onPlanificarViaje,
-            onCompartirRuta: _iniciarViaje,
+            onEstoyABordo: _estoyABordo,
             onReportar: _reportar,
           );
 

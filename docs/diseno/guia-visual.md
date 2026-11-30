@@ -13,10 +13,10 @@ Buscar rutas, encontrar transporte a tiempo y ver reportes de tráfico, para pod
 1. Inicio de sesión
 2. Activa tu ubicación
 3. Rutas (buscar tu línea)
-4. Mapa: eliges a dónde ir, ves la ruta y seleccionas "Compartir ruta"
-5. Confirmación de abordaje
-6. Viaje en vivo (se comparte el GPS y se ve el ETA)
-7. Viaje finalizado (resumen)
+4. Mapa: eliges a dónde ir, ves la ruta y seleccionas "Estoy a bordo"
+5. Eliges el paradero de bajada
+6. Viaje en vivo: la misma guía paso a paso; compartir el GPS es opcional (opt-in) y se activa en el paso "Vas a bordo"
+7. Viaje finalizado (resumen con la duración real)
 8. Congestión (dashboard alimentado por los viajes confirmados)
 
 Navegación: barra lateral con Rutas, Mapa y Congestión. En móvil (menos de 760 px) la barra lateral pasa a ser un cajón con pestañas (código).
@@ -90,20 +90,22 @@ Backend: `GET /api/rutas`. El buscador filtra en la app. Las líneas reales (RD-
 La lógica de filtrado está en `frontend/lib/features/routes/filtro_rutas.dart`.
 
 ### 4. Mapa con ruta seleccionada (`04-mapa-ruta-seleccionada.png`)
-Buscador "¿A dónde quieres ir?" con botón de ubicación, chip del clima (fuera del alcance: se omite), línea de ruta discontinua con halo blanco, paraderos como círculos blancos con borde primario, tarjeta flotante "Línea 10 · El Moradito, 5 paraderos · ETA 4 min", controles de zoom y ubicación, nota "Recorrido ilustrativo · ETA de demostración". Panel derecho: "RUTA SELECCIONADA", nombre y zona, caja "Próxima unidad estimada", lista "Paraderos de la ruta" con el ETA de cada paradero, botón primario "Compartir ruta" (activa el GPS colaborativo) y botón secundario "Marcar como superada" (solo estado local).
+Buscador "¿A dónde quieres ir?" con botón de ubicación, chip del clima (fuera del alcance: se omite), línea de ruta discontinua con halo blanco, paraderos como círculos blancos con borde primario, tarjeta flotante "Línea 10 · El Moradito, 5 paraderos · ETA 4 min", controles de zoom y ubicación, nota "Recorrido ilustrativo · ETA de demostración". Panel derecho: "RUTA SELECCIONADA", nombre y zona, caja "Próxima unidad estimada", lista "Paraderos de la ruta" con el ETA de cada paradero, botón primario "Estoy a bordo" (inicia el viaje por esa línea) y botón secundario "Marcar como superada" (solo estado local).
 Backend: `GET /api/rutas/{id}/paraderos`, `GET /api/reportes-gps/eta/{idRuta}`. Mapa real con `flutter_map` + OpenStreetMap.
 
-### 5. Confirmación de abordaje (`05-confirmar-abordaje.png`)
-Modal: "¿Ya estás a bordo de la Línea 10 - El Moradito?", "Al confirmar, podremos mostrar tu avance durante el recorrido.", aviso "Tu ubicación se compartirá de forma anónima con otros usuarios solo mientras dure el viaje.", botones "Cancelar" y "Sí, confirmar abordaje". Al confirmar empieza el envío del GPS.
+> Nota: desde que se unificó el flujo de viaje, "Estoy a bordo" y la guía paso a paso reemplazan al modal de confirmación de abordaje y al panel aparte de viaje en vivo. Las capturas `05-confirmar-abordaje.png` y `06-viaje-en-vivo.png` son previas a ese cambio.
 
-### 6. Viaje en vivo (`06-viaje-en-vivo.png`)
-Panel: "En viaje" con insignia "EN VIVO", "Compartiendo tu ubicación como colaborador", caja con el paradero actual ("Cerca de: …"), el "Siguiente" y una barra de progreso, lista de paraderos con "Estás aquí" (verde), botón rojo "Finalizar viaje" y el pie "Tu ubicación se comparte de forma anónima."
+### 5. Elegir el paradero de bajada
+Al tocar "Estoy a bordo" aparece un selector "¿Dónde bajás?" con los paraderos de la línea. Al elegir uno arranca la guía de viaje (la misma de Planificar viaje) directamente en el paso "Vas a bordo", con esa línea y ese destino.
 
-El avance es con datos GPS reales, no simulado: el paradero actual, el siguiente y el progreso salen de la posición del dispositivo (el paradero más cercano de la línea). La posición real se reporta al backend con un throttle (~7 s); nunca se envían las coordenadas de un paradero. Mientras no llega señal GPS se muestra "Esperando tu ubicación GPS…" sin inventar tiempos. El tiempo por paradero solo aparece si hay un ETA real. En modo demostración (datos de prueba, sin backend) aparece "Simular avance" para recorrer la lista sin GPS y sin enviar nada.
+### 6. Viaje en vivo = la misma guía paso a paso
+Es la guía de Planificar viaje (ver más abajo), no un panel aparte. En el paso "Vas a bordo" hay un interruptor **"Ayudar a otros: compartir mi ubicación (anónima)"**, apagado por defecto (consentimiento explícito). Con el texto de privacidad "Tu ubicación se compartirá de forma anónima con otros usuarios solo mientras dure el viaje." Si se enciende, aparece el indicador "Compartiendo tu ubicación" y, al bajar, un agradecimiento; la elección se recuerda en el almacenamiento local y el interruptor queda siempre visible para apagarlo.
+
+Con el interruptor encendido, la posición real del GPS se reporta al backend con un throttle (~7 s) y reintento silencioso; nunca se envían las coordenadas de un paradero. Se usa la misma fuente de GPS del mapa (`UbicacionUsuario`), sin una segunda suscripción. El reporte se detiene en "Ya bajé", al salir del viaje, al llegar y al cerrar la pantalla. El avance (paradero actual y siguiente) sale de la posición real, el paradero más cercano de la línea.
 Backend: `POST /api/reportes-gps` con `idRuta`, `latitud` y `longitud` cada 5 a 10 segundos (el usuario sale del token). Se detiene al finalizar.
 
 ### 7. Viaje finalizado (`07-viaje-finalizado.png`)
-Modal: círculo verde con check, "Viaje finalizado", nombre de la línea, franja con Inicio, Duración y Paraderos (se calculan en la app), aviso "Ya no estás compartiendo tu ubicación.", botón "Volver al mapa" y enlace "Reportar un problema con este viaje".
+Al llegar (paso "Listo") se muestra el resumen: círculo verde con check, "Viaje finalizado", nombre de la línea, franja con Inicio, Duración (real, calculada por la app) y Paraderos, aviso "Ya no estás compartiendo tu ubicación.", botón "Volver al mapa" y enlace "Reportar un problema con este viaje".
 
 ### 8. Congestión (`08-congestion.png`)
 "ESTADO DEL TRÁNSITO", "Congestión en Piura", pestañas Ahora / Mañana / Tarde / Noche, tarjeta "Nivel general" con chip ("Tránsito lento") y barras por hora (6h a 20h) en verde, primario y rojo; tres tarjetas ("Demora promedio", "Velocidad promedio", "Puntos críticos") y la lista "TRAMOS CRÍTICOS" con nivel ("Alta") y demora, y el botón "Ver mapa".
@@ -143,17 +145,17 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
    - **Caminatas:** 80 m por minuto.
    - **Espera:** la mitad de la frecuencia de la línea; 0 si no se conoce.
    - **Tramo en bus:** la distancia en línea recta entre los dos paraderos × 1.3 (`factorRecorridoBus`), a 300 m por minuto, unos 18 km/h (`velocidadBusMetrosPorMinuto`).
-5. **Iniciar viaje** abre una guía de 4 pasos que el pasajero avanza a mano, con una **barra de progreso** de 4 tramos. **No usa el GPS ni comparte la ubicación**, así que el opt-in queda intacto:
+5. **Iniciar viaje** abre una guía de 4 pasos que el pasajero avanza a mano, con una **barra de progreso** de 4 tramos:
 
    | Paso | Texto | Botón |
    |---|---|---|
    | 1 | "Camina a la parada" | "Ya llegué" |
    | 2 | "Espera el bus {código}" | "Ya subí" |
-   | 3 | "Vas a bordo" y "Bájate cerca de {paradero}" | "Ya bajé" |
+   | 3 | "Vas a bordo" y "Bájate cerca de {paradero}" + interruptor opt-in "Ayudar a otros: compartir mi ubicación (anónima)" | "Ya bajé" |
    | 4 | "Camina a tu destino" | "Ya llegué" |
    | Final | "Llegaste" | "Listo" |
 
-   En todo momento está "Salir del viaje".
+   En todo momento está "Salir del viaje". El GPS se comparte **solo** si el pasajero enciende el interruptor del paso 3 (opt-in, apagado por defecto); mientras esté apagado, la guía no usa el GPS ni envía nada. Es el mismo flujo al que se entra por Empresas > Ver en mapa con "Estoy a bordo".
 6. **Disposición:**
    - **Escritorio** (700 px o más): el mapa y, a la derecha, el panel de 359 px.
    - **Celular:** como en Moovit y piuratransporta, el mapa ocupa toda la pantalla y el panel es una **hoja que se desliza desde abajo**. Empieza a media pantalla y se puede bajar (para ver el mapa) o subir (para ver todos los resultados).
@@ -203,7 +205,7 @@ Mensajes:
 - **Caminata en línea recta.** No sigue las calles, así que la caminata real es más larga.
 - **Una sola línea.** No combina dos líneas (transbordos).
 - **Sin "Mi ubicación".** Requiere geolocalización y queda para otra tarea: el origen se elige como el destino.
-- **La guía de viaje es manual.** No sigue al bus ni calcula el ETA; el viaje en vivo con GPS colaborativo es otra tarea.
+- **La guía de viaje es manual.** El pasajero avanza los pasos a mano; no sigue al bus ni calcula el ETA. El GPS colaborativo está integrado como opt-in en el paso "Vas a bordo" (ya no es un flujo aparte).
 - **Puntos del mapa sin nombre.** Se llaman "Punto en el mapa", porque no se hace geocodificación inversa.
 
 ## Diferencias entre el prototipo y el backend (decisiones pendientes)
@@ -218,7 +220,7 @@ Mensajes:
 | Acceso con Google y correo institucional | No están en el RF-01 (solo correo y contraseña) |
 | Alertas de tráfico y ruta alternativa | No están en los requerimientos ni en el backend |
 | Reportar un problema con el viaje | No está en los requerimientos ni en el backend |
-| "Compartir ruta" | Suena a enviar un enlace; aquí significa activar el GPS colaborativo |
+| "Estoy a bordo" (antes "Compartir ruta") | Se renombró: "Compartir ruta" sonaba a enviar un enlace. Ahora inicia la guía de viaje por esa línea; compartir el GPS es un opt-in dentro de la guía |
 | Clima y "Marcar como superada" | Fuera del alcance: se omiten o quedan como estado local |
 | GPS en web | En el navegador el GPS funciona normalmente solo con la pestaña abierta: la colaboración confiable es en la app móvil |
 

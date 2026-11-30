@@ -16,7 +16,7 @@ class RutaPanel extends StatelessWidget {
     required this.paraderos,
     this.eta,
     this.onPlanificarViaje,
-    this.onCompartirRuta,
+    this.onEstoyABordo,
     this.onReportar,
   });
 
@@ -32,8 +32,9 @@ class RutaPanel extends StatelessWidget {
   /// Si se indica, el panel muestra el botón "Planificar viaje".
   final VoidCallback? onPlanificarViaje;
 
-  /// Callback al presionar "Compartir ruta" para iniciar el flujo de abordaje.
-  final VoidCallback? onCompartirRuta;
+  /// Callback al presionar "Estoy a bordo": inicia la guía de viaje para esta
+  /// línea (con elección del paradero de bajada).
+  final VoidCallback? onEstoyABordo;
 
   @override
   Widget build(BuildContext context) {
@@ -175,11 +176,11 @@ class RutaPanel extends StatelessWidget {
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed:
-                onCompartirRuta ??
-                () => mostrarProximamente(context, 'Compartir la ruta'),
+                onEstoyABordo ??
+                () => mostrarProximamente(context, 'Iniciar el viaje'),
             style: appFilledButtonStyle(),
-            icon: const Icon(Icons.share_outlined, size: 18),
-            label: const Text('Compartir ruta'),
+            icon: const Icon(Icons.directions_bus, size: 18),
+            label: const Text('Estoy a bordo'),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

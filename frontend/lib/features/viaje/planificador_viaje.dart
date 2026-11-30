@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../data/api/almacen_sesion.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
 import '../../data/rutas_repository.dart';
 import 'busqueda_viaje.dart';
+import 'reportador_gps.dart';
 
 /// Campo del buscador que recibe el lugar elegido o el punto tocado en el mapa.
 enum CampoViaje { desde, hasta }
@@ -56,11 +58,17 @@ class PlanificadorViaje extends ChangeNotifier {
     this._repository, {
     this.lugaresConocidos = const [],
     DateTime Function()? reloj,
+    AlmacenSesion? almacen,
   }) : _reloj = reloj ?? relojPorDefecto,
+       _almacen = almacen ?? AlmacenSesionMemoria(),
        _calles = [
          for (final l in lugaresConocidos)
            if (l.tipo == TipoLugar.calle) l,
        ];
+
+  /// Dónde se recuerda si el pasajero eligió compartir su ubicación.
+  final AlmacenSesion _almacen;
+  static const _claveCompartir = 'piurago.compartirUbicacion';
 
   /// Base propia de calles y lugares de Piura que se suma a los paraderos
   /// en las sugerencias (lib/data/lugares/lugares_piura.dart).
@@ -104,6 +112,7 @@ class PlanificadorViaje extends ChangeNotifier {
   @override
   void dispose() {
     _descartado = true;
+    _detenerCompartir();
     super.dispose();
   }
 
@@ -116,6 +125,15 @@ class PlanificadorViaje extends ChangeNotifier {
   PasoViaje? _paso;
   int? _restantes;
   AvisoBajada? _aviso;
+
+  /// El pasajero eligió compartir su ubicación (opt-in). Apagado por defecto.
+  bool _compartiendo = false;
+
+  /// Reporta la posición al backend mientras se va a bordo y se comparte.
+  ReportadorGpsColaborativo? _reportador;
+
+  /// Se mostró/ debe mostrarse el agradecimiento al terminar de compartir.
+  bool _agradecerCompartir = false;
 
   /// Se llama una vez cada vez que aparece un aviso nuevo para bajarse (el
   /// mapa lo usa para vibrar y sonar).
@@ -145,6 +163,56 @@ class PlanificadorViaje extends ChangeNotifier {
 
   /// A bordo y con GPS: aviso para bajarse, o null si todavía falta.
   AvisoBajada? get avisoBajada => _aviso;
+
+  /// El pasajero está compartiendo su ubicación (opt-in).
+  bool get compartiendo => _compartiendo;
+
+  /// Compartió durante el viaje y conviene agradecérselo al terminar.
+  bool get agradecerCompartir => _agradecerCompartir;
+
+  /// Enciende o apaga el compartir la ubicación (opt-in). Recuerda la elección
+  /// en el almacenamiento. Si se apaga, deja de reportar; si se enciende a
+  /// bordo y ya hay posición, reporta enseguida.
+  void activarCompartir(bool valor) {
+    _compartiendo = valor;
+    _almacen.guardar(_claveCompartir, valor ? '1' : '0');
+    if (!valor) {
+      _detenerCompartir();
+    } else if (_paso == PasoViaje.aBordo) {
+      final punto = _ubicacionActual;
+      if (punto != null) _reportarUbicacion(punto);
+    }
+    notifyListeners();
+  }
+
+  /// Crea el reportador si corresponde (se comparte, hay línea elegida y el
+  /// repositorio sabe enviar al backend).
+  void _asegurarReportador() {
+    if (_reportador != null) return;
+    final repo = _repository;
+    final o = _elegida;
+    if (!_compartiendo || o == null) return;
+    if (repo is! FuenteReportesGps) return;
+    _reportador = ReportadorGpsColaborativo(
+      repositorio: repo as FuenteReportesGps,
+      idRuta: o.ruta.idRuta,
+      reloj: _reloj,
+    );
+  }
+
+  void _reportarUbicacion(LatLng punto) {
+    _asegurarReportador();
+    _reportador?.reportar(punto.latitude, punto.longitude);
+  }
+
+  /// Corta el reporte GPS. [agradecer] marca que hay que agradecer al pasajero
+  /// (al bajar o llegar, no al apagar el interruptor ni al salir).
+  void _detenerCompartir({bool agradecer = false}) {
+    final teniaReportador = _reportador != null;
+    _reportador?.detener();
+    _reportador = null;
+    if (agradecer && teniaReportador) _agradecerCompartir = true;
+  }
 
   /// Paraderos de una ruta ya cargados en memoria.
   List<Paradero> paraderosDe(int idRuta) =>
@@ -187,6 +255,8 @@ class PlanificadorViaje extends ChangeNotifier {
       _catalogo = _indice.lugares;
       _frecuentes = lugaresFrecuentes(_rutas, _paraderos);
       _cargado = true;
+      // Recuerda si el pasajero ya había elegido compartir su ubicación.
+      _compartiendo = await _almacen.leer(_claveCompartir) == '1';
       _estado = EstadoViaje.vacio;
     } catch (_) {
       _estado = EstadoViaje.error;
@@ -216,6 +286,7 @@ class PlanificadorViaje extends ChangeNotifier {
     _ubicacionActual = punto;
     if (_paso == PasoViaje.aBordo) {
       _seguirABordo(punto);
+      if (_compartiendo) _reportarUbicacion(punto);
       notifyListeners();
       return;
     }
@@ -292,6 +363,62 @@ class PlanificadorViaje extends ChangeNotifier {
     if (_elegida == null) return;
     _paso = PasoViaje.caminarAlParadero;
     _limpiarABordo();
+    _agradecerCompartir = false;
+    _inicioViaje = _reloj();
+    _detenerCompartir();
+    notifyListeners();
+  }
+
+  /// Momento en que arrancó el viaje, para la duración real del resumen.
+  DateTime? _inicioViaje;
+
+  /// Minutos transcurridos desde que arrancó el viaje (null si no hay viaje).
+  int? get duracionMinutos {
+    final inicio = _inicioViaje;
+    if (inicio == null) return null;
+    final m = _reloj().difference(inicio).inMinutes;
+    return m < 1 ? 1 : m;
+  }
+
+  /// Arranca la guía directamente en el paso "a bordo" para [ruta], como cuando
+  /// se entra por Empresas > Ver en mapa y el pasajero ya está en la combi. El
+  /// paradero de subida es el primero y el de bajada el elegido (o el último).
+  void iniciarABordoDeLinea(
+    Ruta ruta,
+    List<Paradero> paraderos, {
+    Paradero? bajada,
+  }) {
+    if (paraderos.isEmpty) return;
+    final sube = paraderos.first;
+    final baja = bajada ?? paraderos.last;
+    final iBaja = paraderos.indexOf(baja);
+    final intermedios = iBaja > 1
+        ? paraderos.sublist(1, iBaja)
+        : const <Paradero>[];
+    _paraderos = {..._paraderos, ruta.idRuta: paraderos};
+    // Origen y destino aproximados (subida y bajada) para que la guía muestre
+    // nombres aunque se entre directamente a bordo, sin planificar.
+    _origen = Lugar(sube.nombre, LatLng(sube.latitud, sube.longitud));
+    _destino = Lugar(baja.nombre, LatLng(baja.latitud, baja.longitud));
+    _elegida = OpcionViaje(
+      ruta: ruta,
+      sube: sube,
+      baja: baja,
+      metrosSubida: 0,
+      metrosBajada: 0,
+      paraderosIntermedios: intermedios,
+    );
+    _opciones = [_elegida!];
+    _paso = PasoViaje.aBordo;
+    _agradecerCompartir = false;
+    _inicioViaje = _reloj();
+    _limpiarABordo();
+    _detenerCompartir();
+    final aqui = _ubicacionActual;
+    if (aqui != null) {
+      _seguirABordo(aqui);
+      if (_compartiendo) _reportarUbicacion(aqui);
+    }
     notifyListeners();
   }
 
@@ -300,14 +427,22 @@ class PlanificadorViaje extends ChangeNotifier {
     if (paso == null || paso == PasoViaje.llegaste) return;
     _paso = PasoViaje.values[paso.index + 1];
     _limpiarABordo();
+    // Al bajar (se deja el paso "a bordo") se detiene el reporte y se agradece.
+    if (paso == PasoViaje.aBordo && _paso != PasoViaje.aBordo) {
+      _detenerCompartir(agradecer: true);
+    }
     final aqui = _ubicacionActual;
-    if (_paso == PasoViaje.aBordo && aqui != null) _seguirABordo(aqui);
+    if (_paso == PasoViaje.aBordo && aqui != null) {
+      _seguirABordo(aqui);
+      if (_compartiendo) _reportarUbicacion(aqui);
+    }
     notifyListeners();
   }
 
   void salirDelViaje() {
     _paso = null;
     _limpiarABordo();
+    _detenerCompartir();
     notifyListeners();
   }
 
