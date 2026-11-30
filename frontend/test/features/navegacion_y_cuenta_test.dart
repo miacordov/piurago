@@ -196,6 +196,9 @@ void main() {
     testWidgets('"Piura, Perú" es una etiqueta sin flecha', (tester) async {
       fijarPantalla(tester, escritorio);
       await abrir(tester);
+      // Inicio no tiene la barra superior: se mira en Líneas.
+      await tester.tap(find.byKey(const ValueKey('seccion-Líneas')));
+      await tester.pumpAndSettle();
 
       expect(find.text('Piura, Perú'), findsOneWidget);
       expect(

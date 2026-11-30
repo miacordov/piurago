@@ -39,6 +39,7 @@ void main() {
   testWidgets('en escritorio la barra lateral es azul noche y la superior '
       'índigo', (tester) async {
     await abrir(tester, escritorio);
+    await ir(tester, 'Líneas');
 
     expect(tester.takeException(), isNull);
     expect(fondo(tester, find.byType(SideNav)), AppColors.night);
