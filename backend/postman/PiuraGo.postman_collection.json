@@ -61,6 +61,11 @@
     {
       "key": "passwordPrueba",
       "value": ""
+    },
+    {
+      "key": "idParadero",
+      "value": "1",
+      "type": "string"
     }
   ],
   "item": [
@@ -547,6 +552,50 @@
               ]
             },
             "description": "Requiere el PR de posiciones (GET /api/rutas/{id}/posiciones)."
+          }
+        },
+        {
+          "name": "ETA hacia un paradero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('trae el ETA hacia el paradero', () => {",
+                  "  pm.expect(r.idParadero).to.be.a('number');",
+                  "  pm.expect(['REAL','SIMULADO']).to.include(r.origen);",
+                  "  pm.expect(r.minutosEstimados).to.be.a('number');",
+                  "  pm.expect(r.numeroBuses).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rutas/{{idRuta}}/eta?paradero={{idParadero}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rutas",
+                "{{idRuta}}",
+                "eta"
+              ],
+              "query": [
+                {
+                  "key": "paradero",
+                  "value": "{{idParadero}}"
+                }
+              ]
+            },
+            "description": "ETA hacia un paradero específico que espera el pasajero (GET /api/rutas/{id}/eta?paradero=)."
           }
         },
         {

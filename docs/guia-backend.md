@@ -452,6 +452,7 @@ Un DTO define exactamente qué datos viajan por la red. Las clases con `record` 
 | `ParaderoResponseDTO` | `idParadero`, `nombre`, `latitud`, `longitud`, `ordenSecuencial` |
 | `ReporteGpsResponseDTO` | `idReporte`, `idUsuario`, `idRuta`, `latitud`, `longitud`, `fechaHora` |
 | `EtaResponseDTO` | `idRuta`, `idParadero`, `minutosEstimados`, `velocidadPromedioKmh`, `origen` (`REAL` o `SIMULADO`) |
+| `EtaParaderoResponseDTO` | `idRuta`, `idParadero`, `minutosEstimados`, `origen` (`REAL` o `SIMULADO`), `numeroBuses`, `edadDatoSegundos`, `velocidadKmh`, `frecuenciaMinutos` (solo en `SIMULADO`). ETA hacia un paradero elegido por quien espera |
 | `PosicionesRutaResponseDTO` | `idRuta`, `ventanaMinutos`, `colaboradoresActivos`, `posiciones` (lista de `PosicionColaboradorDTO`) |
 | `PosicionColaboradorDTO` | `latitud`, `longitud`, `fechaHora`. **Sin** `idUsuario` ni `idReporte`: no identifica al pasajero |
 | `HistoricoCongestionResponseDTO` | `idHistorico`, `idRuta`, `idParadero` (puede ser `null`), `franjaHoraria`, `tiempoDia`, `diaSemana`, `nivelCongestion`, `demoraPromedio`, `velocidadPromedio`, `cantidadPuntosCriticos`, `fechaCalculo` |
@@ -508,7 +509,19 @@ La hora se toma con un `Clock` (el del sistema en la app, uno fijo en las prueba
 
 Si el cálculo real lanza una excepción inesperada, se registra en el log y se devuelve el simulado.
 
-> **Limitaciones conocidas del ETA real:** toma el **primer paradero** de la ruta como "el siguiente", y mezcla las posiciones si varias combis de la misma ruta reportan a la vez, porque usa los dos últimos reportes de la ruta sin importar quién los envió.
+> **Limitaciones conocidas del ETA real al próximo paradero:** toma el **primer paradero** de la ruta como "el siguiente", y mezcla las posiciones si varias combis de la misma ruta reportan a la vez, porque usa los dos últimos reportes de la ruta sin importar quién los envió. Para el ETA que ve el pasajero conviene `calcularEtaHaciaParadero` (abajo).
+
+`calcularEtaHaciaParadero(idRuta, idParadero)` — ETA hacia el paradero donde espera el pasajero, no al próximo paradero del bus:
+
+1. **Valida** que la ruta y el paradero existan (el paradero debe pertenecer a la ruta); si no, error 404 (`RecursoNoEncontradoException`). La validación va fuera de la caché.
+2. Consulta su propia **caché de Guava** (10 s, por `idRuta:idParadero`).
+3. Agrupa las posiciones recientes (últimos 5 min) por colaborador y considera **todos** los buses. Descarta los que ya pasaron el paradero elegido (su paradero más cercano está después del objetivo).
+4. Elige el bus a **menor distancia a lo largo de la ruta** hasta el objetivo: del bus a su paradero más cercano, más los tramos entre paraderos consecutivos hasta el objetivo (Haversine). Es el que llega primero.
+5. **Velocidad:** la del tramo del bus (sus dos últimos reportes) si es válida (entre 3 y 100 km/h); si no, la **histórica** de la línea en la franja y el día, y por defecto **15 km/h**. `minutos = distancia_ruta / velocidad × 60`.
+6. Devuelve `origen = "REAL"` con `numeroBuses` (colaboradores activos), `edadDatoSegundos` (antigüedad del dato más reciente) y `velocidadKmh`.
+7. Si no hay buses acercándose, devuelve `origen = "SIMULADO"` con `frecuenciaMinutos` (la de la ruta o 12), `minutosEstimados = frecuencia` y `numeroBuses = 0`.
+
+El endpoint viejo `GET /api/reportes-gps/eta/{idRuta}` no se toca; este método es independiente.
 
 #### `RetencionGpsService` / `RetencionGpsServiceImpl`: retención de reportes GPS (RNF-08)
 
@@ -584,6 +597,22 @@ La app genera un UUID aleatorio **una sola vez**, lo guarda en el dispositivo y 
 | `GET /api/rutas/{id}` | Una `RutaResponseDTO`; 400 si no existe |
 | `GET /api/rutas/{id}/paraderos` | Lista de `ParaderoResponseDTO` en orden (vacía hoy) |
 | `GET /api/rutas/{id}/posiciones` | `PosicionesRutaResponseDTO`: última posición de cada colaborador en la ventana reciente y cuántos hay; **404** si la ruta no existe |
+| `GET /api/rutas/{id}/eta?paradero={idParadero}` | `EtaParaderoResponseDTO`: ETA hacia el paradero donde espera el pasajero; **404** si la ruta no existe o el paradero no es de la ruta |
+
+```json
+// GET /api/rutas/1/eta?paradero=3 — Respuesta 200 (con buses compartiendo)
+{
+  "idRuta": 1,
+  "idParadero": 3,
+  "minutosEstimados": 4.2,
+  "origen": "REAL",
+  "numeroBuses": 2,
+  "edadDatoSegundos": 8,
+  "velocidadKmh": 18.5,
+  "frecuenciaMinutos": null
+}
+// Sin buses: { ..., "origen": "SIMULADO", "numeroBuses": 0, "edadDatoSegundos": null, "velocidadKmh": null, "frecuenciaMinutos": 10 }
+```
 
 ```json
 // GET /api/rutas/1/posiciones — Respuesta 200

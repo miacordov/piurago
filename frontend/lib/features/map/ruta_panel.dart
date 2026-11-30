@@ -332,6 +332,15 @@ extension on _CajaEta {
                     'su frecuencia.',
                     style: AppText.small,
                   ),
+                ] else if (eta.numeroBuses != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    eta.numeroBuses == 1
+                        ? 'En vivo: 1 pasajero comparte el GPS en esta línea.'
+                        : 'En vivo: ${eta.numeroBuses} pasajeros comparten el '
+                              'GPS en esta línea.',
+                    style: AppText.small,
+                  ),
                 ],
               ],
             ),

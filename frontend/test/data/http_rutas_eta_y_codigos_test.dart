@@ -70,6 +70,53 @@ void main() {
       final repo = repositorio((_) async => http.Response('', 500));
       expect(await repo.eta(1), isNull);
     });
+
+    test('con un paradero consulta el ETA hacia ese paradero', () async {
+      final repo = repositorio((request) async {
+        expect(request.url.path, '/api/rutas/1/eta');
+        expect(request.url.queryParameters['paradero'], '3');
+        return json({
+          'idRuta': 1,
+          'idParadero': 3,
+          'minutosEstimados': 4.2,
+          'origen': 'REAL',
+          'numeroBuses': 2,
+          'edadDatoSegundos': 8,
+          'velocidadKmh': 18.5,
+          'frecuenciaMinutos': null,
+        });
+      });
+
+      final eta = await repo.eta(1, idParadero: 3);
+
+      expect(eta!.minutos, 5);
+      expect(eta.simulado, isFalse);
+      expect(eta.idParadero, 3);
+      expect(eta.numeroBuses, 2);
+      expect(eta.velocidadKmh, 18.5);
+    });
+
+    test('ETA hacia un paradero sin buses es SIMULADO', () async {
+      final repo = repositorio(
+        (_) async => json({
+          'idRuta': 1,
+          'idParadero': 3,
+          'minutosEstimados': 10.0,
+          'origen': 'SIMULADO',
+          'numeroBuses': 0,
+          'edadDatoSegundos': null,
+          'velocidadKmh': null,
+          'frecuenciaMinutos': 10,
+        }),
+      );
+
+      final eta = await repo.eta(1, idParadero: 3);
+
+      expect(eta!.simulado, isTrue);
+      expect(eta.numeroBuses, 0);
+      expect(eta.frecuenciaMinutos, 10);
+      expect(eta.velocidadKmh, isNull);
+    });
   });
 
   group('trazado y paraderos se buscan por el código de la línea', () {

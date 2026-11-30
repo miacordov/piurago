@@ -68,7 +68,7 @@ class _RepositorioConEta implements RutasRepository, FuenteEta {
   Future<List<LatLng>> trazado(int idRuta) async => const [];
 
   @override
-  Future<Eta?> eta(int idRuta) async {
+  Future<Eta?> eta(int idRuta, {int? idParadero}) async {
     pedidos.add(idRuta);
     return switch (idRuta) {
       1 => const Eta(minutos: 3, simulado: false),

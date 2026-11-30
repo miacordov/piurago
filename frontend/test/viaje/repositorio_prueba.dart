@@ -116,7 +116,7 @@ class RepositorioConEta extends RepositorioPrueba implements FuenteEta {
   bool fallarEta = false;
 
   @override
-  Future<Eta?> eta(int idRuta) async {
+  Future<Eta?> eta(int idRuta, {int? idParadero}) async {
     pedidos.add(idRuta);
     if (fallarEta) throw Exception('sin conexión');
     return etas[idRuta];
