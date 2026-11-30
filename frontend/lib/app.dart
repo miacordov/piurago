@@ -9,6 +9,7 @@ import 'data/lugares/mis_lugares.dart';
 import 'data/models/lugar.dart';
 import 'data/rutas_repository.dart';
 import 'data/viajes/historial_viajes.dart';
+import 'features/viaje/avisame.dart';
 import 'data/ubicacion/servicio_ubicacion.dart';
 import 'features/auth/login_page.dart';
 import 'features/congestion/congestion_page.dart';
@@ -32,6 +33,7 @@ class PiuraGoApp extends StatelessWidget {
     this.sesionUbicacion,
     this.misLugares,
     this.historialViajes,
+    this.avisame,
     this.almacen,
     this.reloj = DateTime.now,
   });
@@ -75,6 +77,9 @@ class PiuraGoApp extends StatelessWidget {
 
   /// Historial de viajes del registrado. Null: no se registran viajes.
   final HistorialViajes? historialViajes;
+
+  /// "Avísame cuando llegue mi combi". Null: la opción no aparece.
+  final Avisame? avisame;
 
   static final _sesionPorDefecto = SesionUbicacion();
 
@@ -126,7 +131,7 @@ class PiuraGoApp extends StatelessWidget {
           notifier: misLugares,
           child: AlcanceHistorialViajes(
             historial: historialViajes,
-            child: child!,
+            child: AlcanceAvisame(notifier: avisame, child: child!),
           ),
         ),
       ),
