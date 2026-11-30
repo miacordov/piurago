@@ -1567,6 +1567,46 @@
           }
         },
         {
+          "name": "Mi trayecto: viaje habitual y sugerencia (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200 o 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/mi-trayecto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "mi-trayecto"
+              ]
+            },
+            "description": "El trayecto (partida y llegada) que más repitió en los últimos 60 días a esta hora (±90 min) y en el mismo tipo de día (hábil o fin de semana). Hacen falta 3 viajes: si no, 204. Recomienda la línea más rápida según el histórico de congestión y adelanta la salida por su demora típica."
+          }
+        },
+        {
           "name": "Registrar un viaje como anónimo: 403",
           "event": [
             {

@@ -45,7 +45,9 @@ public class ViajeController {
     /** "Mi trayecto": el viaje habitual a esta hora; 204 si todavía no lo aprendió. */
     @GetMapping("/mi-trayecto")
     public ResponseEntity<MiTrayectoDTO> miTrayecto(@AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return ResponseEntity.noContent().build();
+        return miTrayectoService.deAhora(usuario.getIdUsuario())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     /** "Borrar mi historial". */
