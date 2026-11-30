@@ -4,6 +4,8 @@ import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/banda_encabezado.dart';
+import '../../data/ubicacion/servicio_ubicacion.dart';
+import 'cabecera_mapa.dart';
 import '../../data/viajes/aporte.dart';
 import '../../data/viajes/historial_viajes.dart';
 import '../../data/viajes/mi_mes.dart';
@@ -44,9 +46,20 @@ String horaCorta(String hora) {
 /// sabe de él (trayecto de siempre, su mes e insignias), no solo el mapa.
 /// Cada bloque aparece solo si hay datos reales para él.
 class InicioPage extends StatefulWidget {
-  const InicioPage({super.key, this.reloj = DateTime.now});
+  const InicioPage({
+    super.key,
+    this.reloj = DateTime.now,
+    this.mostrarMapa = true,
+    this.ubicacion,
+  });
 
   final DateTime Function() reloj;
+
+  /// false en las pruebas: la cabecera se dibuja sin teselas ni movimiento.
+  final bool mostrarMapa;
+
+  /// Para centrar el mapa de la cabecera en el usuario si ya dio permiso.
+  final ServicioUbicacion? ubicacion;
 
   @override
   State<InicioPage> createState() => _InicioPageState();
@@ -93,6 +106,8 @@ class _InicioPageState extends State<InicioPage> {
             saludo: saludoPara(widget.reloj()),
             nombre: registrado ? nombreDesdeCorreo(auth.emailActual ?? '') : '',
             conAvatar: !escritorio,
+            mostrarMapa: widget.mostrarMapa,
+            ubicacion: widget.ubicacion,
           ),
           Center(
             child: ConstrainedBox(
@@ -198,11 +213,18 @@ class _Encabezado extends StatelessWidget {
     required this.saludo,
     required this.nombre,
     required this.conAvatar,
+    required this.mostrarMapa,
+    required this.ubicacion,
   });
 
   final String saludo;
   final String nombre;
   final bool conAvatar;
+  final bool mostrarMapa;
+  final ServicioUbicacion? ubicacion;
+
+  /// Lo que el fondo baja por detrás del buscador.
+  static const _bajoBuscador = 56.0;
 
   @override
   Widget build(BuildContext context) {
@@ -210,11 +232,46 @@ class _Encabezado extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color: AppColors.primary,
-          child: CustomPaint(
-            painter: const TrazosRuta(),
-            child: Padding(
+        // El fondo (mapa) baja por detrás del borde del buscador, que se
+        // dibuja después y queda encima.
+        Stack(
+          key: const ValueKey('cabecera-mapa'),
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: -_bajoBuscador,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
+                child: FondoCabecera(
+                  mostrarTeselas: mostrarMapa,
+                  animar: mostrarMapa,
+                  ubicacion: mostrarMapa ? ubicacion : null,
+                ),
+              ),
+            ),
+            // Atribución de OpenStreetMap, sobre una pastilla oscura para
+            // que se lea aunque pase la línea por detrás.
+            Positioned(
+              right: 12,
+              bottom: 6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: coloresDegradadoCabecera.$2,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  '© OpenStreetMap',
+                  style: TextStyle(fontSize: 10, color: Colors.white),
+                ),
+              ),
+            ),
+            Padding(
               padding: EdgeInsets.fromLTRB(20, arriba + 22, 12, 26),
               child: Row(
                 children: [
@@ -256,25 +313,11 @@ class _Encabezado extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+          ],
         ),
         // El buscador queda montado a medias sobre el encabezado.
         Stack(
           children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 56,
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(28),
-                  ),
-                ),
-              ),
-            ),
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),

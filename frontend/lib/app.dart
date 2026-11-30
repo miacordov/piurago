@@ -108,7 +108,11 @@ class PiuraGoApp extends StatelessWidget {
         idRutaInicial: argumento is int ? argumento : null,
         viajeInicial: argumento is PedidoViaje ? argumento : null,
         esDemostracion: repository.esDemostracion,
-        inicio: (_) => InicioPage(reloj: reloj),
+        inicio: (_) => InicioPage(
+          reloj: reloj,
+          mostrarMapa: mostrarMapaBase,
+          ubicacion: ubicacion,
+        ),
         rutas: (_) => RoutesPage(repository: repository),
         congestion: (_) => CongestionPage(repository: repository),
         mapa: (_, idRuta, viaje, solicitud) => MapPage(
