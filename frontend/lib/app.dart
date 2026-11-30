@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/routes.dart';
 import 'core/theme/app_theme.dart';
+import 'data/lugares/mis_lugares.dart';
 import 'data/api/almacen_sesion.dart';
 import 'data/api/auth_service.dart';
 import 'data/lugares/buscador_lugares.dart';
@@ -27,6 +28,7 @@ class PiuraGoApp extends StatelessWidget {
     this.mostrarMapaBase = true,
     this.servicioUbicacion,
     this.sesionUbicacion,
+    this.misLugares,
     this.almacen,
     this.reloj = DateTime.now,
   });
@@ -64,6 +66,9 @@ class PiuraGoApp extends StatelessWidget {
   /// Recuerda si ya se pidió el permiso de ubicación en esta sesión. Si no
   /// se indica, se usa una sola en memoria para toda la ejecución de la app.
   final SesionUbicacion? sesionUbicacion;
+
+  /// "Mis lugares" (en el dispositivo o en la cuenta). Null: sin la función.
+  final MisLugares? misLugares;
 
   static final _sesionPorDefecto = SesionUbicacion();
 
