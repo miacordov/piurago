@@ -30,6 +30,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -319,5 +320,69 @@ class ViajeServiceImplTest {
         var explorador = insignia(service.aporte(7L), "EXPLORADOR");
         assertThat(explorador.progreso()).isEqualTo(5);
         assertThat(explorador.obtenida()).isTrue();
+    }
+
+    // ---------- Tu mes en PiuraGo ----------
+
+    private void conHistorialDesde(Viaje... viajes) {
+        when(viajeRepository.findByUsuarioIdUsuarioAndInicioGreaterThanEqualOrderByInicioAsc(eq(7L), any()))
+                .thenReturn(java.util.List.of(viajes));
+    }
+
+    private Viaje hacia(Ruta ruta, LocalDateTime inicio, int reportes, String llegada) {
+        Viaje v = hecho(ruta, inicio, reportes);
+        v.setLlegadaNombre(llegada);
+        return v;
+    }
+
+    @Test
+    void tuMesResumeLosViajesDelMesPedido() {
+        rd10.setCodigo("RD-10");
+        Ruta i18 = linea(18L, "I-18");
+        conHistorialDesde(
+                hacia(rd10, LocalDateTime.of(2026, 10, 30, 8, 0), 5, "UTP"),   // octubre
+                hacia(rd10, LocalDateTime.of(2026, 10, 31, 8, 0), 5, "UTP"),   // octubre
+                hacia(rd10, LocalDateTime.of(2026, 11, 2, 7, 0), 5, "UTP"),
+                hacia(rd10, LocalDateTime.of(2026, 11, 2, 18, 0), 1, "Casa"),
+                hacia(i18, LocalDateTime.of(2026, 11, 3, 7, 0), 4, "UTP"),
+                hacia(rd10, LocalDateTime.of(2026, 11, 30, 23, 50), 0, "Casa"),
+                hacia(rd10, LocalDateTime.of(2026, 12, 1, 7, 0), 5, "UTP"));  // diciembre
+
+        var mes = service.miMes(7L, "2026-11");
+
+        assertThat(mes.mes()).isEqualTo("2026-11");
+        assertThat(mes.viajes()).isEqualTo(4);
+        assertThat(mes.minutosABordo()).isEqualTo(80);
+        assertThat(mes.dias()).isEqualTo(3);
+        assertThat(mes.lineas()).isEqualTo(2);
+        assertThat(mes.lineaFavorita()).isEqualTo("RD-10");
+        assertThat(mes.destinoFavorito()).isEqualTo("UTP");
+        assertThat(mes.viajesCompartidos()).isEqualTo(2);
+        assertThat(mes.puntos()).isEqualTo(20);
+        assertThat(mes.viajesMesAnterior()).isEqualTo(2);
+        verify(viajeRepository).findByUsuarioIdUsuarioAndInicioGreaterThanEqualOrderByInicioAsc(
+                7L, LocalDateTime.of(2026, 10, 1, 0, 0));
+    }
+
+    @Test
+    void sinMesEsElMesActualDeLima() {
+        conHistorialDesde();
+
+        var mes = service.miMes(7L, null);
+
+        assertThat(mes.mes()).isEqualTo("2026-12");
+        assertThat(mes.viajes()).isZero();
+        assertThat(mes.lineaFavorita()).isNull();
+        assertThat(mes.destinoFavorito()).isNull();
+    }
+
+    @Test
+    void unMesMalEscritoOFuturoEs400() {
+        assertThatThrownBy(() -> service.miMes(7L, "noviembre"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("El mes va como 2026-11");
+        assertThatThrownBy(() -> service.miMes(7L, "2027-01"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Ese mes todavía no llega");
     }
 }

@@ -1,6 +1,7 @@
 package com.piuragopiura.piuragopiura_backend.controller;
 
 import com.piuragopiura.piuragopiura_backend.dto.AporteDTO;
+import com.piuragopiura.piuragopiura_backend.dto.MiMesDTO;
 import com.piuragopiura.piuragopiura_backend.dto.MiTrayectoDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ViajeRequestDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ViajeResponseDTO;
@@ -48,6 +49,13 @@ public class ViajeController {
         return miTrayectoService.deAhora(usuario.getIdUsuario())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    /** "Tu mes en PiuraGo": {@code ?mes=2026-11}; sin parámetro, el mes actual. */
+    @GetMapping("/mi-mes")
+    public MiMesDTO miMes(@AuthenticationPrincipal UsuarioAutenticado usuario,
+                          @RequestParam(required = false) String mes) {
+        return null;
     }
 
     /** "Borrar mi historial". */

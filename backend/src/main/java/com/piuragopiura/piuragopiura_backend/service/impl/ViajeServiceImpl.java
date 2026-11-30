@@ -1,6 +1,7 @@
 package com.piuragopiura.piuragopiura_backend.service.impl;
 
 import com.piuragopiura.piuragopiura_backend.dto.AporteDTO;
+import com.piuragopiura.piuragopiura_backend.dto.MiMesDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ViajeRequestDTO;
 import com.piuragopiura.piuragopiura_backend.exception.RecursoNoEncontradoException;
 import com.piuragopiura.piuragopiura_backend.exception.SoloRegistradosException;
@@ -197,6 +198,11 @@ public class ViajeServiceImpl implements ViajeService {
     private static AporteDTO.Insignia insignia(String codigo, String nombre, String descripcion,
                                                int avance, int meta) {
         return new AporteDTO.Insignia(codigo, nombre, descripcion, avance >= meta, Math.min(avance, meta), meta);
+    }
+
+    @Override
+    public MiMesDTO miMes(Long idUsuario, String mes) {
+        throw new UnsupportedOperationException("pendiente");
     }
 
     @Override

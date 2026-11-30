@@ -148,4 +148,18 @@ class ViajeControllerTest {
         mvc.perform(get("/api/viajes/mi-trayecto").header("Authorization", "Bearer " + ANONIMO))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void tuMesEsDelRegistrado() throws Exception {
+        when(viajeService.miMes(7L, "2026-11")).thenReturn(new com.piuragopiura.piuragopiura_backend.dto.MiMesDTO(
+                "2026-11", 4, 80, 3, 2, "RD-10", "UTP", 2, 20, 2));
+
+        mvc.perform(get("/api/viajes/mi-mes").param("mes", "2026-11").header("Authorization", "Bearer " + REGISTRADO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.viajes").value(4))
+                .andExpect(jsonPath("$.minutosABordo").value(80))
+                .andExpect(jsonPath("$.lineaFavorita").value("RD-10"));
+        mvc.perform(get("/api/viajes/mi-mes").header("Authorization", "Bearer " + ANONIMO))
+                .andExpect(status().isForbidden());
+    }
 }
