@@ -67,10 +67,32 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 **Sobre el color primario:** el brief original pedía `#226CCD` y el CSS del repo exportado dice `#005DBD`, pero lo que se ve en el prototipo publicado, y en las capturas del informe APF2, es `#342EC1`. Se propone usar `#342EC1`. El repo exportado no coincide con la vista previa de Lovable.
 
+## Rediseño 2026-11: índigo + ámbar
+
+Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, Opciones de viaje, En viaje, Login y hoja de componentes). Reemplaza los tamaños de botones y campos del prototipo de Lovable.
+
+| Uso | Color |
+|---|---|
+| Acento ámbar Piura (`AppColors.accent`): Mi trayecto, puntos, insignias, paso actual del viaje, marca del login | `#F5A524` |
+| Texto sobre ámbar (`onAccent`); nunca blanco, no llega a 4.5:1 | `#121B2D` |
+| Fondo ámbar suave / texto ámbar oscuro | `#FFF1D6` / `#7A4800` |
+| Baldosa lila de íconos índigo (`indigoTile`) | `#E4E2FA` |
+| Tarjeta oscura (Mi trayecto) (`night`) | `#121B2D` |
+| Línea secundaria (`teal`) | `#0E7C86` |
+
+- Por qué ámbar: está casi enfrente del índigo en el círculo cromático (complementario dividido). Contrasta en tono y calidez sin pelear con el primario; se usa poco, solo en lo que debe llamar la atención.
+- Botones: 52 px de alto, radio 16 px, sombra teñida de índigo (`appFilledButtonStyle`); compacto 40 px, radio 12; ámbar para la acción destacada (`appAccentButtonStyle`). Chips en píldora.
+- Campos: 52 px, radio 16 px, sin borde en reposo y borde índigo al enfocar.
+- Íconos redondeados (`*_rounded`) dentro de baldosas suaves (`BaldosaIcono`, radio = lado / 3).
+- Tarjetas: radio 22–24 px, blancas con sombra suave (`sombraTarjeta`); la opción elegida lleva borde índigo de 2 px.
+- Celular: barra inferior flotante (Inicio, Líneas, botón central Mapa, Congestión, Cuenta). La app abre en **Inicio**: saludo, buscador "¿A dónde vas?", Mi trayecto, accesos rápidos, Tu mes e insignias (cada bloque solo con datos reales; sin cuenta, una invitación).
+- Login en el celular: encabezado índigo con trazo ámbar y el formulario en un panel blanco con esquinas de 30 px.
+- Fuente: se mantiene la de Flutter por defecto (el prototipo usa Plus Jakarta Sans; cambiarla es una decisión aparte).
+
 ## Tipografía y tamaños
 
 - Fuente del prototipo: tipo Arial/Helvetica. En Flutter se usa la fuente por defecto (Roboto).
-- Botones y campos: unos 48 px de alto, radio de unos 6 px.
+- Botones y campos (prototipo de Lovable, ya reemplazado por el rediseño 2026-11): unos 48 px de alto, radio de unos 6 px.
 - Formulario del login: 440 px de ancho. Panel izquierdo del login: aprox. 45 % del ancho.
 - Barra superior: unos 77 px. Barra lateral: unos 220 px. Panel derecho del mapa: unos 359 px. Modales: unos 440 px de ancho.
 - Tarjetas de ruta: 3 columnas en escritorio, 2 hasta 1050 px y 1 hasta 760 px (código).
