@@ -121,10 +121,10 @@ class _FilaInsignia extends StatelessWidget {
                   ? ValueKey('insignia-${i.codigo}-obtenida')
                   : null,
               radius: 20,
-              backgroundColor: i.obtenida ? AppColors.accent : AppColors.field,
+              backgroundColor: i.obtenida ? AppColors.ambar : AppColors.field,
               child: Icon(
                 i.obtenida ? Icons.workspace_premium : Icons.lock_outline,
-                color: i.obtenida ? AppColors.onAccent : AppColors.textMuted,
+                color: i.obtenida ? AppColors.onAmbar : AppColors.textMuted,
               ),
             ),
             const SizedBox(width: 12),

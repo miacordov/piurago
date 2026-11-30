@@ -21,9 +21,12 @@ class AppColors {
   static const accentTile = indigoTile;
   static const accentText = primaryDark;
 
-  /// Ámbar de la ruta, los paraderos y el bus en las cabeceras con mapa
-  /// (Inicio y Login). No se usa en otro lugar.
-  static const ambarMapa = Color(0xFFF5A524);
+  /// Ámbar: la ruta de las cabeceras con mapa (Inicio y Login), el avatar
+  /// de la cuenta y las insignias. Con texto oscuro encima, nunca blanco.
+  static const ambar = Color(0xFFF5A524);
+  static const onAmbar = Color(0xFF121B2D);
+  static const ambarTile = Color(0xFFFFF1D6);
+  static const ambarTexto = Color(0xFF7A4800);
 
   /// Fondo oscuro de tarjetas destacadas (Mi trayecto, viaje en curso).
   static const night = Color(0xFF121B2D);

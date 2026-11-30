@@ -546,7 +546,7 @@ class _Accesos extends StatelessWidget {
         'Insignias',
         Icons.emoji_events_rounded,
         AppColors.night,
-        AppColors.accent,
+        AppColors.ambar,
         (c) => mostrarMisInsignias(c, esRegistrado: registrado),
       ),
     ];
@@ -621,8 +621,8 @@ class _InvitacionCuenta extends StatelessWidget {
             children: [
               BaldosaIcono(
                 icono: Icons.workspace_premium_rounded,
-                fondo: AppColors.accent,
-                color: AppColors.onAccent,
+                fondo: AppColors.ambar,
+                color: AppColors.onAmbar,
                 tamano: 42,
               ),
               SizedBox(width: 12),
@@ -897,7 +897,7 @@ class _TarjetaInsignias extends StatelessWidget {
               const BaldosaIcono(
                 icono: Icons.emoji_events_rounded,
                 fondo: AppColors.night,
-                color: AppColors.accent,
+                color: AppColors.ambar,
                 tamano: 40,
               ),
               const SizedBox(width: 12),
@@ -953,7 +953,7 @@ class _FilaInsignia extends StatelessWidget {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: i.obtenida ? AppColors.accentTile : AppColors.background,
+        color: i.obtenida ? AppColors.ambarTile : AppColors.background,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -962,7 +962,7 @@ class _FilaInsignia extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: i.obtenida ? AppColors.accent : AppColors.indigoTile,
+              color: i.obtenida ? AppColors.ambar : AppColors.indigoTile,
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 3),
             ),
@@ -971,7 +971,7 @@ class _FilaInsignia extends StatelessWidget {
                   ? Icons.emoji_events_rounded
                   : Icons.military_tech_rounded,
               size: 22,
-              color: i.obtenida ? AppColors.onAccent : AppColors.primary,
+              color: i.obtenida ? AppColors.onAmbar : AppColors.primary,
             ),
           ),
           const SizedBox(width: 14),
@@ -1006,7 +1006,7 @@ class _FilaInsignia extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: i.obtenida
-                              ? AppColors.accentText
+                              ? AppColors.ambarTexto
                               : AppColors.primary,
                         ),
                       ),

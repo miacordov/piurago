@@ -80,10 +80,7 @@ class ViajeFinalizadoDialog extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 16,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                 decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(8),
@@ -124,11 +121,7 @@ class ViajeFinalizadoDialog extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.wifi_off,
-                    size: 16,
-                    color: AppColors.textMuted,
-                  ),
+                  const Icon(Icons.wifi_off, size: 16, color: AppColors.textMuted),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(

@@ -425,7 +425,7 @@ class UserAvatar extends StatelessWidget {
       onPressed: () => _abrirMenu(context, auth),
       icon: CircleAvatar(
         radius: 17,
-        backgroundColor: email == null ? AppColors.blueTile : AppColors.accent,
+        backgroundColor: email == null ? AppColors.blueTile : AppColors.ambar,
         child: email == null
             ? const Icon(
                 Icons.person_outline,
@@ -437,7 +437,7 @@ class UserAvatar extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.onAccent,
+                  color: AppColors.onAmbar,
                 ),
               ),
       ),
