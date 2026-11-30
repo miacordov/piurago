@@ -431,7 +431,7 @@ class _TarjetaTrayecto extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.accent,
+                  color: AppColors.ambar,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: const Row(
@@ -440,7 +440,7 @@ class _TarjetaTrayecto extends StatelessWidget {
                     Icon(
                       Icons.auto_awesome_rounded,
                       size: 14,
-                      color: AppColors.onAccent,
+                      color: AppColors.onAmbar,
                     ),
                     SizedBox(width: 5),
                     Text(
@@ -448,7 +448,7 @@ class _TarjetaTrayecto extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.onAccent,
+                        color: AppColors.onAmbar,
                       ),
                     ),
                   ],
@@ -710,7 +710,7 @@ class _TarjetaMes extends StatelessWidget {
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.8,
-                            color: AppColors.accent,
+                            color: AppColors.ambar,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -765,8 +765,8 @@ class _TarjetaMes extends StatelessWidget {
                     valor: '${m.puntos}',
                     etiqueta: 'puntos',
                     icono: Icons.star_rounded,
-                    fondo: AppColors.accent,
-                    color: AppColors.onAccent,
+                    fondo: AppColors.ambar,
+                    color: AppColors.onAmbar,
                   ),
                 ],
               ),
@@ -791,7 +791,7 @@ class _TarjetaMes extends StatelessWidget {
                               ? Icons.trending_up_rounded
                               : Icons.trending_down_rounded,
                           size: 16,
-                          color: AppColors.accent,
+                          color: AppColors.ambar,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -918,7 +918,7 @@ class _TarjetaInsignias extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.accentText,
+                        color: AppColors.ambarTexto,
                       ),
                     ),
                   ],
