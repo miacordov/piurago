@@ -245,7 +245,7 @@ class _Beneficios extends StatelessWidget {
       (
         Icons.traffic_rounded,
         'Congestión por hora',
-        'Evita las horas calientes del tránsito de Piura.',
+        'Evita las horas calientes del tránsito.',
       ),
     ];
     return ConstrainedBox(
@@ -369,7 +369,7 @@ class _Bajada extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      'Rutas, buses en vivo y congestión de Piura y Castilla.',
+      'Rutas, buses en vivo y congestión, en un solo lugar.',
       style: TextStyle(color: AppColors.primarySoft, fontSize: 15, height: 1.4),
     );
   }
