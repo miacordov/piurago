@@ -73,6 +73,8 @@ Prueba rapida con la API corriendo (`http://localhost:8080`):
 - `db/migraciones/`: cambios posteriores al esquema, un archivo por cambio.
   - `001_ruta_datos_servicio.sql`: agrega a `ruta` el tipo de servicio, horario y pasaje.
   - `002_reporte_comunidad.sql`: crea `reporte_comunidad` para el botón "Reportar un cambio" de la app. **Aplicarla antes de desplegar** el backend que la usa: con `ddl-auto=validate`, sin esta tabla el backend no arranca. El perfil `carga` la ejecuta.
+  - `003_indice_reporte_gps_fecha.sql`: índice por fecha de `reporte_gps` para la limpieza diaria.
+  - `004_lugar_guardado.sql`: crea `lugar_guardado` para "Mis lugares" del usuario registrado. **Aplicarla en Neon antes de desplegar** el backend que la usa (con `ddl-auto=validate`, sin la tabla no arranca). Se puede ejecutar más de una vez. El perfil `carga` la ejecuta.
 - `db/seeds/`: datos iniciales.
   - `001_rutas_paraderos_piuratransporta.sql`: las 20 líneas de https://piuratransporta.com/rutas y 170 paraderos **propuestos** con coordenadas de OpenStreetMap (ver `docs/datos/paraderos-propuestos.md`). Se generó a partir de `docs/datos/*.json`.
 
@@ -99,6 +101,16 @@ Los pasajeros avisan desde la app que una ruta cambió o que un paradero es nuev
 | Método | Ruta | Quién | Qué hace |
 |---|---|---|---|
 | POST | `/api/reportes-comunidad` | cualquier usuario con token | Guarda un reporte. Cuerpo: `tipo` (`RUTA_CAMBIO`, `PARADERO_NUEVO`, `PARADERO_NO_EXISTE` u `OTRO`), `descripcion` (obligatoria, hasta 500 caracteres) y, opcionales, `idRuta`, `latitud` y `longitud` (las dos o ninguna, dentro de Perú). Responde `201`. |
+
+### Mis lugares (`/api/lugares-guardados`, solo registrados)
+
+Los lugares que el pasajero guarda (Casa, Estudio, Trabajo, paraderos o nombres propios), para verlos en cualquier dispositivo donde inicie sesión. El anónimo recibe **403**: la app los guarda en su dispositivo y los sube a la cuenta cuando inicia sesión.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/lugares-guardados` | Lista sus lugares: Casa, Estudio y Trabajo primero, después el resto por fecha. |
+| POST | `/api/lugares-guardados` | Guarda uno. Cuerpo: `nombre` (1 a 40 caracteres), `tipo` (`CASA`, `ESTUDIO`, `TRABAJO`, `PARADERO`, `OTRO`), `latitud` y `longitud` (dentro de Perú). Otra `CASA`, `ESTUDIO` o `TRABAJO`, o el mismo nombre sin importar mayúsculas, **reemplaza** al anterior. Hasta 20 lugares: el 21.º responde 400 "Puedes guardar hasta 20 lugares. Borra uno para agregar otro.". Responde `201`. |
+| DELETE | `/api/lugares-guardados/{id}` | Borra uno propio (`204`). El de otro usuario responde 404, como si no existiera. |
 
 ## Cómo se calcula el ETA
 

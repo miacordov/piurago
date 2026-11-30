@@ -663,6 +663,10 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 { "idRuta": 1, "idParadero": null, "minutosEstimados": 7.0, "velocidadPromedioKmh": null, "origen": "SIMULADO", "numeroColaboradores": 0, "confianza": "BAJA" }
 ```
 
+#### `LugarGuardadoController` (`/api/lugares-guardados`)
+
+"Mis lugares" del usuario registrado: listar, guardar (reemplaza la misma Casa, Estudio o Trabajo, o el mismo nombre) y borrar. Solo registrados; el anónimo recibe 403 y guarda sus lugares en el dispositivo. Detalle en `backend/README.md`. Necesita la migración `004_lugar_guardado.sql` aplicada en la base antes de desplegar.
+
 #### `HistoricoCongestionController` (`/api/historico-congestion`)
 
 | Endpoint | Quién | Qué hace |
@@ -771,6 +775,7 @@ Todo usuario necesita un token. La única forma de obtener uno es registrarse, h
 | `GET /api/historico-congestion/resumen` (franja y día de ahora) | 401 | ✅ | ✅ |
 | `GET /api/historico-congestion/resumen` (otra franja u otro día) | 401 | **403** | ✅ |
 | `GET /api/historico-congestion/exportar` | 401 | **403** | ✅ |
+| `GET`, `POST /api/lugares-guardados`, `DELETE /api/lugares-guardados/{id}` | 401 | **403** | ✅ |
 | `POST /api/historico-congestion/recalcular` | 401 | **403** | ✅ |
 | `GET /actuator/health` (y `/actuator/health/**`) | ✅ | ✅ | ✅ |
 | `GET /actuator/info` | 401 | ✅ | ✅ |

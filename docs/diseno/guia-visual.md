@@ -235,6 +235,7 @@ Mensajes:
 - **Orden de los resultados:** primero por caminata total; a igual caminata, por frecuencia (la menor primero), luego por pasaje (el menor primero) y al final por nombre. Si falta la frecuencia o el pasaje, la ruta va al final.
 - **Rutas fuera de servicio:** no se incluyen en los resultados ni en los lugares frecuentes.
 - **Destinos rápidos:** los 6 lugares por los que pasan más líneas activas.
+- **Mis lugares** (`lib/features/viaje/mis_lugares_ui.dart`): fichas con ícono (casa, birrete, maletín, bus o estrella) y el nombre, **arriba** de "Destinos rápidos", con Casa, Estudio y Trabajo primero. Un toque lleva al lugar; mantener presionado ofrece 'Borrar "Casa"'. Cada ficha mide al menos 44 dp. Para guardar: con el viaje buscado, la estrella de la barra "Desde → Hasta" ("Guardar en Mis lugares") abre un diálogo con Casa / Estudio / Trabajo / Otro (y Paradero si el destino es un paradero). Con "Otro" se propone el nombre del lugar (hasta 40 caracteres). Sin cuenta se guarda en el dispositivo y el aviso "Guardado en este dispositivo" ofrece "Crear cuenta", que abre la invitación "Crea tu cuenta gratis para tener tus lugares en el celular y en la web". Con cuenta: "Guardado en tu cuenta". Al iniciar sesión, los lugares del dispositivo se suben a la cuenta.
 
 ### Límites
 
