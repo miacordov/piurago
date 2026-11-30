@@ -109,4 +109,44 @@ void main() {
       ));
     });
   });
+
+  group('transbordo', () {
+    OpcionViaje conTransbordo() => OpcionViaje(
+      ruta: const Ruta(idRuta: 1, codigo: 'RD-10', nombre: 'Línea A'),
+      sube: paraderoPrueba(1, 'Grau', -5.2000),
+      baja: paraderoPrueba(2, 'Sánchez Cerro', -5.2100),
+      metrosSubida: 0,
+      metrosBajada: 80,
+      metrosTransbordo: 150,
+      segundoTramo: TramoBus(
+        ruta: const Ruta(idRuta: 2, codigo: 'RD-12', nombre: 'Línea B'),
+        sube: paraderoPrueba(11, 'Óvalo Bolognesi', -5.2110),
+        baja: paraderoPrueba(12, 'Real Plaza', -5.2300),
+      ),
+    );
+
+    test('la tarjeta resume las dos líneas y la caminata entre ellas', () {
+      expect(textoTransbordo(conTransbordo()), 'RD-10 › caminar 2 min › RD-12');
+      expect(textoTransbordo(opcion()), isNull);
+    });
+
+    test('la bajada es la del final del viaje', () {
+      expect(
+        textoBajada(conTransbordo()),
+        'Baja en Real Plaza · 80 m a pie (1 min)',
+      );
+    });
+
+    test('los pasos de la guía del transbordo', () {
+      expect(textosTransbordo(conTransbordo()), (
+        'Camina a Óvalo Bolognesi',
+        'Baja en Sánchez Cerro y camina 150 m (2 min)',
+      ));
+      expect(textoSubirSegundaLinea(conTransbordo()), 'Sube a la línea RD-12');
+    });
+
+    test('una opción directa no habla de caminata larga', () {
+      expect(textoCaminataLarga(opcion()), isNull);
+    });
+  });
 }

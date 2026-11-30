@@ -144,8 +144,13 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
 
    Un clic en otra tarjeta la elige y cambia el mapa. La tarjeta elegida se resalta y muestra el botón **"Iniciar viaje"**.
 
+   **Qué opciones se ofrecen** (en `busqueda_viaje.dart`):
+   - **Directas:** por cada línea se prueban los 3 paraderos más cercanos al origen y los 3 más cercanos al destino (`paraderosCandidatos`) y se elige el par que da menos caminata más bus. Si la línea tiene trazado oficial, el trazado dice hacia qué terminal va la combi; los trazados oficiales son de un solo sentido, así que un viaje "al revés" es la vuelta y no se descarta.
+   - **Con transbordo (máximo uno):** si hay menos de 3 directas, se combinan dos líneas A y B con paraderos a 250 m o menos entre sí (`distanciaTransbordoMetros`), buscados con un índice espacial de celdas. La tarjeta dice "RD-10 › caminar 2 min › RD-12" (icono de transbordo) y la tira del recorrido muestra las dos líneas. El pasaje es la suma de los dos; la espera de la B es la mitad de su frecuencia (o 5 min si no se conoce). Al ordenar, el transbordo suma 5 min (`penalizacionTransbordoMinutos`) y solo va antes que una directa si es al menos 10 min más rápido (`ventajaMinimaTransbordoMinutos`). Se ofrecen como máximo 3.
+   - **Caminata larga:** si no hay nada, se busca de nuevo con caminatas de hasta 1200 m (`caminataLargaMaximaMetros`). La tarjeta lo marca con un icono de caminata en ámbar: "La línea RD-10 te deja a 900 m de tu destino (≈ 12 min a pie)" (o "pasa a … m de tu origen"), con los metros redondeados a 50.
+
    **Cómo se estima la duración** (en `busqueda_viaje.dart`; es aproximada):
-   - **Caminatas:** 80 m por minuto.
+   - **Caminatas:** por las calles, la línea recta × 1.3 (`factorCaminata`: Piura es una cuadrícula y la distancia real es 25 a 40 % mayor), a 80 m por minuto. Los 600 m de caminata máxima se comparan con esa distancia.
    - **Espera:** la mitad de la frecuencia de la línea; 0 si no se conoce.
    - **Tramo en bus:** la distancia en línea recta entre los dos paraderos × 1.3 (`factorRecorridoBus`), a la **velocidad de la línea en la franja de ahora** según el histórico de congestión (`GET /api/historico-congestion/velocidades`, pedido **una sola vez** al cargar). Si se midieron tramos dentro del recorrido del pasajero, se usa el promedio armónico de esos tramos. La velocidad se limita entre 5 y 40 km/h (`velocidadBusMinimaKmh`, `velocidadBusMaximaKmh`).
    - **Sin datos de la línea** (o sin backend): 300 m por minuto, unos 18 km/h (`velocidadBusMetrosPorMinuto`), y el dato dice "En bus ~9 min (estimado)".
@@ -160,6 +165,8 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
    | 4 | "Camina a tu destino" | "Ya llegué" |
    | Final | "Llegaste" | "Listo" |
 
+   **Con transbordo** la guía tiene 7 pasos (la barra, 7 tramos): 1 "Camina a la parada", 2 "Espera el bus {A}", 3 a bordo de la A ("Bájate cerca de {X}"), 4 **"Camina a {Y}"** con "Baja en {X} y camina {m} m ({min} min)" (icono de transbordo, botón "Ya llegué"), 5 **"Sube a la línea {B}"** con el paradero y la frecuencia ("Ya subí"), 6 a bordo de la B, 7 "Camina a tu destino". El GPS colaborativo reporta con la línea del tramo en curso: al subir a la B, el reporte pasa a la B. En el mapa se ven las dos líneas, los cuatro paraderos y las tres caminatas punteadas.
+
    En todo momento está "Salir del viaje". El GPS se comparte **solo** si el pasajero enciende el interruptor del paso 3 (opt-in, apagado por defecto); mientras esté apagado, la guía no usa el GPS ni envía nada. Es el mismo flujo al que se entra por Empresas > Ver en mapa con "Estoy a bordo".
 6. **Disposición:**
    - **Escritorio** (700 px o más): el mapa y, a la derecha, el panel de 359 px.
@@ -172,7 +179,7 @@ Mensajes:
 
 | Caso | Mensaje |
 |---|---|
-| Ninguna línea sirve | "No encontramos una ruta directa" y "Puede que ese tramo no esté registrado todavía. Prueba con un destino cercano o toca un punto en el mapa." |
+| Ninguna línea sirve, ni con transbordo ni caminando hasta 1200 m | "No encontramos una ruta" y "Ninguna línea pasa cerca, ni con un transbordo. Mueve el pin a una avenida cercana o prueba otro destino." |
 | Origen y destino a menos de 300 m | "Todo el trayecto es caminando ({m} m)." |
 | Falla la carga de las rutas | "No pudimos cargar las rutas." con el botón "Reintentar" |
 
