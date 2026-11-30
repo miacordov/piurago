@@ -63,4 +63,16 @@ void main() {
     }
     expect(File('assets/fonts/OFL.txt').existsSync(), isTrue);
   });
+
+  test('los botones usan la fuente de la app, no Roboto', () {
+    for (final estilo in [
+      appFilledButtonStyle(),
+      appOutlinedButtonStyle(),
+      appAccentButtonStyle(),
+      appCompactButtonStyle(),
+      AppTheme.light.textButtonTheme.style!,
+    ]) {
+      expect(estilo.textStyle!.resolve({})!.fontFamily, 'PlusJakartaSans');
+    }
+  });
 }

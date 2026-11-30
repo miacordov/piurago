@@ -74,4 +74,28 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('en escritorio el formulario va en una tarjeta blanca y el '
+      'lado índigo cuenta qué ofrece la app', (tester) async {
+    await abrirLogin(tester, const Size(1366, 768));
+
+    expect(tester.takeException(), isNull);
+    final tarjeta = decoracion(tester, 'tarjeta-acceso');
+    expect(tarjeta.color, AppColors.surface);
+    expect(tarjeta.boxShadow, isNotEmpty);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('tarjeta-acceso')),
+        matching: find.byKey(const ValueKey('campo-correo')),
+      ),
+      findsOneWidget,
+    );
+    for (final texto in [
+      'Buses en vivo',
+      'La ruta más rápida',
+      'Congestión por hora',
+    ]) {
+      expect(find.text(texto), findsOneWidget);
+    }
+  });
 }
