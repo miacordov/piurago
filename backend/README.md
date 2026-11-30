@@ -74,6 +74,7 @@ Prueba rapida con la API corriendo (`http://localhost:8080`):
   - `001_ruta_datos_servicio.sql`: agrega a `ruta` el tipo de servicio, horario y pasaje.
   - `002_reporte_comunidad.sql`: crea `reporte_comunidad` para el botón "Reportar un cambio" de la app. **Aplicarla antes de desplegar** el backend que la usa: con `ddl-auto=validate`, sin esta tabla el backend no arranca. El perfil `carga` la ejecuta.
   - `003_indice_reporte_gps_fecha.sql`: índice por fecha de `reporte_gps` para la limpieza diaria.
+  - `006_viaje_compartido.sql`: crea `viaje_compartido` para "Comparto mi viaje" (token aleatorio, destino, línea, vencimiento y **solo la última posición**, que se borra al terminar o al vencer). **Aplicarla en Neon antes de desplegar.** El perfil `carga` la ejecuta.
   - `005_viaje.sql`: crea `viaje`, el historial de viajes del registrado (línea, paraderos, partida y llegada redondeadas a unos 100 m, inicio, fin y cuántos reportes GPS compartió). **No guarda los puntos GPS del trayecto.** **Aplicarla en Neon antes de desplegar.** El perfil `carga` la ejecuta.
   - `004_lugar_guardado.sql`: crea `lugar_guardado` para "Mis lugares" del usuario registrado. **Aplicarla en Neon antes de desplegar** el backend que la usa (con `ddl-auto=validate`, sin la tabla no arranca). Se puede ejecutar más de una vez. El perfil `carga` la ejecuta.
 - `db/seeds/`: datos iniciales.
@@ -123,6 +124,20 @@ Base de "Mi trayecto", las insignias y "Tu mes en PiuraGo". La app registra cada
 | GET | `/api/viajes/aporte` | "Mis insignias": `puntos` (10 por viaje compartido, es decir, con 3 reportes GPS o más), `viajes`, `viajesCompartidos` e `insignias` con `codigo`, `nombre`, `descripcion`, `obtenida`, `progreso` y `meta`: `PRIMER_APORTE` (1 viaje compartido), `GUIA_DE_LINEA` ("Guía de la RD-10": 10 compartidos en su mejor línea), `MADRUGADOR` (5 compartidos que empiezan antes de las 7:00), `CONSTANTE` (compartir en 7 días distintos) y `EXPLORADOR` (5 líneas distintas, compartiendo o no). Sin ranking: cada uno ve solo lo suyo. Se calcula con el historial, sin tabla nueva. |
 | GET | `/api/viajes/mi-trayecto` | "Mi trayecto": el trayecto (misma partida y llegada) que más repitió en los últimos 60 días, a esta hora (±90 min) y en el mismo tipo de día (hábil o fin de semana). Hacen falta 3 viajes iguales; si no, `204`. Devuelve partida, llegada, `viajes`, `horaHabitual` (mediana, redondeada a 5 min), `lineas` (las que usó, con su duración habitual y la congestión típica de esa franja y ese día) y la recomendación: `idRutaRecomendada` (la de mayor velocidad en el histórico; sin datos, la que más usa), `salidaSugerida` (la hora habitual menos la demora típica de esa línea) y `consejo`, por ejemplo "A esta hora la RD-10 suele ir lenta. Sal a las 7:10 y toma la I-18: llegas 6 min antes." Si la línea no tiene código, usa su nombre. |
 | DELETE | `/api/viajes` | "Borrar mi historial": borra todos sus viajes. Responde `{"borrados": N}`. |
+
+### Comparto mi viaje (`/api/viajes-compartidos`, solo registrados; página pública)
+
+El registrado crea un enlace temporal para que un contacto vea por dónde va. El contacto no necesita la app ni cuenta: el enlace abre una página que sirve el mismo backend.
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| POST | `/api/viajes-compartidos` | registrado | Cuerpo `destinoNombre` (obligatorio, se recorta a 80) e `idRuta` (opcional). Crea un token de 43 caracteres (32 bytes de `SecureRandom`), vence a las **3 horas** y termina el enlace que tuviera abierto. Responde `201` con `token`, `ruta` (`/v/<token>`) y `venceEn`. |
+| PUT | `/api/viajes-compartidos/{token}/posicion` | la dueña | `latitud`, `longitud` (dentro de Perú), `etapa` (`CAMINANDO`, `ESPERANDO` o `A_BORDO`) y `paraderosRestantes`. Reemplaza la anterior: **no se guarda el recorrido**. `404` si no es suyo, terminó o venció. |
+| DELETE | `/api/viajes-compartidos/{token}` | la dueña | Lo termina y borra la posición. |
+| GET | `/api/publico/viajes-compartidos/{token}` | cualquiera | `estado` (`EN_CAMINO`, `TERMINADO`, `VENCIDO`), `destinoNombre`, `linea`, y solo en camino `latitud`, `longitud`, `actualizadoEn`, `etapa` y `paraderosRestantes`. **Sin nombre ni correo.** `Cache-Control: no-store`; límite de 60 consultas por minuto por IP (`piurago.seguridad.limite-ip-viaje-compartido-por-minuto`), luego `429` con `Retry-After`. |
+| GET | `/v/{token}` | cualquiera | Página HTML (`src/main/resources/publico/viaje-compartido.html`) que consulta los datos cada 15 s y muestra "Va a UTP en la RD-10", la etapa, los paraderos que faltan y "Ver en el mapa" (OpenStreetMap). Con `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` y una política de contenido que no permite scripts de afuera. |
+
+Un token con caracteres que no son de Base64 para URL ni se consulta (`404`). La tarea `CierreViajesCompartidosProgramado` cierra cada 10 minutos (`piurago.viaje-compartido.cierre-ms`) los enlaces vencidos que nadie terminó y borra su posición.
 
 ## Cómo se calcula el ETA
 

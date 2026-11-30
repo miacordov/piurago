@@ -671,6 +671,10 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 
 Historial de viajes del registrado: `POST` al bajarse del bus (el servidor fija el horario y redondea la partida y la llegada a unos 100 m; no se guardan los puntos GPS del trayecto) `GET /mi-trayecto` para "Mi trayecto" (`MiTrayectoService`: viaje habitual, línea más rápida según el histórico de congestión y hora de salida), `GET /aporte` para "Mis insignias" (puntos e insignias personales, sin ranking) y `DELETE` para "Borrar mi historial". Solo registrados. Detalle en `backend/README.md`. Necesita la migración `005_viaje.sql` aplicada antes de desplegar.
 
+#### `ViajeCompartidoController` y `ViajeCompartidoPublicoController`
+
+"Comparto mi viaje": el registrado crea un enlace temporal (3 horas) y manda solo su última posición; el contacto abre `/v/{token}` sin cuenta. La posición se borra al terminar, al vencer (tarea `CierreViajesCompartidosProgramado`) o al crear otro enlace. Detalle en `backend/README.md`. Necesita la migración `006_viaje_compartido.sql` aplicada antes de desplegar.
+
 #### `HistoricoCongestionController` (`/api/historico-congestion`)
 
 | Endpoint | Quién | Qué hace |
@@ -781,6 +785,8 @@ Todo usuario necesita un token. La única forma de obtener uno es registrarse, h
 | `GET /api/historico-congestion/exportar` | 401 | **403** | ✅ |
 | `GET`, `POST /api/lugares-guardados`, `DELETE /api/lugares-guardados/{id}` | 401 | **403** | ✅ |
 | `POST /api/viajes`, `GET /api/viajes/aporte`, `GET /api/viajes/mi-trayecto`, `DELETE /api/viajes` | 401 | **403** | ✅ |
+| `POST /api/viajes-compartidos`, `PUT /api/viajes-compartidos/{token}/posicion`, `DELETE /api/viajes-compartidos/{token}` | 401 | **403** | ✅ (solo la dueña: si no, 404) |
+| `GET /v/{token}`, `GET /api/publico/viajes-compartidos/{token}` | ✅ | ✅ | ✅ (públicos, sin datos personales, con límite por IP) |
 | `POST /api/historico-congestion/recalcular` | 401 | **403** | ✅ |
 | `GET /actuator/health` (y `/actuator/health/**`) | ✅ | ✅ | ✅ |
 | `GET /actuator/info` | 401 | ✅ | ✅ |
