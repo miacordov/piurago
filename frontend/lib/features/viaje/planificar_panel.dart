@@ -8,7 +8,9 @@ import '../../data/lugares/buscador_lugares.dart';
 import '../map/buses_en_vivo.dart';
 import 'busqueda_viaje.dart';
 import 'mis_lugares_ui.dart';
+import '../../data/viajes/comparto_mi_viaje.dart';
 import 'avisame.dart';
+import 'comparto_mi_viaje_ui.dart';
 import 'avisame_ui.dart';
 import 'tarjeta_mi_trayecto.dart';
 import 'opcion_viaje_card.dart';
@@ -1120,6 +1122,10 @@ class _GuiaViaje extends StatelessWidget {
         if (planificador.agradecerCompartir) ...[
           const SizedBox(height: 12),
           const _AgradecimientoCompartir(),
+        ],
+        if (!llegaste && AlcanceComparteMiViaje.of(context) != null) ...[
+          const SizedBox(height: 12),
+          BotonCompartirViaje(planificador: planificador),
         ],
         const SizedBox(height: 16),
         FilledButton(

@@ -11,6 +11,7 @@ import '../../core/theme/app_text.dart';
 import '../../data/api/almacen_sesion.dart';
 import '../../data/lugares/buscador_lugares.dart';
 import '../../data/models/lugar.dart';
+import '../../data/viajes/comparto_mi_viaje.dart';
 import '../../data/viajes/historial_viajes.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
@@ -169,7 +170,10 @@ class _MapPageState extends State<MapPage> {
   /// El planificador toma la posición del GPS como origen.
   void _pasarUbicacionAlPlanificador() {
     final posicion = _ubicacion.posicion;
-    if (posicion != null) _planificador?.usarUbicacionActual(posicion.punto);
+    if (posicion != null) {
+      _planificador?.usarUbicacionActual(posicion.punto);
+      AlcanceComparteMiViaje.of(context)?.alMoverse(posicion.punto);
+    }
   }
 
   @override

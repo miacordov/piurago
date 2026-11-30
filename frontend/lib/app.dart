@@ -8,6 +8,7 @@ import 'data/lugares/buscador_lugares.dart';
 import 'data/lugares/mis_lugares.dart';
 import 'data/models/lugar.dart';
 import 'data/rutas_repository.dart';
+import 'data/viajes/comparto_mi_viaje.dart';
 import 'data/viajes/historial_viajes.dart';
 import 'features/viaje/avisame.dart';
 import 'data/ubicacion/servicio_ubicacion.dart';
@@ -34,6 +35,8 @@ class PiuraGoApp extends StatelessWidget {
     this.misLugares,
     this.historialViajes,
     this.avisame,
+    this.comparteMiViaje,
+    this.compartirTexto,
     this.almacen,
     this.reloj = DateTime.now,
   });
@@ -80,6 +83,12 @@ class PiuraGoApp extends StatelessWidget {
 
   /// "Avísame cuando llegue mi combi". Null: la opción no aparece.
   final Avisame? avisame;
+
+  /// "Comparto mi viaje". Null: la opción no aparece.
+  final ComparteMiViaje? comparteMiViaje;
+
+  /// Menú de compartir del sistema (se reemplaza en las pruebas).
+  final Future<void> Function(String texto)? compartirTexto;
 
   static final _sesionPorDefecto = SesionUbicacion();
 
@@ -131,7 +140,14 @@ class PiuraGoApp extends StatelessWidget {
           notifier: misLugares,
           child: AlcanceHistorialViajes(
             historial: historialViajes,
-            child: AlcanceAvisame(notifier: avisame, child: child!),
+            child: AlcanceAvisame(
+              notifier: avisame,
+              child: AlcanceComparteMiViaje(
+                notifier: comparteMiViaje,
+                compartirTexto: compartirTexto,
+                child: child!,
+              ),
+            ),
           ),
         ),
       ),
