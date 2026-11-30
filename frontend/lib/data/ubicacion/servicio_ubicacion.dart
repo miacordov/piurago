@@ -151,6 +151,10 @@ class FakeServicioUbicacion extends ServicioUbicacion {
   /// Envía una posición a quienes escuchan el stream.
   void emitir(PosicionUsuario posicion) => _posiciones.add(posicion);
 
+  /// Simula que el equipo no logra calcular la posición (sin señal, o el
+  /// navegador sin proveedor de ubicación).
+  void fallar() => _posiciones.addError(StateError('sin posición'));
+
   /// Termina el stream actual (como cuando el sistema corta el GPS). Las
   /// siguientes suscripciones reciben un stream nuevo.
   void cerrarPosiciones() {
