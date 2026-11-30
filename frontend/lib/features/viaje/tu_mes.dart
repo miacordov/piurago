@@ -121,7 +121,12 @@ class _TuMesState extends State<_TuMes> {
                 FilledButton.icon(
                   key: const ValueKey('compartir-mi-mes'),
                   style: appFilledButtonStyle(),
-                  onPressed: () => widget.compartir(textoParaCompartir(m)),
+                  onPressed: () {
+                    // Se cierra primero: el aviso de "copiado" (o el menú
+                    // del sistema) quedaría detrás de la hoja.
+                    Navigator.of(context).pop();
+                    widget.compartir(textoParaCompartir(m));
+                  },
                   icon: const Icon(Icons.share),
                   label: const Text('Compartir mi mes'),
                 ),
