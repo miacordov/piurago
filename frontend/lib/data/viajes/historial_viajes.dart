@@ -132,7 +132,23 @@ class HistorialViajes {
   }
 
   /// "Tu mes en PiuraGo" del mes actual; null sin cuenta o si falla.
-  Future<MiMes?> miMes() async => null;
+  Future<MiMes?> miMes() async {
+    if (!authService.esRegistrado) return null;
+    try {
+      final r = await cliente
+          .get(
+            _url.replace(path: '/api/viajes/mi-mes'),
+            headers: await _cabeceras(),
+          )
+          .timeout(_espera);
+      if (r.statusCode != 200) return null;
+      return MiMes.fromJson(
+        jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// "Borrar mi historial": cuántos viajes borró, o null si no se pudo.
   Future<int?> borrar() async {

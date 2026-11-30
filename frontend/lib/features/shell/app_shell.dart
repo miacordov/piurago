@@ -487,6 +487,14 @@ class _MenuCuenta extends StatelessWidget {
             title: const Text('Mis insignias'),
             onTap: () => alElegir(_AccionCuenta.misInsignias),
           ),
+          ListTile(
+            leading: Icon(
+              registrado ? Icons.calendar_month_outlined : Icons.lock_outline,
+              color: AppColors.primary,
+            ),
+            title: const Text('Tu mes en PiuraGo'),
+            onTap: () => alElegir(_AccionCuenta.tuMes),
+          ),
           if (registrado) ...[
             if (AlcanceHistorialViajes.of(context) != null)
               ListTile(
