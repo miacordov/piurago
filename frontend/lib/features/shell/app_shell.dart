@@ -8,6 +8,7 @@ import '../../core/theme/app_text.dart';
 import '../../data/api/auth_service.dart';
 import '../../data/viajes/historial_viajes.dart';
 import '../viaje/mis_insignias.dart';
+import '../viaje/tu_mes.dart';
 import 'navegacion_app.dart';
 import 'shell_scaffold.dart';
 
@@ -270,7 +271,13 @@ const textoHistorialDeLaCuenta =
     'GPS. Lo usamos para sugerirte cuándo salir y puedes borrarlo cuando '
     'quieras.';
 
-enum _AccionCuenta { acceder, cerrarSesion, borrarHistorial, misInsignias }
+enum _AccionCuenta {
+  acceder,
+  cerrarSesion,
+  borrarHistorial,
+  misInsignias,
+  tuMes,
+}
 
 /// Avatar de la cuenta: pasajero anónimo (ícono) o registrado (iniciales).
 /// Abre un menú con el estado de la sesión, el acceso o la salida y qué datos
@@ -303,6 +310,8 @@ class UserAvatar extends StatelessWidget {
     switch (accion) {
       case _AccionCuenta.acceder:
         unawaited(Navigator.of(context).pushNamed(AppRoutes.login));
+      case _AccionCuenta.tuMes:
+        await mostrarTuMes(context, esRegistrado: email != null);
       case _AccionCuenta.misInsignias:
         await mostrarMisInsignias(context, esRegistrado: email != null);
       case _AccionCuenta.borrarHistorial:
@@ -470,7 +479,9 @@ class _MenuCuenta extends StatelessWidget {
           const Divider(height: 1, color: AppColors.border),
           ListTile(
             leading: Icon(
-              registrado ? Icons.workspace_premium_outlined : Icons.lock_outline,
+              registrado
+                  ? Icons.workspace_premium_outlined
+                  : Icons.lock_outline,
               color: AppColors.primary,
             ),
             title: const Text('Mis insignias'),

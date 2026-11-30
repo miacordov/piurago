@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../api/auth_service.dart';
 import '../models/lugar.dart';
 import 'aporte.dart';
+import 'mi_mes.dart';
 import 'mi_trayecto.dart';
 
 /// Un tramo en bus que terminó: la app lo registra al bajarse (solo con
@@ -129,6 +130,9 @@ class HistorialViajes {
       return null;
     }
   }
+
+  /// "Tu mes en PiuraGo" del mes actual; null sin cuenta o si falla.
+  Future<MiMes?> miMes() async => null;
 
   /// "Borrar mi historial": cuántos viajes borró, o null si no se pudo.
   Future<int?> borrar() async {
