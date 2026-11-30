@@ -110,44 +110,59 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.accentTile,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.waving_hand_rounded,
-                    size: 14,
-                    color: AppColors.accentText,
-                  ),
-                  SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'BIENVENIDO A PIURAGO',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
-                        color: AppColors.accentText,
+            // Encabezado centrado: la bienvenida y el título.
+            Center(
+              child: Container(
+                key: const ValueKey('bienvenida'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.indigoTile,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.waving_hand_rounded,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'BIENVENIDO A PIURAGO',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              _registrando ? 'Crea tu cuenta' : 'Inicia sesión',
-              style: AppText.title,
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                _registrando ? 'Crea tu cuenta' : 'Inicia sesión',
+                style: AppText.title,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Consulta cómo llegar y cuándo pasará tu próxima combi.',
-              style: AppText.body,
+            const SizedBox(
+              width: double.infinity,
+              child: Text(
+                'Consulta cómo llegar y cuándo pasará tu próxima combi.',
+                style: AppText.body,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 28),
             if (_registrando) ...[
