@@ -412,7 +412,7 @@ class RepositorioRed implements RutasRepository, FuenteReportesGps {
   Future<List<LatLng>> trazado(int idRuta) async => const [];
 
   @override
-  bool get esDemostracion => true;
+  bool get esDemostracion => false; // simula al backend: envía los reportes GPS
 
   @override
   Future<ResultadoReporteGps> reportarGps({

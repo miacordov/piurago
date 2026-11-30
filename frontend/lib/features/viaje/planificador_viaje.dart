@@ -244,7 +244,9 @@ class PlanificadorViaje extends ChangeNotifier {
     final repo = _repository;
     final tramo = tramoEnCurso;
     if (!_compartiendo || tramo == null) return;
-    if (repo is! FuenteReportesGps) return;
+    // Con los datos locales de respaldo (el backend no respondió) los idRuta no
+    // son los del backend: no se envía nada para no ensuciar otra ruta.
+    if (repo is! FuenteReportesGps || repo.esDemostracion) return;
     // Con transbordo se reporta con la línea en la que se va ahora.
     _reportador = ReportadorGpsColaborativo(
       repositorio: repo as FuenteReportesGps,
