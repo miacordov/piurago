@@ -1,0 +1,53 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:piurago/core/theme/app_colors.dart';
+import 'package:piurago/core/theme/app_styles.dart';
+import 'package:piurago/core/theme/app_theme.dart';
+
+double _luminancia(Color c) {
+  double canal(double v) =>
+      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * canal(c.r) + 0.7152 * canal(c.g) + 0.0722 * canal(c.b);
+}
+
+double _contraste(Color a, Color b) {
+  final la = _luminancia(a);
+  final lb = _luminancia(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+double _radio(ButtonStyle estilo) {
+  final forma = estilo.shape!.resolve({}) as RoundedRectangleBorder;
+  return (forma.borderRadius as BorderRadius).topLeft.x;
+}
+
+void main() {
+  test('el acento es el ámbar Piura y se lee con texto oscuro encima', () {
+    expect(AppColors.accent, const Color(0xFFF5A524));
+    expect(_contraste(AppColors.onAccent, AppColors.accent), greaterThan(4.5));
+    expect(_contraste(Colors.white, AppColors.accent), lessThan(4.5));
+  });
+
+  test('los botones son redondeados y miden al menos 48 px', () {
+    for (final estilo in [
+      appFilledButtonStyle(),
+      appOutlinedButtonStyle(),
+      appAccentButtonStyle(),
+    ]) {
+      expect(_radio(estilo), 16);
+      expect(estilo.minimumSize!.resolve({})!.height, greaterThanOrEqualTo(48));
+    }
+    expect(_radio(appCompactButtonStyle()), 12);
+  });
+
+  test('el tema trae los botones y los campos redondeados', () {
+    final tema = AppTheme.light;
+    expect(_radio(tema.filledButtonTheme.style!), 16);
+    final borde =
+        tema.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
+    expect(borde.borderRadius.topLeft.x, 16);
+    expect(tema.colorScheme.tertiary, AppColors.accent);
+  });
+}
