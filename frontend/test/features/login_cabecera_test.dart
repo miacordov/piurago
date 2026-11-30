@@ -115,4 +115,22 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('el texto se lee aunque pase la ruta: el velo va encima de '
+      'ella', (tester) async {
+    for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
+      await abrirLogin(tester, tamano);
+      final fondo = tester.widget<FondoCabecera>(
+        find.descendant(of: cabecera, matching: find.byType(FondoCabecera)),
+      );
+      expect(fondo.veloSobreRuta, isTrue);
+      expect(
+        find.descendant(
+          of: cabecera,
+          matching: find.byKey(const ValueKey('cabecera-velo')),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
 }

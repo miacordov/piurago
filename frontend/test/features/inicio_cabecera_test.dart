@@ -101,6 +101,17 @@ void main() {
     );
   });
 
+  testWidgets('en Inicio la ruta va encima del degradado, sin velo', (
+    tester,
+  ) async {
+    await inicio.abrir(tester);
+
+    expect(find.byKey(const ValueKey('cabecera-velo')), findsNothing);
+    final fondo = tester.widget<FondoCabecera>(find.byType(FondoCabecera));
+    expect(fondo.veloSobreRuta, isFalse);
+    expect(fondo.corrimientoCamara, 0.006);
+  });
+
   testWidgets('el mapa es decorativo: no recibe toques ni se lee', (
     tester,
   ) async {
