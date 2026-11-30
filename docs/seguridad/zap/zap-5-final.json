@@ -1,0 +1,975 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.1",
+	"@generated": "Mon, 30 Nov 2026 01:00:58",
+	"created": "2026-11-30T01:00:58.051974579Z",
+	"insights":[
+		{
+			"level": "Medium",
+			"reason": "Exceeded High",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "99"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.endpoint.ctype.application/json",
+			"description": "Percentage of endpoints with content type application/json",
+			"statistic": "98"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.endpoint.ctype.application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+			"description": "Percentage of endpoints with content type application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "70"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "29"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "71"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8091",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "2"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://host.docker.internal:8091",
+			"@host": "host.docker.internal",
+			"@port": "8091",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "40018",
+					"alertRef": "40018",
+					"alert": "SQL Injection",
+					"name": "SQL Injection",
+					"riskcode": "3",
+					"confidence": "2",
+					"riskdesc": "High (Medium)",
+					"desc": "<p>SQL injection may be possible.</p>",
+					"instances":[ 
+						{
+							"id": "680",
+							"uri": "http://host.docker.internal:8091/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "email",
+							"attack": "zaproxy@example.com' OR '1'='1' -- ",
+							"evidence": "",
+							"otherinfo": "The page results were successfully manipulated using the boolean conditions [zaproxy@example.com' AND '1'='1' -- ] and [zaproxy@example.com' OR '1'='1' -- ]\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison.\nData was NOT returned for the original parameter.\nThe vulnerability was detected by successfully retrieving more data than originally returned, by manipulating the parameter."
+						},
+						{
+							"id": "791",
+							"uri": "http://host.docker.internal:8091/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "password",
+							"attack": "ZAP AND 1=1 -- ",
+							"evidence": "",
+							"otherinfo": "The page results were successfully manipulated using the boolean conditions [ZAP AND 1=1 -- ] and [ZAP AND 1=2 -- ]\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison.\nData was returned for the original parameter.\nThe vulnerability was detected by successfully restricting the data originally returned, by manipulating the parameter."
+						},
+						{
+							"id": "682",
+							"uri": "http://host.docker.internal:8091/api/auth/registro",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/registro ()({nombre,email,password})",
+							"method": "POST",
+							"param": "nombre",
+							"attack": "John Doe' AND '1'='1' -- ",
+							"evidence": "",
+							"otherinfo": "The page results were successfully manipulated using the boolean conditions [John Doe' AND '1'='1' -- ] and [John Doe' AND '1'='2' -- ]\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison.\nData was returned for the original parameter.\nThe vulnerability was detected by successfully restricting the data originally returned, by manipulating the parameter."
+						},
+						{
+							"id": "679",
+							"uri": "http://host.docker.internal:8091/api/usuarios/anonimo",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/anonimo ()({deviceUuid,tipoDispositivo})",
+							"method": "POST",
+							"param": "deviceUuid",
+							"attack": "John Doe' AND '1'='1' -- ",
+							"evidence": "",
+							"otherinfo": "The page results were successfully manipulated using the boolean conditions [John Doe' AND '1'='1' -- ] and [John Doe' AND '1'='2' -- ]\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison.\nData was returned for the original parameter.\nThe vulnerability was detected by successfully restricting the data originally returned, by manipulating the parameter."
+						},
+						{
+							"id": "789",
+							"uri": "http://host.docker.internal:8091/api/usuarios/anonimo",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/anonimo ()({deviceUuid,tipoDispositivo})",
+							"method": "POST",
+							"param": "tipoDispositivo",
+							"attack": "John Doe' OR '1'='1' -- ",
+							"evidence": "",
+							"otherinfo": "The page results were successfully manipulated using the boolean conditions [John Doe' AND '1'='1' -- ] and [John Doe' OR '1'='1' -- ]\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison.\nData was NOT returned for the original parameter.\nThe vulnerability was detected by successfully retrieving more data than originally returned, by manipulating the parameter."
+						}
+					],
+					"count": "5",
+					"systemic": false,
+					"solution": "<p>Do not trust client side input, even if there is client side validation in place.</p><p>In general, type check all data on the server side.</p><p>If the application uses JDBC, use PreparedStatement or CallableStatement, with parameters passed by '?'</p><p>If the application uses ASP, use ADO Command Objects with strong type checking and parameterized queries.</p><p>If database Stored Procedures can be used, use them.</p><p>Do *not* concatenate strings into queries in the stored procedure, or use 'exec', 'exec immediate', or equivalent functionality!</p><p>Do not create dynamic SQL queries using simple string concatenation.</p><p>Escape all data received from the client.</p><p>Apply an 'allow list' of allowed characters, or a 'deny list' of disallowed characters in user input.</p><p>Apply the principle of least privilege by using the least privileged database user possible.</p><p>In particular, avoid using the 'sa' or 'db-owner' database users. This does not eliminate SQL injection, but minimizes its impact.</p><p>Grant the minimum database access that is necessary for the application.</p>",
+					"otherinfo": "<p>The page results were successfully manipulated using the boolean conditions [zaproxy@example.com' AND '1'='1' -- ] and [zaproxy@example.com' OR '1'='1' -- ]</p><p>The parameter value being modified was stripped from the HTML output for the purposes of the comparison.</p><p>Data was NOT returned for the original parameter.</p><p>The vulnerability was detected by successfully retrieving more data than originally returned, by manipulating the parameter.</p>",
+					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html</p>",
+					"cweid": "89",
+					"wascid": "19",
+					"sourceid": "686"
+				},
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 404 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "36",
+							"uri": "http://host.docker.internal:8091",
+							"nodeName": "http:\/\/host.docker.internal:8091",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2446",
+							"uri": "http://host.docker.internal:8091/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "24",
+							"uri": "http://host.docker.internal:8091/7444648428269333909",
+							"nodeName": "http:\/\/host.docker.internal:8091\/7444648428269333909",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "46",
+							"uri": "http://host.docker.internal:8091/api",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2447",
+							"uri": "http://host.docker.internal:8091/api/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "25",
+							"uri": "http://host.docker.internal:8091/api/2201909015067233855",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/2201909015067233855",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "54",
+							"uri": "http://host.docker.internal:8091/api/auth",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2449",
+							"uri": "http://host.docker.internal:8091/api/auth/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "26",
+							"uri": "http://host.docker.internal:8091/api/auth/8367258391778208028",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/8367258391778208028",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2785",
+							"uri": "http://host.docker.internal:8091/api/auth/actuator/health",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/actuator\/health",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "61",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2451",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "27",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/2962760648812738517",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/2962760648812738517",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2452",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/exportar/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/exportar\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "19",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/resumen?franjaHoraria=franjaHoraria&diaSemana=diaSemana",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/resumen (diaSemana,franjaHoraria)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2454",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/resumen/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/resumen\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "72",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/ruta",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/ruta",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2455",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/ruta/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/ruta\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2457",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/ruta/10/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/ruta\/10\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "15",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/velocidades?franjaHoraria=franjaHoraria&diaSemana=diaSemana",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/velocidades (diaSemana,franjaHoraria)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2458",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/velocidades/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/velocidades\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "112",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "405",
+							"otherinfo": ""
+						},
+						{
+							"id": "2459",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "28",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps/4410834031265028270",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps\/4410834031265028270",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "190",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps/eta",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps\/eta",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2461",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps/eta/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps\/eta\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2462",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps/eta/10/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps\/eta\/10\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "29",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps/eta/3369825568430499243",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps\/eta\/3369825568430499243",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2463",
+							"uri": "http://host.docker.internal:8091/api/rutas/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2465",
+							"uri": "http://host.docker.internal:8091/api/rutas/10/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/10\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "31",
+							"uri": "http://host.docker.internal:8091/api/rutas/10/523215670795178236",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/10\/523215670795178236",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "213",
+							"uri": "http://host.docker.internal:8091/api/rutas/10/eta?paradero=http%3A%2F%2Fwww.google.com%2F",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/10\/eta (paradero)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://host.docker.internal:8091/api/rutas/10/eta?paradero=10",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/10\/eta (paradero)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2464",
+							"uri": "http://host.docker.internal:8091/api/rutas/10/eta/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/10\/eta\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2467",
+							"uri": "http://host.docker.internal:8091/api/rutas/10/paraderos/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/10\/paraderos\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2468",
+							"uri": "http://host.docker.internal:8091/api/rutas/10/posiciones/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/10\/posiciones\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "30",
+							"uri": "http://host.docker.internal:8091/api/rutas/8173886366935848733",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/rutas\/8173886366935848733",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "222",
+							"uri": "http://host.docker.internal:8091/api/usuarios",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2470",
+							"uri": "http://host.docker.internal:8091/api/usuarios/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "32",
+							"uri": "http://host.docker.internal:8091/api/usuarios/7135197998717809704",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/7135197998717809704",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "230",
+							"uri": "http://host.docker.internal:8091/v3",
+							"nodeName": "http:\/\/host.docker.internal:8091\/v3",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2471",
+							"uri": "http://host.docker.internal:8091/v3/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/v3\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "33",
+							"uri": "http://host.docker.internal:8091/v3/6685481872582446413",
+							"nodeName": "http:\/\/host.docker.internal:8091\/v3\/6685481872582446413",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2472",
+							"uri": "http://host.docker.internal:8091/v3/api-docs/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/v3\/api-docs\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "37",
+							"uri": "http://host.docker.internal:8091/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://host.docker.internal:8091/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "58",
+							"uri": "http://host.docker.internal:8091/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "429",
+							"otherinfo": ""
+						},
+						{
+							"id": "2437",
+							"uri": "http://host.docker.internal:8091/api/auth/login/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/login\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "429",
+							"otherinfo": ""
+						},
+						{
+							"id": "6",
+							"uri": "http://host.docker.internal:8091/api/auth/registro",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/registro ()({nombre,email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "57",
+							"uri": "http://host.docker.internal:8091/api/auth/registro",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/registro ()({nombre,email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "429",
+							"otherinfo": ""
+						},
+						{
+							"id": "2438",
+							"uri": "http://host.docker.internal:8091/api/auth/registro/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/registro\/ ()({nombre,email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "429",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/recalcular?idRuta=10&franjaHoraria=franjaHoraria&diaSemana=diaSemana",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/recalcular (diaSemana,franjaHoraria,idRuta)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/recalcular-todas",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/recalcular-todas",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "2440",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/recalcular-todas/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/recalcular-todas\/",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "2439",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/recalcular/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/recalcular\/",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "3",
+							"uri": "http://host.docker.internal:8091/api/reportes-comunidad",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-comunidad ()({tipo,idRuta,descripcion,latitud,longitud})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2443",
+							"uri": "http://host.docker.internal:8091/api/reportes-comunidad/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-comunidad\/ ()({tipo,idRuta,descripcion,latitud,longitud})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps ()({idRuta,latitud,longitud})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "2444",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps\/ ()({idRuta,latitud,longitud})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "0",
+							"uri": "http://host.docker.internal:8091/api/usuarios/anonimo",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/anonimo ()({deviceUuid,tipoDispositivo})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "56",
+							"uri": "http://host.docker.internal:8091/api/usuarios/anonimo",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/anonimo ()({deviceUuid,tipoDispositivo})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "429",
+							"otherinfo": ""
+						},
+						{
+							"id": "2441",
+							"uri": "http://host.docker.internal:8091/api/usuarios/anonimo/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/anonimo\/ ()({deviceUuid,tipoDispositivo})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1810",
+							"uri": "http://host.docker.internal:8091/computeMetadata/v1/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/computeMetadata\/v1\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1808",
+							"uri": "http://host.docker.internal:8091/latest/meta-data/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/latest\/meta-data\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1870",
+							"uri": "http://host.docker.internal:8091/metadata/instance",
+							"nodeName": "http:\/\/host.docker.internal:8091\/metadata\/instance ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1875",
+							"uri": "http://host.docker.internal:8091/metadata/v1",
+							"nodeName": "http:\/\/host.docker.internal:8091\/metadata\/v1 ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1815",
+							"uri": "http://host.docker.internal:8091/opc/v1/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/opc\/v1\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1831",
+							"uri": "http://host.docker.internal:8091/opc/v2/instance/",
+							"nodeName": "http:\/\/host.docker.internal:8091\/opc\/v2\/instance\/ ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "1882",
+							"uri": "http://host.docker.internal:8091/openstack/latest/meta_data.json",
+							"nodeName": "http:\/\/host.docker.internal:8091\/openstack\/latest\/meta_data.json ()({email,password})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						}
+					],
+					"count": "69",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "55"
+				},
+				{
+					"pluginid": "10111",
+					"alertRef": "10111",
+					"alert": "Authentication Request Identified",
+					"name": "Authentication Request Identified",
+					"riskcode": "0",
+					"confidence": "1",
+					"riskdesc": "Informational (Low)",
+					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"instances":[ 
+						{
+							"id": "13",
+							"uri": "http://host.docker.internal:8091/api/auth/registro",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/registro ()({nombre,email,password})",
+							"method": "POST",
+							"param": "email",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=email\nuserValue=zaproxy@example.com\npasswordParam=password"
+						},
+						{
+							"id": "14",
+							"uri": "http://host.docker.internal:8091/api/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/auth\/login ()({email,password})",
+							"method": "POST",
+							"param": "email",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=email\nuserValue=zaproxy@example.com\npasswordParam=password"
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>userParam=email</p><p>userValue=zaproxy@example.com</p><p>passwordParam=password</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "12"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "2",
+							"uri": "http://host.docker.internal:8091/v3/api-docs",
+							"nodeName": "http:\/\/host.docker.internal:8091\/v3\/api-docs",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://host.docker.internal:8091/api/historico-congestion/recalcular?idRuta=10&franjaHoraria=franjaHoraria&diaSemana=diaSemana",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/historico-congestion\/recalcular (diaSemana,franjaHoraria,idRuta)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://host.docker.internal:8091/api/reportes-comunidad",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-comunidad ()({tipo,idRuta,descripcion,latitud,longitud})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://host.docker.internal:8091/api/reportes-gps",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/reportes-gps ()({idRuta,latitud,longitud})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://host.docker.internal:8091/api/usuarios/anonimo",
+							"nodeName": "http:\/\/host.docker.internal:8091\/api\/usuarios\/anonimo ()({deviceUuid,tipoDispositivo})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "1"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}
