@@ -22,6 +22,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import java.time.Clock;
 import java.time.ZoneId;
@@ -32,6 +37,13 @@ public class ViajeServiceImpl implements ViajeService {
     static final int MAX_MINUTOS = 240;
     static final int MAX_VIAJES_POR_DIA = 30;
     static final int MAX_NOMBRE = 80;
+    static final int REPORTES_PARA_COMPARTIDO = 3;
+    static final int PUNTOS_POR_VIAJE_COMPARTIDO = 10;
+    static final int META_GUIA = 10;
+    static final int META_MADRUGADOR = 5;
+    static final int META_CONSTANTE = 7;
+    static final int META_EXPLORADOR = 5;
+    static final LocalTime HORA_MADRUGADOR = LocalTime.of(7, 0);
     /** 3 decimales de grado son unos 110 m. */
     static final int DECIMALES = 3;
 
@@ -135,8 +147,56 @@ public class ViajeServiceImpl implements ViajeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public AporteDTO aporte(Long idUsuario) {
-        throw new UnsupportedOperationException("pendiente");
+        List<Viaje> viajes = viajeRepository.findByUsuarioIdUsuarioOrderByInicioAsc(idUsuario);
+        List<Viaje> compartidos = viajes.stream().filter(ViajeServiceImpl::compartio).toList();
+
+        // Guía: la línea donde más compartió (a igual cantidad, la primera).
+        Map<Long, Long> porLinea = new LinkedHashMap<>();
+        Map<Long, String> codigos = new HashMap<>();
+        for (Viaje v : compartidos) {
+            if (v.getRuta() == null) continue;
+            porLinea.merge(v.getRuta().getIdRuta(), 1L, Long::sum);
+            codigos.putIfAbsent(v.getRuta().getIdRuta(), v.getRuta().getCodigo());
+        }
+        Long mejorLinea = porLinea.entrySet().stream()
+                .max(Map.Entry.<Long, Long>comparingByValue())
+                .map(Map.Entry::getKey)
+                .orElse(null);
+        int enMejorLinea = mejorLinea == null ? 0 : porLinea.get(mejorLinea).intValue();
+        String nombreGuia = mejorLinea == null || codigos.get(mejorLinea) == null
+                ? "Guía de tu línea" : "Guía de la " + codigos.get(mejorLinea);
+
+        int madrugadas = (int) compartidos.stream()
+                .filter(v -> v.getInicio().toLocalTime().isBefore(HORA_MADRUGADOR)).count();
+        int dias = (int) compartidos.stream().map(v -> v.getInicio().toLocalDate()).distinct().count();
+        int lineas = (int) viajes.stream().filter(v -> v.getRuta() != null)
+                .map(v -> v.getRuta().getIdRuta()).distinct().count();
+
+        List<AporteDTO.Insignia> insignias = List.of(
+                insignia("PRIMER_APORTE", "Primer aporte",
+                        "Comparte tu ubicación en un viaje", compartidos.size(), 1),
+                insignia("GUIA_DE_LINEA", nombreGuia,
+                        "Comparte 10 viajes en una misma línea", enMejorLinea, META_GUIA),
+                insignia("MADRUGADOR", "Madrugador",
+                        "Comparte 5 viajes que empiecen antes de las 7:00", madrugadas, META_MADRUGADOR),
+                insignia("CONSTANTE", "Constante",
+                        "Comparte tus viajes en 7 días distintos", dias, META_CONSTANTE),
+                insignia("EXPLORADOR", "Explorador",
+                        "Viaja en 5 líneas distintas", lineas, META_EXPLORADOR));
+        return new AporteDTO(compartidos.size() * PUNTOS_POR_VIAJE_COMPARTIDO, viajes.size(),
+                compartidos.size(), insignias);
+    }
+
+    /** Compartió su ubicación en el viaje: al menos {@link #REPORTES_PARA_COMPARTIDO} reportes. */
+    private static boolean compartio(Viaje v) {
+        return v.getReportesGps() != null && v.getReportesGps() >= REPORTES_PARA_COMPARTIDO;
+    }
+
+    private static AporteDTO.Insignia insignia(String codigo, String nombre, String descripcion,
+                                               int avance, int meta) {
+        return new AporteDTO.Insignia(codigo, nombre, descripcion, avance >= meta, Math.min(avance, meta), meta);
     }
 
     @Override

@@ -1526,6 +1526,47 @@
           }
         },
         {
+          "name": "Mi aporte: puntos e insignias (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae las 5 insignias', () => pm.expect(pm.response.json().insignias).to.have.lengthOf(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/aporte",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "aporte"
+              ]
+            },
+            "description": "10 puntos por viaje compartido (3 reportes GPS o más). Insignias: PRIMER_APORTE (1), GUIA_DE_LINEA (10 en una línea), MADRUGADOR (5 antes de las 7:00), CONSTANTE (7 días), EXPLORADOR (5 líneas, compartiendo o no). Sin ranking."
+          }
+        },
+        {
           "name": "Registrar un viaje como anónimo: 403",
           "event": [
             {

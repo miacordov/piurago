@@ -1,5 +1,6 @@
 package com.piuragopiura.piuragopiura_backend.controller;
 
+import com.piuragopiura.piuragopiura_backend.dto.AporteDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ViajeRequestDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ViajeResponseDTO;
 import com.piuragopiura.piuragopiura_backend.security.UsuarioAutenticado;
@@ -28,6 +29,12 @@ public class ViajeController {
     public ViajeResponseDTO registrar(@AuthenticationPrincipal UsuarioAutenticado usuario,
                                       @Valid @RequestBody ViajeRequestDTO request) {
         return ViajeResponseDTO.desde(viajeService.registrar(usuario.getIdUsuario(), request));
+    }
+
+    /** "Mi aporte": puntos e insignias personales (sin ranking). */
+    @GetMapping("/aporte")
+    public AporteDTO aporte(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return viajeService.aporte(usuario.getIdUsuario());
     }
 
     /** "Borrar mi historial". */
