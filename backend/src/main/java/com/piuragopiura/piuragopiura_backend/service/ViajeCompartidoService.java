@@ -17,6 +17,9 @@ public interface ViajeCompartidoService {
     /** Deja de compartir y borra la posición. */
     void terminar(Long idUsuario, String token);
 
+    /** Cierra los enlaces vencidos que nadie terminó y borra su posición; devuelve cuántos. */
+    int cerrarVencidos();
+
     /** Lo que ve el contacto; 404 si el token no existe. */
     ViajeCompartidoPublicoDTO verPublico(String token);
 }

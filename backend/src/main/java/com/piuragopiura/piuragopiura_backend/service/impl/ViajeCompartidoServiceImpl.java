@@ -120,6 +120,12 @@ public class ViajeCompartidoServiceImpl implements ViajeCompartidoService {
     }
 
     @Override
+    @Transactional
+    public int cerrarVencidos() {
+        return 0;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public ViajeCompartidoPublicoDTO verPublico(String token) {
         ViajeCompartido v = repository.findByToken(token)

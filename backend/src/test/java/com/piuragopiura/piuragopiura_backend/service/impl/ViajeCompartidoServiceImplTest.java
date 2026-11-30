@@ -270,4 +270,24 @@ class ViajeCompartidoServiceImplTest {
         assertThatThrownBy(() -> service.verPublico("no-existe"))
                 .isInstanceOf(RecursoNoEncontradoException.class);
     }
+
+    @Test
+    void cierraLosVencidosQueNadieTerminoYBorraSuPosicion() {
+        ViajeCompartido vencido = compartido(carla, "vencido");
+        vencido.setVenceEn(AHORA.minusMinutes(5));
+        vencido.setLatitud(new BigDecimal("-5.19"));
+        vencido.setLongitud(new BigDecimal("-80.63"));
+        vencido.setPosicionEn(AHORA.minusMinutes(6));
+        vencido.setEtapa("A_BORDO");
+        when(repository.findByTerminadoEnIsNullAndVenceEnBefore(AHORA)).thenReturn(List.of(vencido));
+
+        assertThat(service.cerrarVencidos()).isEqualTo(1);
+
+        assertThat(vencido.getTerminadoEn()).isEqualTo(AHORA);
+        assertThat(vencido.getLatitud()).isNull();
+        assertThat(vencido.getLongitud()).isNull();
+        assertThat(vencido.getPosicionEn()).isNull();
+        assertThat(vencido.getEtapa()).isNull();
+        verify(repository).save(vencido);
+    }
 }

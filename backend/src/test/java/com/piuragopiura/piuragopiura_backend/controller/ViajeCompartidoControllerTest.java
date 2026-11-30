@@ -171,4 +171,14 @@ class ViajeCompartidoControllerTest {
         mvc.perform(get("/api/publico/viajes-compartidos/abc")).andExpect(status().isNotFound());
         verifyNoInteractions(service);
     }
+
+    @Test
+    void lasRutasPublicasSoloAbrenLecturaDeUnSegmento() throws Exception {
+        mvc.perform(put("/api/publico/viajes-compartidos/" + TOKEN)).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/publico/viajes-compartidos/" + TOKEN)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/v/" + TOKEN)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/v/" + TOKEN + "/otra")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/publico/viajes-compartidos/" + TOKEN + "/otra")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(service);
+    }
 }

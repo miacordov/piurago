@@ -11,4 +11,6 @@ public interface ViajeCompartidoRepository extends JpaRepository<ViajeCompartido
     Optional<ViajeCompartido> findByToken(String token);
 
     List<ViajeCompartido> findByUsuarioIdUsuarioAndTerminadoEnIsNull(Long idUsuario);
+
+    List<ViajeCompartido> findByTerminadoEnIsNullAndVenceEnBefore(java.time.LocalDateTime momento);
 }
