@@ -1,0 +1,31 @@
+# Revisión automática de la salud del backend en producción cada 6 horas.
+# Complementa a UptimeRobot: además del health, comprueba que las métricas no
+# estén abiertas al público y, con el token, registra las métricas de negocio.
+# Si falla, GitHub envía un correo a quien programó el workflow.
+#
+# Secreto opcional: MONITOREO_TOKEN (el mismo que tiene Render).
+name: Salud del backend
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  salud:
+    name: Verificar el backend en Render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Verificar salud
+        env:
+          MONITOREO_TOKEN: ${{ secrets.MONITOREO_TOKEN }}
+          INTENTOS: '8'
+          ESPERA: '20'
+        run: ./scripts/verificar_salud.sh https://piurago.onrender.com

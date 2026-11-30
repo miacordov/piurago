@@ -2,6 +2,7 @@ package com.piuragopiura.piuragopiura_backend.controller;
 
 import com.piuragopiura.piuragopiura_backend.exception.LimiteFrecuenciaException;
 import com.piuragopiura.piuragopiura_backend.exception.ReporteImplausibleException;
+import com.piuragopiura.piuragopiura_backend.monitoreo.MetricasPiuraGo;
 import com.piuragopiura.piuragopiura_backend.security.JwtAuthFilter;
 import com.piuragopiura.piuragopiura_backend.security.JwtUtil;
 import com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter;
@@ -52,6 +53,8 @@ class ReporteGpsControllerTest {
 
     @MockitoBean private ReporteGpsService reporteGpsService;
     @MockitoBean private EtaService etaService;
+    // Métricas del monitoreo (el controlador cuenta reportes y consultas de ETA).
+    @MockitoBean private MetricasPiuraGo metricas;
     @MockitoBean private JwtUtil jwtUtil;
     @MockitoBean private UserDetailsService userDetailsService;
 

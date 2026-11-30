@@ -9,4 +9,7 @@ public interface PosicionesService {
      * Lanza RecursoNoEncontradoException si la ruta no existe.
      */
     PosicionesRutaResponseDTO obtenerPosiciones(Long idRuta);
+
+    /** Colaboradores distintos que reportaron en la ventana reciente, en toda la ciudad. */
+    long contarColaboradoresActivos();
 }

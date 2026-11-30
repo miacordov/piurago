@@ -1,6 +1,8 @@
 package com.piuragopiura.piuragopiura_backend.security;
 
 import jakarta.servlet.DispatcherType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -27,6 +29,8 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     private final JwtAuthFilter jwtAuthFilter;
     private final LimiteIpFilter limiteIpFilter;
@@ -83,7 +87,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            @Value("${piurago.monitoreo.token:}") String tokenMonitoreo) throws Exception {
+        MonitoreoTokenFilter monitoreoFilter = new MonitoreoTokenFilter(tokenMonitoreo);
+        if (!monitoreoFilter.estaConfigurado()) {
+            log.warn("MONITOREO_TOKEN no configurado (o con menos de {} caracteres): "
+                    + "/actuator/metrics y /actuator/prometheus quedan cerrados", MonitoreoTokenFilter.LARGO_MINIMO);
+        }
         http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
@@ -106,12 +117,15 @@ public class SecurityConfig {
                         // /actuator/info y cualquier otro endpoint siguen pidiendo token.
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**")
                         .permitAll()
+                        // Métricas e info: solo con el token de monitoreo (MonitoreoTokenFilter).
+                        .requestMatchers("/actuator/**").hasRole("MONITOREO")
                         .requestMatchers(HttpMethod.POST,
                                 "/api/historico-congestion/recalcular",
                                 "/api/historico-congestion/recalcular-todas").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);
+                .addFilterBefore(limiteIpFilter, JwtAuthFilter.class)
+                .addFilterAfter(monitoreoFilter, JwtAuthFilter.class);
 
         return http.build();
     }

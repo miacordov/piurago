@@ -74,6 +74,13 @@ class PosicionesServiceImplTest {
     }
 
     @Test
+    void cuentaLosColaboradoresActivosDeTodaLaCiudadEnLaVentana() {
+        when(reporteGpsRepository.contarColaboradoresDesde(AHORA.minusMinutes(2))).thenReturn(3L);
+
+        assertThat(service.contarColaboradoresActivos()).isEqualTo(3L);
+    }
+
+    @Test
     void consultaLaVentanaDeDosMinutosPorDefecto() {
         when(rutaRepository.existsById(7L)).thenReturn(true);
         when(reporteGpsRepository.findUltimaPorColaborador(7L, AHORA.minusMinutes(2)))
