@@ -97,6 +97,14 @@ Las 10 rutas con recorrido calle por calle en la nota de la Municipalidad (RD-05
 - UPIS Villa Rica y UPIS 11 de Enero (RD-12)
 - Calle 8 de Octubre (RD-17)
 
+## Recorrido completo de PiuraTransporta (30/11/2026)
+
+Cada página `https://piuratransporta.com/ruta/<línea>` trae el recorrido de la línea por las calles, de ida y vuelta (`lineas[].tramos`, de 320 a 490 puntos). `frontend/tool/trazados_piuratransporta.py` lo extrae de sus **20 líneas**, lo simplifica a 8 m y genera `docs/datos/trazados-piuratransporta.json` y `frontend/lib/data/trazados_piuratransporta.dart`.
+
+- La app usa **primero** este recorrido. Si una línea no está en PiuraTransporta, usa el oficial de la Municipalidad (RD-12 y RD-17). La RD-07 y la RD-13 no tienen recorrido en ninguna fuente.
+- Antes, 14 líneas solo tenían de 4 a 8 lugares "propuestos". Por ejemplo, la RD-02 (Super Star) no salía de Santa Ana al Open Plaza: su punto más cercano a Santa Ana quedaba a unos 900 m. Con el recorrido completo, pasa a 55 m de Santa Ana y va por la Av. Grau.
+- Algunos paraderos del recorrido oficial quedan a más de 250 m del recorrido de PiuraTransporta: el recorrido de papel no coincide del todo con el que publica PiuraTransporta. Con recorrido, el planificador solo usa los paraderos que caen a 200 m o menos de él.
+
 ## Diferencias entre fuentes (por verificar)
 
 | Tema | piuratransporta | Otra fuente |

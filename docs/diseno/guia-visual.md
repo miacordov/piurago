@@ -171,10 +171,11 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
    - **Barra resumen:** como en Moovit, los campos se resumen en una barra "Desde … / Hasta …" con intercambiar, limpiar y **"Cambiar"** (vuelve a mostrar los campos). Así queda espacio para los resultados.
    - La mejor línea queda elegida y se dibuja en el mapa con el paradero donde se sube y el de bajada, el origen (verde), el destino (rojo) y las caminatas punteadas.
 4. Cada tarjeta, como en Moovit, muestra de arriba abajo:
+   - arriba, una insignia redonda (clave `opcion-destacada`): **"Más rápida"** (azul primario, icono de rayo) en la primera opción y **"Menos caminata"** (verde, icono de persona caminando) en la que camina al menos 150 m menos; si la más rápida también es la de menos caminata, **"Más rápida y menos caminata"**. Con una sola opción no hay insignia;
    - la **duración aproximada** del viaje en grande ("≈ 14 min", con "aprox.") y el **pasaje** a la derecha;
    - la **tira del recorrido**: 🚶 minutos a pie › [🚌 código de la línea, con su color] › 🚶 minutos a pie;
    - la línea, la empresa y el tipo de servicio;
-   - "Sube en {paradero} · {m} m a pie ({min} min)" y "Baja en {paradero} · {m} m a pie ({min} min)";
+   - "Sube en {paradero} · {m} m a pie ({min} min)" y "Baja en {paradero} · {m} m a pie ({min} min)". En Piura la combi para donde se le hace la seña, así que además de los paraderos conocidos hay un punto cada 150 m del recorrido; ese punto se nombra por el lugar conocido más cercano: "Sube en la esquina cerca de Open Plaza";
    - "Pasa cada ~{n} min";
    - si el histórico dice que la línea va lenta en esta franja, el aviso **"Tránsito lento ahora · +4 min"** (icono de semáforo en ámbar y texto oscuro: no depende solo del color);
    - en la primera opción, si gana por el tráfico (sin los datos de congestión habría ganado otra), **"Más rápida por menos tráfico"** (icono de rayo en verde);
