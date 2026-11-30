@@ -31,10 +31,7 @@ void main() {
       authService: sesion(email: 'carla@correo.com'),
       cliente: MockClient((r) async {
         pedido = r;
-        return http.Response(
-          '{"idViaje":3,"compartioGps":true}',
-          201,
-        );
+        return http.Response('{"idViaje":3,"compartioGps":true}', 201);
       }),
     );
 

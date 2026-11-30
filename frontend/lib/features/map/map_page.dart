@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../../core/theme/app_text.dart';
 import '../../data/api/almacen_sesion.dart';
 import '../../data/lugares/buscador_lugares.dart';
 import '../../data/models/lugar.dart';
+import '../../data/viajes/historial_viajes.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
@@ -178,6 +180,13 @@ class _MapPageState extends State<MapPage> {
     super.dispose();
   }
 
+  /// Al bajarse de cada bus, lo guarda en el historial (solo con cuenta;
+  /// sin cuenta o sin red no pasa nada y el viaje sigue igual).
+  void _registrarTramo(TramoTerminado tramo) {
+    if (!mounted) return;
+    unawaited(AlcanceHistorialViajes.of(context)?.registrar(tramo));
+  }
+
   void _iniciarPlanificador() {
     _planificador =
         PlanificadorViaje(
@@ -187,6 +196,7 @@ class _MapPageState extends State<MapPage> {
             reloj: widget.reloj,
           )
           ..alAvisar = _avisarBajada
+          ..alTerminarTramo = _registrarTramo
           ..cargar();
     _pasarUbicacionAlPlanificador();
   }
@@ -378,6 +388,12 @@ class _ContenidoState extends State<_Contenido> {
     if (pos != null) _viaje?.usarUbicacionActual(pos.punto);
   }
 
+  /// Como en el mapa: el tramo va al historial del registrado.
+  void _registrarTramo(TramoTerminado tramo) {
+    if (!mounted) return;
+    unawaited(AlcanceHistorialViajes.of(context)?.registrar(tramo));
+  }
+
   void _avisarBajada(AvisoBajada _) {
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.alert);
@@ -419,11 +435,14 @@ class _ContenidoState extends State<_Contenido> {
     );
     if (bajada == null || !mounted) return;
 
-    final viaje = PlanificadorViaje(
-      widget.repository,
-      almacen: widget.almacen,
-      reloj: widget.reloj,
-    )..alAvisar = _avisarBajada;
+    final viaje =
+        PlanificadorViaje(
+            widget.repository,
+            almacen: widget.almacen,
+            reloj: widget.reloj,
+          )
+          ..alAvisar = _avisarBajada
+          ..alTerminarTramo = _registrarTramo;
     await viaje.cargar();
     if (!mounted) {
       viaje.dispose();

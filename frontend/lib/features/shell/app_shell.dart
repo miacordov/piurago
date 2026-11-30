@@ -6,6 +6,7 @@ import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/api/auth_service.dart';
+import '../../data/viajes/historial_viajes.dart';
 import 'navegacion_app.dart';
 import 'shell_scaffold.dart';
 
@@ -261,7 +262,14 @@ const textoDatosQueComparto =
     'pasajeros ven la posición del bus, nunca tu nombre ni tu correo. '
     'Puedes dejar de compartir cuando quieras.';
 
-enum _AccionCuenta { acceder, cerrarSesion }
+/// Lo que guarda la cuenta, además (solo para el registrado).
+const textoHistorialDeLaCuenta =
+    'Con tu cuenta guardamos un resumen de cada viaje: la línea, el horario '
+    'y la partida y la llegada aproximadas (a unos 100 m), sin el recorrido '
+    'GPS. Lo usamos para sugerirte cuándo salir y puedes borrarlo cuando '
+    'quieras.';
+
+enum _AccionCuenta { acceder, cerrarSesion, borrarHistorial }
 
 /// Avatar de la cuenta: pasajero anónimo (ícono) o registrado (iniciales).
 /// Abre un menú con el estado de la sesión, el acceso o la salida y qué datos
@@ -278,10 +286,14 @@ class UserAvatar extends StatelessWidget {
             context: context,
             showDragHandle: true,
             backgroundColor: AppColors.surface,
+            // Con letra grande el menú no entra en media pantalla: se desliza.
+            isScrollControlled: true,
             builder: (context) => SafeArea(
-              child: _MenuCuenta(
-                email: email,
-                alElegir: (a) => Navigator.of(context).pop(a),
+              child: SingleChildScrollView(
+                child: _MenuCuenta(
+                  email: email,
+                  alElegir: (a) => Navigator.of(context).pop(a),
+                ),
               ),
             ),
           )
@@ -290,12 +302,55 @@ class UserAvatar extends StatelessWidget {
     switch (accion) {
       case _AccionCuenta.acceder:
         unawaited(Navigator.of(context).pushNamed(AppRoutes.login));
+      case _AccionCuenta.borrarHistorial:
+        await _borrarHistorial(context);
       case _AccionCuenta.cerrarSesion:
         await auth?.cerrarSesion();
         // Vuelve a una sesión anónima (sin esperar: puede no haber red).
         unawaited(auth?.obtenerToken());
         if (context.mounted) abrirMapa(context);
     }
+  }
+
+  /// Pide confirmación y borra el historial de viajes de la cuenta.
+  Future<void> _borrarHistorial(BuildContext context) async {
+    final historial = AlcanceHistorialViajes.of(context);
+    if (historial == null) return;
+    final mensajes = ScaffoldMessenger.of(context);
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('¿Borrar tu historial de viajes?'),
+        content: const Text(
+          'Se borran todos tus viajes guardados. Tus lugares y tu cuenta no '
+          'cambian.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogo).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(dialogo).pop(true),
+            child: const Text('Borrar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+    final borrados = await historial.borrar();
+    mensajes.showSnackBar(
+      SnackBar(
+        content: Text(
+          borrados == null
+              ? 'No pudimos borrar tu historial. Inténtalo de nuevo.'
+              : borrados == 1
+              ? 'Borramos 1 viaje de tu historial'
+              : 'Borramos $borrados viajes de tu historial',
+        ),
+      ),
+    );
   }
 
   Future<_AccionCuenta?> _menuDesplegable(BuildContext context, String? email) {
@@ -410,13 +465,22 @@ class _MenuCuenta extends StatelessWidget {
             ),
           ),
           const Divider(height: 1, color: AppColors.border),
-          if (registrado)
+          if (registrado) ...[
+            if (AlcanceHistorialViajes.of(context) != null)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_sweep_outlined,
+                  color: AppColors.text,
+                ),
+                title: const Text('Borrar mi historial de viajes'),
+                onTap: () => alElegir(_AccionCuenta.borrarHistorial),
+              ),
             ListTile(
               leading: const Icon(Icons.logout, color: AppColors.text),
               title: const Text('Cerrar sesión'),
               onTap: () => alElegir(_AccionCuenta.cerrarSesion),
-            )
-          else
+            ),
+          ] else
             ListTile(
               leading: const Icon(Icons.login, color: AppColors.primary),
               title: const Text('Iniciar sesión / Crear cuenta'),
@@ -446,6 +510,11 @@ class _MenuCuenta extends StatelessWidget {
               ],
             ),
           ),
+          if (registrado)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(textoHistorialDeLaCuenta, style: AppText.body),
+            ),
         ],
       ),
     );

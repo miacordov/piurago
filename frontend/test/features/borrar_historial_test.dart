@@ -50,28 +50,26 @@ Future<List<http.Request>> abrir(
 }
 
 void main() {
-  testWidgets(
-    'con cuenta se puede borrar el historial, previa confirmación',
-    (tester) async {
-      final pedidos = await abrir(
-        tester,
-        sesion(email: 'carla@correo.com'),
-        tamano: tamanos.currentValue!,
-      );
+  testWidgets('con cuenta se puede borrar el historial, previa confirmación', (
+    tester,
+  ) async {
+    final pedidos = await abrir(
+      tester,
+      sesion(email: 'carla@correo.com'),
+      tamano: tamanos.currentValue!,
+    );
 
-      await tester.tap(find.text('Borrar mi historial de viajes'));
-      await tester.pumpAndSettle();
-      expect(find.text('¿Borrar tu historial de viajes?'), findsOneWidget);
-      expect(pedidos, isEmpty);
+    await tester.tap(find.text('Borrar mi historial de viajes'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Borrar tu historial de viajes?'), findsOneWidget);
+    expect(pedidos, isEmpty);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Borrar'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Borrar'));
+    await tester.pumpAndSettle();
 
-      expect(pedidos.single.method, 'DELETE');
-      expect(find.text('Borramos 3 viajes de tu historial'), findsOneWidget);
-    },
-    variant: tamanos,
-  );
+    expect(pedidos.single.method, 'DELETE');
+    expect(find.text('Borramos 3 viajes de tu historial'), findsOneWidget);
+  }, variant: tamanos);
 
   testWidgets('"Cancelar" no borra nada', (tester) async {
     final pedidos = await abrir(tester, sesion(email: 'carla@correo.com'));

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
@@ -26,7 +28,22 @@ class TramoTerminado {
   /// Minutos a bordo (al menos 1).
   final int minutos;
 
-  Map<String, Object?> toJson() => throw UnimplementedError();
+  Map<String, Object?> toJson() => {
+    'idRuta': idRuta,
+    'idParaderoSubida': ?idParaderoSubida,
+    'idParaderoBajada': ?idParaderoBajada,
+    if (partida case final p?) ...{
+      'partidaNombre': p.nombre,
+      'partidaLatitud': p.posicion.latitude,
+      'partidaLongitud': p.posicion.longitude,
+    },
+    if (llegada case final l?) ...{
+      'llegadaNombre': l.nombre,
+      'llegadaLatitud': l.posicion.latitude,
+      'llegadaLongitud': l.posicion.longitude,
+    },
+    'minutos': minutos,
+  };
 }
 
 /// Historial de viajes del registrado en el backend (`/api/viajes`).
@@ -42,11 +59,49 @@ class HistorialViajes {
   final Uri baseUrl;
   final AuthService authService;
 
+  static const _espera = Duration(seconds: 15);
+
+  Uri get _url => baseUrl.replace(path: '/api/viajes');
+
+  Future<Map<String, String>> _cabeceras() async {
+    final token = await authService.obtenerToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
+
   /// Registra el tramo si hay cuenta; sin cuenta no hace nada y da false.
-  Future<bool> registrar(TramoTerminado tramo) async => false;
+  /// Un fallo de red no interrumpe el viaje: también da false.
+  Future<bool> registrar(TramoTerminado tramo) async {
+    if (!authService.esRegistrado) return false;
+    try {
+      final r = await cliente
+          .post(
+            _url,
+            headers: await _cabeceras(),
+            body: jsonEncode(tramo.toJson()),
+          )
+          .timeout(_espera);
+      return r.statusCode == 201 || r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// "Borrar mi historial": cuántos viajes borró, o null si no se pudo.
-  Future<int?> borrar() async => null;
+  Future<int?> borrar() async {
+    try {
+      final r = await cliente
+          .delete(_url, headers: await _cabeceras())
+          .timeout(_espera);
+      if (r.statusCode != 200) return null;
+      return ((jsonDecode(r.body) as Map<String, dynamic>)['borrados'] as num?)
+          ?.toInt();
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 /// Da [HistorialViajes] a la app (se pone en MaterialApp.builder).

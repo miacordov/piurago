@@ -450,6 +450,27 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Momento en que arrancó el viaje, para la duración real del resumen.
   DateTime? _inicioViaje;
 
+  /// Momento en que subió al bus del tramo en curso.
+  DateTime? _inicioABordo;
+
+  void _terminarTramo(TramoBus tramo) {
+    final inicio = _inicioABordo;
+    _inicioABordo = null;
+    final aviso = alTerminarTramo;
+    if (inicio == null || aviso == null) return;
+    final minutos = _reloj().difference(inicio).inMinutes;
+    aviso(
+      TramoTerminado(
+        idRuta: tramo.ruta.idRuta,
+        idParaderoSubida: tramo.sube.idParadero,
+        idParaderoBajada: tramo.baja.idParadero,
+        partida: _origen,
+        llegada: _destino,
+        minutos: minutos < 1 ? 1 : minutos,
+      ),
+    );
+  }
+
   /// Minutos transcurridos desde que arrancó el viaje (null si no hay viaje).
   int? get duracionMinutos {
     final inicio = _inicioViaje;
@@ -491,6 +512,7 @@ class PlanificadorViaje extends ChangeNotifier {
     _tramo = 0;
     _agradecerCompartir = false;
     _inicioViaje = _reloj();
+    _inicioABordo = _inicioViaje;
     _limpiarABordo();
     _detenerCompartir();
     final aqui = _ubicacionActual;
@@ -504,6 +526,7 @@ class PlanificadorViaje extends ChangeNotifier {
   void avanzarPaso() {
     final paso = _paso;
     if (paso == null || paso == PasoViaje.llegaste) return;
+    final tramoAntes = tramoEnCurso;
     final transbordo = _elegida?.esTransbordo == true;
     _paso = switch (paso) {
       PasoViaje.caminarAlParadero => PasoViaje.esperarBus,
@@ -520,6 +543,10 @@ class PlanificadorViaje extends ChangeNotifier {
     // Al bajar (se deja el paso "a bordo") se detiene el reporte y se agradece.
     if (paso == PasoViaje.aBordo && _paso != PasoViaje.aBordo) {
       _detenerCompartir(agradecer: true);
+      if (tramoAntes != null) _terminarTramo(tramoAntes);
+    }
+    if (paso != PasoViaje.aBordo && _paso == PasoViaje.aBordo) {
+      _inicioABordo = _reloj();
     }
     final aqui = _ubicacionActual;
     if (_paso == PasoViaje.aBordo && aqui != null) {

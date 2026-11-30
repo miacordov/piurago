@@ -122,7 +122,13 @@ class PiuraGoApp extends StatelessWidget {
       // El avatar de cualquier pantalla se actualiza al entrar o salir.
       builder: (context, child) => AlcanceCuenta(
         notifier: authService,
-        child: AlcanceMisLugares(notifier: misLugares, child: child!),
+        child: AlcanceMisLugares(
+          notifier: misLugares,
+          child: AlcanceHistorialViajes(
+            historial: historialViajes,
+            child: child!,
+          ),
+        ),
       ),
       routes: {
         AppRoutes.login: (_) => LoginPage(authService: authService),

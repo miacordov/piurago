@@ -12,6 +12,7 @@ import 'data/lugares/lugares_piura.dart';
 import 'data/lugares/mis_lugares.dart';
 import 'data/lugares/photon_buscador_lugares.dart';
 import 'data/rutas_repository.dart';
+import 'data/viajes/historial_viajes.dart';
 
 /// Con --dart-define=DATOS_PRUEBA=true el buscador de lugares y rutas no usa la red.
 const _datosPrueba = bool.fromEnvironment('DATOS_PRUEBA');
@@ -63,6 +64,9 @@ Future<void> main() async {
     authService: _datosPrueba ? null : authService,
   );
   unawaited(misLugares.cargar());
+  final historialViajes = _datosPrueba
+      ? null
+      : HistorialViajes(baseUrl: Uri.parse(_urlApi), authService: authService);
 
   runApp(
     PiuraGoApp(
@@ -72,6 +76,7 @@ Future<void> main() async {
       lugaresConocidos: lugaresPiura,
       almacen: AlmacenSesionSegura(),
       misLugares: misLugares,
+      historialViajes: historialViajes,
     ),
   );
 }
