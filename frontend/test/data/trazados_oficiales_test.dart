@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/data/models/ruta.dart';
 import 'package:piurago/data/rutas_repository.dart';
+import 'package:piurago/data/trazados_oficiales.dart';
 import 'package:piurago/features/viaje/busqueda_viaje.dart';
 
 /// Rutas con recorrido oficial de la Municipalidad Provincial de Piura (nota
@@ -40,7 +41,9 @@ void main() {
   for (final codigo in codigosOficiales) {
     test('$codigo: trazado por las calles y paraderos sobre él', () async {
       final ruta = await linea(codigo);
-      final trazado = await repositorio.trazado(ruta.idRuta);
+      // Los datos oficiales por su cuenta: la app usa primero el recorrido
+      // de PiuraTransporta (ver trazados_piuratransporta_test.dart).
+      final trazado = trazadosOficiales[ruta.idRuta]!;
       final paraderos = await repositorio.paraderos(ruta.idRuta);
 
       expect(trazado.length, greaterThan(10), reason: codigo);
@@ -69,11 +72,17 @@ void main() {
     });
   }
 
-  test('las rutas sin recorrido oficial no tienen trazado', () async {
-    for (final codigo in ['I-18', 'RD-01', 'RD-02', 'RD-07', 'RD-13']) {
-      expect(await repositorio.trazado((await linea(codigo)).idRuta), isEmpty);
-    }
-  });
+  test(
+    'solo las líneas que no están en ninguna fuente quedan sin trazado',
+    () async {
+      for (final codigo in ['RD-07', 'RD-13']) {
+        expect(
+          await repositorio.trazado((await linea(codigo)).idRuta),
+          isEmpty,
+        );
+      }
+    },
+  );
 
   test('empresa y extremos siguen a la Municipalidad', () async {
     expect((await linea('RD-11')).empresa, 'Santo Toribio de Mogrovejo');

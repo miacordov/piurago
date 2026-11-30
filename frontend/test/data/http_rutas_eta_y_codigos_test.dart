@@ -138,12 +138,17 @@ void main() {
     test(
       'el id del backend no se confunde con el id local de otra ruta',
       () async {
-        // El id 22 es RD-12 en los datos locales, pero en el backend es I-18,
-        // que no tiene trazado oficial.
+        // El id 22 es RD-12 en los datos locales, pero en el backend es I-18:
+        // sale el recorrido de la I-18, no el de la RD-12.
+        const local = FakeRutasRepository();
+        final rutas = await local.listar();
+        final i18 = rutas.firstWhere((r) => r.codigo == 'I-18');
+        final rd12 = rutas.firstWhere((r) => r.codigo == 'RD-12');
         final repo = repositorio((_) async => json(rutasBackend));
         await repo.listar();
 
-        expect(await repo.trazado(22), isEmpty);
+        expect(await repo.trazado(22), await local.trazado(i18.idRuta));
+        expect(await repo.trazado(22), isNot(await local.trazado(rd12.idRuta)));
       },
     );
 

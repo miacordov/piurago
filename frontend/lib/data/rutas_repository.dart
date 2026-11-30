@@ -10,6 +10,7 @@ import 'models/ruta.dart';
 import 'models/velocidades_congestion.dart';
 import 'paraderos_propuestos.dart';
 import 'trazados_oficiales.dart';
+import 'trazados_piuratransporta.dart';
 
 /// Fuente de las rutas. Hoy hay una implementación con datos locales; la
 /// versión que llama al backend se agrega después con la misma interfaz.
@@ -134,9 +135,13 @@ class FakeRutasRepository implements RutasRepository {
       paraderosPropuestos[idRuta] ??
       const <Paradero>[];
 
+  /// El recorrido completo (ida y vuelta) de PiuraTransporta; si la línea no
+  /// está ahí, el oficial de la Municipalidad (de un solo sentido).
   @override
   Future<List<LatLng>> trazado(int idRuta) async =>
-      trazadosOficiales[idRuta] ?? const <LatLng>[];
+      trazadosPiuraTransporta[idRuta] ??
+      trazadosOficiales[idRuta] ??
+      const <LatLng>[];
 
   @override
   bool get esDemostracion => true;

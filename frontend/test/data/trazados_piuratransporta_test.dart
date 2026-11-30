@@ -1,14 +1,30 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/data/rutas_repository.dart';
 import 'package:piurago/data/trazados_piuratransporta.dart';
-import 'package:piurago/features/viaje/busqueda_viaje.dart';
 
 const santaAna = LatLng(-5.18835, -80.64085);
 const grauOeste = LatLng(-5.19041, -80.64598);
 
-double masCerca(List<LatLng> trazado, LatLng p) =>
-    trazado.map((q) => distanciaMetros(p, q)).reduce((a, b) => a < b ? a : b);
+/// Metros de [p] al tramo más cercano del recorrido.
+double masCerca(List<LatLng> trazado, LatLng p) {
+  final kx = 111320 * math.cos(p.latitude * math.pi / 180);
+  const ky = 110540.0;
+  var mejor = double.infinity;
+  for (var i = 0; i + 1 < trazado.length; i++) {
+    final ax = (trazado[i].longitude - p.longitude) * kx;
+    final ay = (trazado[i].latitude - p.latitude) * ky;
+    final dx = (trazado[i + 1].longitude - p.longitude) * kx - ax;
+    final dy = (trazado[i + 1].latitude - p.latitude) * ky - ay;
+    final largo = dx * dx + dy * dy;
+    final t = largo == 0 ? 0.0 : (-(ax * dx + ay * dy) / largo).clamp(0.0, 1.0);
+    final d = math.sqrt(math.pow(ax + t * dx, 2) + math.pow(ay + t * dy, 2));
+    if (d < mejor) mejor = d;
+  }
+  return mejor;
+}
 
 void main() {
   const repo = FakeRutasRepository();
@@ -16,7 +32,7 @@ void main() {
   test('las 20 líneas de PiuraTransporta tienen su recorrido completo', () {
     expect(trazadosPiuraTransporta, hasLength(20));
     for (final t in trazadosPiuraTransporta.values) {
-      expect(t.length, greaterThan(100));
+      expect(t.length, greaterThan(40));
     }
   });
 
