@@ -1467,6 +1467,146 @@
           }
         }
       ]
+    },
+    {
+      "name": "08 Historial de viajes",
+      "item": [
+        {
+          "name": "Registrar un viaje (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('dice si compartió el GPS', () => pm.expect(pm.response.json().compartioGps).to.be.a('boolean'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": {{idRuta}},\n  \"partidaNombre\": \"Casa\",\n  \"partidaLatitud\": -5.1945,\n  \"partidaLongitud\": -80.6328,\n  \"llegadaNombre\": \"UTP\",\n  \"llegadaLatitud\": -5.1789,\n  \"llegadaLongitud\": -80.6543,\n  \"minutos\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "La app lo llama al bajarse del bus. El servidor fija el fin (ahora) y el inicio (fin - minutos, de 1 a 240), y cuenta los reportes GPS de esa línea en ese rato. idParaderoSubida e idParaderoBajada son opcionales y deben ser de la línea. La partida y la llegada son opcionales y se guardan redondeadas a 3 decimales (unos 100 m). Hasta 30 viajes por día."
+          }
+        },
+        {
+          "name": "Registrar un viaje como anónimo: 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idRuta\": {{idRuta}},\n  \"partidaNombre\": \"Casa\",\n  \"partidaLatitud\": -5.1945,\n  \"partidaLongitud\": -80.6328,\n  \"llegadaNombre\": \"UTP\",\n  \"llegadaLatitud\": -5.1789,\n  \"llegadaLongitud\": -80.6543,\n  \"minutos\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borrar mi historial (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('dice cuántos borró', () => pm.expect(pm.response.json().borrados).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -113,6 +113,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/historico-congestion/exportar").hasRole("REGISTRADO")
                         // "Mis lugares" en la cuenta: el anónimo los guarda en su dispositivo.
                         .requestMatchers("/api/lugares-guardados", "/api/lugares-guardados/**").hasRole("REGISTRADO")
+                        // Historial de viajes: solo de quien tiene cuenta.
+                        .requestMatchers("/api/viajes", "/api/viajes/**").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);

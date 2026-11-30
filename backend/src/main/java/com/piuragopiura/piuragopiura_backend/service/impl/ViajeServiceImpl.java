@@ -1,6 +1,12 @@
 package com.piuragopiura.piuragopiura_backend.service.impl;
 
 import com.piuragopiura.piuragopiura_backend.dto.ViajeRequestDTO;
+import com.piuragopiura.piuragopiura_backend.exception.RecursoNoEncontradoException;
+import com.piuragopiura.piuragopiura_backend.exception.SoloRegistradosException;
+import com.piuragopiura.piuragopiura_backend.model.Paradero;
+import com.piuragopiura.piuragopiura_backend.model.Ruta;
+import com.piuragopiura.piuragopiura_backend.model.Usuario;
+import com.piuragopiura.piuragopiura_backend.model.UsuarioRegistrado;
 import com.piuragopiura.piuragopiura_backend.model.Viaje;
 import com.piuragopiura.piuragopiura_backend.repository.ParaderoRepository;
 import com.piuragopiura.piuragopiura_backend.repository.ReporteGpsRepository;
@@ -10,6 +16,11 @@ import com.piuragopiura.piuragopiura_backend.repository.ViajeRepository;
 import com.piuragopiura.piuragopiura_backend.service.ViajeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
 
 import java.time.Clock;
 import java.time.ZoneId;
@@ -20,6 +31,8 @@ public class ViajeServiceImpl implements ViajeService {
     static final int MAX_MINUTOS = 240;
     static final int MAX_VIAJES_POR_DIA = 30;
     static final int MAX_NOMBRE = 80;
+    /** 3 decimales de grado son unos 110 m. */
+    static final int DECIMALES = 3;
 
     private final ViajeRepository viajeRepository;
     private final UsuarioRepository usuarioRepository;
@@ -49,12 +62,80 @@ public class ViajeServiceImpl implements ViajeService {
     }
 
     @Override
-    public Viaje registrar(Long idUsuario, ViajeRequestDTO viaje) {
-        throw new UnsupportedOperationException("pendiente");
+    @Transactional
+    public Viaje registrar(Long idUsuario, ViajeRequestDTO pedido) {
+        Integer minutos = pedido.minutos();
+        if (minutos == null || minutos < 1 || minutos > MAX_MINUTOS) {
+            throw new IllegalArgumentException(
+                    "La duración del viaje debe estar entre 1 y " + MAX_MINUTOS + " minutos");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado: " + idUsuario));
+        if (!(usuario instanceof UsuarioRegistrado)) {
+            throw new SoloRegistradosException("Crea tu cuenta gratis para guardar tus viajes");
+        }
+        Ruta ruta = rutaRepository.findById(pedido.idRuta())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Ruta no encontrada: " + pedido.idRuta()));
+
+        LocalDateTime fin = LocalDateTime.now(reloj);
+        if (viajeRepository.countByUsuarioIdUsuarioAndInicioGreaterThanEqual(
+                idUsuario, fin.toLocalDate().atStartOfDay()) >= MAX_VIAJES_POR_DIA) {
+            throw new IllegalArgumentException("Ya registraste " + MAX_VIAJES_POR_DIA + " viajes hoy");
+        }
+
+        Viaje viaje = new Viaje();
+        viaje.setUsuario(usuario);
+        viaje.setRuta(ruta);
+        viaje.setParaderoSubida(paraderoDe(ruta, pedido.idParaderoSubida()));
+        viaje.setParaderoBajada(paraderoDe(ruta, pedido.idParaderoBajada()));
+        Lugar partida = lugar("La partida", pedido.partidaNombre(), pedido.partidaLatitud(), pedido.partidaLongitud());
+        Lugar llegada = lugar("La llegada", pedido.llegadaNombre(), pedido.llegadaLatitud(), pedido.llegadaLongitud());
+        viaje.setPartidaNombre(partida.nombre());
+        viaje.setPartidaLatitud(partida.latitud());
+        viaje.setPartidaLongitud(partida.longitud());
+        viaje.setLlegadaNombre(llegada.nombre());
+        viaje.setLlegadaLatitud(llegada.latitud());
+        viaje.setLlegadaLongitud(llegada.longitud());
+        viaje.setFin(fin);
+        viaje.setInicio(fin.minusMinutes(minutos));
+        viaje.setReportesGps((int) reporteGpsRepository.countByUsuario_IdUsuarioAndRuta_IdRutaAndFechaHoraBetween(
+                idUsuario, ruta.getIdRuta(), viaje.getInicio(), fin));
+        return viajeRepository.save(viaje);
+    }
+
+    private Paradero paraderoDe(Ruta ruta, Long idParadero) {
+        if (idParadero == null) return null;
+        Paradero paradero = paraderoRepository.findById(idParadero)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Paradero no encontrado: " + idParadero));
+        if (paradero.getRuta() == null || !ruta.getIdRuta().equals(paradero.getRuta().getIdRuta())) {
+            throw new IllegalArgumentException(
+                    "El paradero " + idParadero + " no es de la línea " + ruta.getIdRuta());
+        }
+        return paradero;
+    }
+
+    private record Lugar(String nombre, BigDecimal latitud, BigDecimal longitud) { }
+
+    /**
+     * Partida o llegada: opcional, pero con latitud y longitud juntas y dentro de
+     * Perú. Se redondea a 3 decimales (unos 100 m): alcanza para reconocer el
+     * viaje de siempre y calcular la caminata sin guardar la puerta exacta.
+     */
+    private static Lugar lugar(String cual, String nombre, BigDecimal latitud, BigDecimal longitud) {
+        if ((latitud == null) != (longitud == null)) {
+            throw new IllegalArgumentException(cual + " necesita latitud y longitud");
+        }
+        String texto = nombre == null || nombre.isBlank() ? null : nombre.strip();
+        if (texto != null && texto.length() > MAX_NOMBRE) texto = texto.substring(0, MAX_NOMBRE);
+        if (latitud == null) return new Lugar(texto, null, null);
+        CoordenadasPeru.validar(latitud, longitud);
+        return new Lugar(texto, latitud.setScale(DECIMALES, RoundingMode.HALF_UP),
+                longitud.setScale(DECIMALES, RoundingMode.HALF_UP));
     }
 
     @Override
+    @Transactional
     public int borrarHistorial(Long idUsuario) {
-        throw new UnsupportedOperationException("pendiente");
+        return viajeRepository.borrarDelUsuario(idUsuario);
     }
 }
