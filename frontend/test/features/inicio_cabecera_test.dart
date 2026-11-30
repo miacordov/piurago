@@ -83,7 +83,7 @@ void main() {
       ))
         ...capa.polylines,
     ];
-    expect(lineas.where((l) => l.color == AppColors.accent), isNotEmpty);
+    expect(lineas.where((l) => l.color == AppColors.ambarMapa), isNotEmpty);
     expect(lineas.first.points.length, greaterThan(10));
     expect(
       find.descendant(
@@ -151,7 +151,7 @@ void main() {
 
   test('el degradado da contraste AA al texto sobre cualquier tesela', () {
     final (izquierda, _) = coloresDegradadoCabecera;
-    for (final tesela in [Colors.white, Colors.black, AppColors.accent]) {
+    for (final tesela in [Colors.white, Colors.black, AppColors.ambarMapa]) {
       final fondo = Color.alphaBlend(izquierda, tesela);
       expect(_contraste(Colors.white, fondo), greaterThanOrEqualTo(4.5));
       expect(
@@ -160,7 +160,7 @@ void main() {
       );
     }
     final (_, abajo) = coloresDegradadoCabecera;
-    for (final tesela in [Colors.white, AppColors.accent]) {
+    for (final tesela in [Colors.white, AppColors.ambarMapa]) {
       expect(
         _contraste(Colors.white, Color.alphaBlend(abajo, tesela)),
         greaterThanOrEqualTo(4.5),

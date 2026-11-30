@@ -27,10 +27,30 @@ double _radio(ButtonStyle estilo) {
 }
 
 void main() {
-  test('el acento es el ámbar Piura y se lee con texto oscuro encima', () {
-    expect(AppColors.accent, const Color(0xFFF5A524));
+  test('el acento es el celeste de los íconos, con índigo oscuro encima', () {
+    expect(AppColors.accent, AppColors.primarySoft);
+    expect(AppColors.onAccent, AppColors.primaryDark);
     expect(_contraste(AppColors.onAccent, AppColors.accent), greaterThan(4.5));
-    expect(_contraste(Colors.white, AppColors.accent), lessThan(4.5));
+    expect(
+      _contraste(AppColors.accentText, AppColors.accentTile),
+      greaterThan(4.5),
+    );
+  });
+
+  test('el ámbar solo queda en las cabeceras con mapa', () {
+    expect(AppColors.ambarMapa, const Color(0xFFF5A524));
+    final conAmbar = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            !f.path.endsWith('app_colors.dart') &&
+            RegExp(
+              r'ambarMapa|F5A524',
+              caseSensitive: false,
+            ).hasMatch(f.readAsStringSync()))
+          f.path.replaceAll(r'\', '/'),
+    ];
+    expect(conAmbar, ['lib/features/map/cabecera_mapa.dart']);
   });
 
   test('los botones son redondeados y miden al menos 48 px', () {
