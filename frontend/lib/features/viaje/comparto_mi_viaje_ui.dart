@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../../core/compartir_o_copiar.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
@@ -28,7 +28,8 @@ class BotonCompartirViaje extends StatelessWidget {
     }
     final mensajes = ScaffoldMessenger.of(context);
     final compartirTexto =
-        AlcanceComparteMiViaje.compartirDe(context) ?? _menuDelSistema;
+        AlcanceComparteMiViaje.compartirDe(context) ??
+        (texto) => compartirOCopiar(context, texto);
     final enlace = await comparte.empezar(planificador);
     if (enlace == null) {
       mensajes.showSnackBar(
@@ -40,14 +41,6 @@ class BotonCompartirViaje extends StatelessWidget {
     }
     final destino = planificador.destino?.nombre ?? 'mi destino';
     await compartirTexto('Sigue mi viaje a $destino en PiuraGo: $enlace');
-  }
-
-  static Future<void> _menuDelSistema(String texto) async {
-    try {
-      await SharePlus.instance.share(ShareParams(text: texto));
-    } catch (_) {
-      // Sin menú de compartir: el enlace sigue activo igual.
-    }
   }
 
   @override
