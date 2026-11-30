@@ -6,7 +6,9 @@ import '../../data/lugares/indice_lugares.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/lugar.dart';
 import '../../data/models/paradero.dart';
+import '../../data/models/resumen_congestion.dart';
 import '../../data/models/ruta.dart';
+import '../../data/models/velocidades_congestion.dart';
 
 export '../../data/lugares/indice_lugares.dart';
 export '../../data/models/lugar.dart';
@@ -26,8 +28,17 @@ const caminataMaximaMetros = 600.0;
 const velocidadCaminataMetrosPorMinuto = 80.0;
 
 /// Velocidad media de una combi en Piura con paradas y tráfico (unos
-/// 18 km/h), para estimar cuánto dura el tramo en bus.
+/// 18 km/h), para estimar cuánto dura el tramo en bus cuando no hay datos de
+/// congestión de la línea.
 const velocidadBusMetrosPorMinuto = 300.0;
+
+/// La misma velocidad por defecto, en km/h.
+const velocidadBusPorDefectoKmh = 18.0;
+
+/// Límites a la velocidad del histórico: más lento o más rápido que esto es
+/// un dato raro (pocos viajes, GPS con ruido) y se recorta.
+const velocidadBusMinimaKmh = 5.0;
+const velocidadBusMaximaKmh = 40.0;
 
 /// El bus no va en línea recta: el recorrido por las calles es, en
 /// promedio, un 30 % más largo que la distancia entre paraderos.
@@ -162,6 +173,10 @@ class OpcionViaje {
     this.paraderosIntermedios = const [],
     this.haciaDonde,
     this.fueraDeHorario = false,
+    this.velocidadKmh,
+    this.nivelTrafico,
+    this.tramoMasLento,
+    this.masRapidaPorMenosTrafico = false,
   });
 
   final Ruta ruta;
@@ -186,19 +201,44 @@ class OpcionViaje {
   /// La línea no atiende a la hora de la búsqueda (ver [enServicio]).
   final bool fueraDeHorario;
 
+  /// Velocidad de la línea en esta franja según el histórico (de los tramos
+  /// del viaje si se midieron), ya limitada entre [velocidadBusMinimaKmh] y
+  /// [velocidadBusMaximaKmh]. Null si no hay datos: se usa
+  /// [velocidadBusPorDefectoKmh] y el tiempo en bus es estimado.
+  final double? velocidadKmh;
+
+  /// Nivel de congestión de la línea en la franja, si se conoce.
+  final NivelCongestion? nivelTrafico;
+
+  /// Paradero donde empieza el tramo más lento del viaje (congestión alta),
+  /// o null si ninguno lo es.
+  final String? tramoMasLento;
+
+  /// Es la primera opción y gana por el tráfico: sin los datos de congestión
+  /// habría ganado otra.
+  final bool masRapidaPorMenosTrafico;
+
   /// La misma opción con la próxima unidad [eta].
-  OpcionViaje conEta(Eta? eta) => OpcionViaje(
-    ruta: ruta,
-    sube: sube,
-    baja: baja,
-    metrosSubida: metrosSubida,
-    metrosBajada: metrosBajada,
-    metrosPorTrazado: metrosPorTrazado,
-    eta: eta,
-    paraderosIntermedios: paraderosIntermedios,
-    haciaDonde: haciaDonde,
-    fueraDeHorario: fueraDeHorario,
-  );
+  OpcionViaje conEta(Eta? eta) => _copia(eta: eta);
+
+  OpcionViaje _copia({required Eta? eta, bool? masRapidaPorMenosTrafico}) =>
+      OpcionViaje(
+        ruta: ruta,
+        sube: sube,
+        baja: baja,
+        metrosSubida: metrosSubida,
+        metrosBajada: metrosBajada,
+        metrosPorTrazado: metrosPorTrazado,
+        eta: eta,
+        paraderosIntermedios: paraderosIntermedios,
+        haciaDonde: haciaDonde,
+        fueraDeHorario: fueraDeHorario,
+        velocidadKmh: velocidadKmh,
+        nivelTrafico: nivelTrafico,
+        tramoMasLento: tramoMasLento,
+        masRapidaPorMenosTrafico:
+            masRapidaPorMenosTrafico ?? this.masRapidaPorMenosTrafico,
+      );
 
   /// Caminata del origen al paradero de subida.
   final double metrosSubida;
@@ -230,8 +270,28 @@ class OpcionViaje {
       metrosPorTrazado ??
       distanciaMetros(posicionDe(sube), posicionDe(baja)) * factorRecorridoBus;
 
-  /// Minutos del tramo en bus a [velocidadBusMetrosPorMinuto].
-  int get minutosEnBus => (metrosEnBus / velocidadBusMetrosPorMinuto).ceil();
+  /// El tiempo en bus no sale del histórico de la línea sino de
+  /// [velocidadBusPorDefectoKmh].
+  bool get tiempoEnBusEstimado => velocidadKmh == null;
+
+  /// Minutos del tramo en bus a [velocidadKmh] o, sin datos, a
+  /// [velocidadBusMetrosPorMinuto].
+  int get minutosEnBus {
+    final kmh = velocidadKmh;
+    final metrosPorMinuto = kmh == null
+        ? velocidadBusMetrosPorMinuto
+        : kmh * 1000 / 60;
+    return (metrosEnBus / metrosPorMinuto).ceil();
+  }
+
+  /// Minutos del tramo en bus a la velocidad por defecto, sin tráfico.
+  int get _minutosEnBusSinDatos =>
+      (metrosEnBus / velocidadBusMetrosPorMinuto).ceil();
+
+  /// Minutos de más en bus por el tráfico de esta franja (0 si va igual o
+  /// más rápido que lo normal).
+  int get minutosDemoraPorTrafico =>
+      math.max(0, minutosEnBus - _minutosEnBusSinDatos);
 
   /// Duración aproximada de todo el viaje, de puerta a puerta.
   int get minutosTotales =>
@@ -244,6 +304,10 @@ class OpcionViaje {
   /// [esperaSupuestaMinutos].
   int get minutosParaOrdenar =>
       minutosTotales + (conoceEspera ? 0 : esperaSupuestaMinutos);
+
+  /// [minutosParaOrdenar] sin los datos de congestión.
+  int get _minutosParaOrdenarSinDatos =>
+      minutosParaOrdenar - minutosEnBus + _minutosEnBusSinDatos;
 
   double? get pasaje => ruta.pasaje;
   int? get frecuenciaMinutos => ruta.frecuenciaMinutos;
@@ -271,6 +335,7 @@ ResultadoBusqueda buscarOpciones({
   required Map<int, List<Paradero>> paraderos,
   Map<int, List<LatLng>> trazados = const {},
   DateTime? ahora,
+  VelocidadesCongestion? velocidades,
 }) {
   if (distanciaMetros(origen, destino) < distanciaParaCaminarMetros) {
     return const ResultadoBusqueda([], muyCerca: true);
@@ -288,6 +353,12 @@ ResultadoBusqueda buscarOpciones({
         metrosBajada > caminataMaximaMetros) {
       continue;
     }
+    final trafico = _traficoDelViaje(
+      velocidades?.deRuta(ruta),
+      lista,
+      sube,
+      baja,
+    );
     opciones.add(
       OpcionViaje(
         ruta: ruta,
@@ -307,11 +378,79 @@ ResultadoBusqueda buscarOpciones({
             ? ruta.puntoFinal
             : ruta.puntoInicio,
         fueraDeHorario: ahora != null && enServicio(ruta, ahora) == false,
+        velocidadKmh: trafico?.kmh,
+        nivelTrafico: trafico?.nivel,
+        tramoMasLento: trafico?.tramoMasLento,
       ),
     );
   }
   opciones.sort(compararOpciones);
-  return ResultadoBusqueda(opciones);
+  return ResultadoBusqueda(_marcarSiGanaPorTrafico(opciones));
+}
+
+/// Velocidad para el viaje de [sube] a [baja] en la [linea]: la de los
+/// tramos medidos dentro del recorrido (promedio armónico: es el que da el
+/// tiempo total cuando los tramos miden parecido) o, si no hay, la de la
+/// línea completa; limitada entre [velocidadBusMinimaKmh] y
+/// [velocidadBusMaximaKmh].
+({double kmh, NivelCongestion? nivel, String? tramoMasLento})? _traficoDelViaje(
+  VelocidadLinea? linea,
+  List<Paradero> paraderos,
+  Paradero sube,
+  Paradero baja,
+) {
+  if (linea == null) return null;
+  final desde = math.min(sube.ordenSecuencial, baja.ordenSecuencial);
+  final hasta = math.max(sube.ordenSecuencial, baja.ordenSecuencial);
+  final ordenDe = {for (final p in paraderos) p.idParadero: p.ordenSecuencial};
+  final tramos = [
+    for (final t in linea.tramos)
+      if (ordenDe[t.idParaderoDesde] case final orden?
+          when orden >= desde && orden < hasta && t.velocidadKmh > 0)
+        t,
+  ];
+  double kmh;
+  NivelCongestion? nivel = linea.nivel;
+  String? tramoMasLento;
+  if (tramos.isEmpty) {
+    kmh = linea.velocidadKmh;
+  } else {
+    kmh = tramos.length / tramos.fold(0.0, (s, t) => s + 1 / t.velocidadKmh);
+    nivel = kmh < 10
+        ? NivelCongestion.alta
+        : kmh < velocidadBusPorDefectoKmh
+        ? NivelCongestion.media
+        : NivelCongestion.baja;
+    final lento = tramos.reduce(
+      (a, b) => a.velocidadKmh <= b.velocidadKmh ? a : b,
+    );
+    if (lento.nivel == NivelCongestion.alta) tramoMasLento = lento.desde;
+  }
+  return (
+    kmh: kmh.clamp(velocidadBusMinimaKmh, velocidadBusMaximaKmh),
+    nivel: nivel,
+    tramoMasLento: tramoMasLento,
+  );
+}
+
+/// Marca la primera opción si gana por el tráfico: sin los datos de
+/// congestión, otra que también atiende habría sido más rápida.
+List<OpcionViaje> _marcarSiGanaPorTrafico(List<OpcionViaje> opciones) {
+  if (opciones.length < 2) return opciones;
+  final primera = opciones.first;
+  if (primera.fueraDeHorario || primera.tiempoEnBusEstimado) return opciones;
+  final otraGanabaSinTrafico = opciones
+      .skip(1)
+      .where((o) => !o.fueraDeHorario)
+      .any(
+        (o) =>
+            o._minutosParaOrdenarSinDatos < primera._minutosParaOrdenarSinDatos,
+      );
+  if (!otraGanabaSinTrafico) return opciones;
+  return [
+    primera._copia(eta: primera.eta, masRapidaPorMenosTrafico: true),
+    ...opciones.skip(1),
+  ];
 }
 
 /// Orden de las opciones: primero las que atienden a esta hora; luego la

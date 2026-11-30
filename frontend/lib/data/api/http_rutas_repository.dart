@@ -8,6 +8,7 @@ import '../models/eta.dart';
 import '../models/paradero.dart';
 import '../models/resumen_congestion.dart';
 import '../models/ruta.dart';
+import '../models/velocidades_congestion.dart';
 import '../rutas_repository.dart';
 import 'auth_service.dart';
 
@@ -270,6 +271,41 @@ class HttpRutasRepository
 
       if (respuesta.statusCode == 200) {
         return ResumenCongestion.fromJson(
+          jsonDecode(utf8.decode(respuesta.bodyBytes)) as Map<String, dynamic>,
+        );
+      }
+    } catch (_) {
+      // Error de red o respuesta inesperada.
+    }
+    return null;
+  }
+
+  /// Velocidades de congestión de todas las líneas en un solo pedido.
+  @override
+  Future<VelocidadesCongestion?> velocidadesCongestion({
+    String? franjaHoraria,
+    String? diaSemana,
+  }) async {
+    try {
+      final token = await authService.obtenerToken();
+      final url = _baseUrl.replace(
+        path: '/api/historico-congestion/velocidades',
+        queryParameters: {
+          'franjaHoraria': ?franjaHoraria,
+          'diaSemana': ?diaSemana,
+        },
+      );
+
+      final respuesta = await _cliente.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (respuesta.statusCode == 200) {
+        return VelocidadesCongestion.fromJson(
           jsonDecode(utf8.decode(respuesta.bodyBytes)) as Map<String, dynamic>,
         );
       }

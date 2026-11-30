@@ -5,6 +5,7 @@ import '../../data/api/almacen_sesion.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
+import '../../data/models/velocidades_congestion.dart';
 import '../../data/rutas_repository.dart';
 import 'busqueda_viaje.dart';
 import 'reportador_gps.dart';
@@ -88,6 +89,10 @@ class PlanificadorViaje extends ChangeNotifier {
   List<Ruta> _rutas = const [];
   Map<int, List<Paradero>> _paraderos = const {};
   Map<int, List<LatLng>> _trazados = const {};
+
+  /// Velocidades de congestión de la franja, pedidas una vez al cargar; null
+  /// si el repositorio no las da o el backend no respondió (se usa 18 km/h).
+  VelocidadesCongestion? _velocidades;
   List<Lugar> _catalogo = const [];
   IndiceLugares _indice = IndiceLugares(const []);
   List<Lugar> _frecuentes = const [];
@@ -242,11 +247,13 @@ class PlanificadorViaje extends ChangeNotifier {
     notifyListeners();
     try {
       final rutas = await _repository.listar();
-      final (listas, trazados) = await (
+      final (listas, trazados, velocidades) = await (
         Future.wait(rutas.map((r) => _repository.paraderos(r.idRuta))),
         Future.wait(rutas.map((r) => _repository.trazado(r.idRuta))),
+        _pedirVelocidades(),
       ).wait;
       _rutas = rutas;
+      _velocidades = velocidades;
       _paraderos = {
         for (final (i, ruta) in rutas.indexed) ruta.idRuta: listas[i],
       };
@@ -522,6 +529,7 @@ class PlanificadorViaje extends ChangeNotifier {
         paraderos: _paraderos,
         trazados: _trazados,
         ahora: _reloj(),
+        velocidades: _velocidades,
       );
       _opciones = [
         for (final o in resultado.opciones) o.conEta(_etas[o.ruta.idRuta]),
@@ -534,6 +542,18 @@ class PlanificadorViaje extends ChangeNotifier {
           : EstadoViaje.conResultados;
     }
     notifyListeners();
+  }
+
+  /// Velocidades de la franja de ahora, en un solo pedido. Si fallan, la
+  /// búsqueda sigue con la velocidad por defecto.
+  Future<VelocidadesCongestion?> _pedirVelocidades() async {
+    final repo = _repository;
+    if (repo is! FuenteCongestion) return null;
+    try {
+      return await (repo as FuenteCongestion).velocidadesCongestion();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Pide al backend la próxima unidad de las líneas que sirven y que aún no

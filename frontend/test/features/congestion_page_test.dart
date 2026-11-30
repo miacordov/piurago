@@ -7,6 +7,7 @@ import 'package:piurago/core/guardar_archivo.dart';
 import 'package:piurago/core/routes.dart';
 import 'package:piurago/core/theme/app_theme.dart';
 import 'package:piurago/data/models/resumen_congestion.dart';
+import 'package:piurago/data/models/velocidades_congestion.dart';
 import 'package:piurago/data/rutas_repository.dart';
 import 'package:piurago/features/congestion/congestion_page.dart';
 
@@ -84,6 +85,12 @@ class RepoConCongestion extends FakeRutasRepository
 
   @override
   Future<Uint8List?> exportarCongestionExcel() async => excel;
+
+  @override
+  Future<VelocidadesCongestion?> velocidadesCongestion({
+    String? franjaHoraria,
+    String? diaSemana,
+  }) async => null;
 }
 
 /// Guarda en memoria lo que la pantalla pide descargar.

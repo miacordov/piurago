@@ -4,6 +4,8 @@ import 'package:piurago/features/viaje/busqueda_viaje.dart';
 import 'package:piurago/features/viaje/planificador_viaje.dart';
 
 import 'package:piurago/data/models/eta.dart';
+import 'package:piurago/data/models/resumen_congestion.dart';
+import 'package:piurago/data/models/velocidades_congestion.dart';
 
 import 'repositorio_prueba.dart';
 
@@ -507,6 +509,51 @@ void main() {
 
       expect(p.elegida, same(elegida));
       expect(p.paso, PasoViaje.aBordo);
+    });
+  });
+
+  group('congestión en la búsqueda', () {
+    VelocidadesCongestion lentas() => VelocidadesCongestion(
+      franjaHoraria: 'TARDE_PICO',
+      diaSemana: 'VIE',
+      lineas: [
+        for (final r in rutasPrueba)
+          VelocidadLinea(
+            idRuta: r.idRuta,
+            codigoRuta: r.codigo,
+            velocidadKmh: 9,
+            nivel: NivelCongestion.alta,
+            muestras: 1,
+          ),
+      ],
+    );
+
+    test(
+      'pide las velocidades una sola vez y las usa en cada búsqueda',
+      () async {
+        final repo = RepositorioConCongestion(lentas());
+        final planificador = await cargado(repo);
+        planificador
+          ..fijarDestino(lugar(planificador, 'Hospital Sur'))
+          ..fijarOrigen(lugar(planificador, 'Mercado Central'));
+        planificador.fijarOrigen(lugar(planificador, 'Mercado Central'));
+
+        expect(repo.pedidosVelocidades, 1);
+        expect(planificador.opciones, isNotEmpty);
+        expect(planificador.opciones.first.velocidadKmh, 9);
+        expect(planificador.opciones.first.tiempoEnBusEstimado, isFalse);
+      },
+    );
+
+    test('si no llegan las velocidades busca igual con 18 km/h', () async {
+      final repo = RepositorioConCongestion(null);
+      final planificador = await cargado(repo);
+      planificador
+        ..fijarDestino(lugar(planificador, 'Hospital Sur'))
+        ..fijarOrigen(lugar(planificador, 'Mercado Central'));
+
+      expect(planificador.estado, EstadoViaje.conResultados);
+      expect(planificador.opciones.first.tiempoEnBusEstimado, isTrue);
     });
   });
 }

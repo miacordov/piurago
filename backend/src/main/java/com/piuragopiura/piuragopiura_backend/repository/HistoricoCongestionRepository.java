@@ -21,5 +21,7 @@ public interface HistoricoCongestionRepository extends JpaRepository<HistoricoCo
     );
 
     List<HistoricoCongestion> findByDiaSemana(String diaSemana);
+
+    List<HistoricoCongestion> findByFranjaHorariaAndDiaSemana(String franjaHoraria, String diaSemana);
 }
 
