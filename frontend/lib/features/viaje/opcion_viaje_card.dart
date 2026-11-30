@@ -173,6 +173,35 @@ String? textoTrafico(OpcionViaje o) {
 String? textoMasRapida(OpcionViaje o) =>
     o.masRapidaPorMenosTrafico ? 'Más rápida por menos tráfico' : null;
 
+/// Etiqueta de cada opción ("Más rápida", "Menos caminata"), en el mismo
+/// orden que [opciones].
+///
+/// La primera es la más rápida (las opciones ya vienen ordenadas por
+/// tiempo). Si otra camina al menos [ventajaCaminataMetros] menos, esa es la
+/// de menos caminata; si no, la más rápida también lo es. Con una sola
+/// opción no se destaca nada.
+List<String?> destacadas(List<OpcionViaje> opciones) {
+  final etiquetas = List<String?>.filled(opciones.length, null);
+  if (opciones.length < 2 || opciones.first.fueraDeHorario) return etiquetas;
+  var menos = 0;
+  for (final (i, o) in opciones.indexed) {
+    if (!o.fueraDeHorario && o.metrosTotales < opciones[menos].metrosTotales) {
+      menos = i;
+    }
+  }
+  final ventaja = opciones.first.metrosTotales - opciones[menos].metrosTotales;
+  if (menos != 0 && ventaja >= ventajaCaminataMetros) {
+    etiquetas[0] = 'Más rápida';
+    etiquetas[menos] = 'Menos caminata';
+  } else {
+    etiquetas[0] = 'Más rápida y menos caminata';
+  }
+  return etiquetas;
+}
+
+/// Caminar esto menos que la más rápida la vuelve "Menos caminata".
+const ventajaCaminataMetros = 150.0;
+
 /// "Más lento: saliendo de Grau": el tramo con congestión alta del viaje.
 String? textoTramoLento(OpcionViaje o) {
   final tramo = o.tramoMasLento;
@@ -192,12 +221,20 @@ class OpcionViajeCard extends StatelessWidget {
     this.elegida = false,
     this.onTap,
     this.onIniciarViaje,
+    this.onAvisame,
+    this.destacada,
   });
+
+  /// "Más rápida" o "Menos caminata" (ver [destacadas]).
+  final String? destacada;
 
   final OpcionViaje opcion;
   final bool elegida;
   final VoidCallback? onTap;
   final VoidCallback? onIniciarViaje;
+
+  /// "Avísame cuando llegue": vigila la línea hacia el paradero de subida.
+  final VoidCallback? onAvisame;
 
   @override
   Widget build(BuildContext context) {
@@ -212,22 +249,29 @@ class OpcionViajeCard extends StatelessWidget {
     final tramoLento = textoTramoLento(opcion);
     final transbordo = textoTransbordo(opcion);
     final caminataLarga = textoCaminataLarga(opcion);
+    // Elegida: borde índigo y sombra teñida; las demás, sombra suave.
     return Material(
-      color: elegida ? AppColors.background : AppColors.surface,
+      color: AppColors.surface,
+      elevation: elegida ? 8 : 2,
+      shadowColor: elegida ? const Color(0x403B5BDB) : const Color(0x22121B2D),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(22),
         side: elegida
             ? const BorderSide(color: AppColors.primary, width: 2)
-            : const BorderSide(color: AppColors.border),
+            : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (destacada case final etiqueta?) ...[
+                _Destacada(etiqueta),
+                const SizedBox(height: 8),
+              ],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -258,35 +302,43 @@ class OpcionViajeCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          children: [
+                  // El tiempo se achica antes de empujar el nombre fuera.
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text.rich(
                             TextSpan(
-                              text: '≈ ${opcion.minutosTotales} min',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.text,
-                              ),
+                              children: [
+                                TextSpan(
+                                  text: '≈ ${opcion.minutosTotales} min',
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.3,
+                                    color: AppColors.text,
+                                  ),
+                                ),
+                                const TextSpan(
+                                  text: '  aprox.',
+                                  style: AppText.small,
+                                ),
+                              ],
                             ),
-                            const TextSpan(
-                              text: '  aprox.',
-                              style: AppText.small,
-                            ),
-                          ],
+                            maxLines: 1,
+                          ),
                         ),
-                        maxLines: 1,
-                      ),
-                      if (opcion.pasaje != null)
-                        Text(
-                          'S/ ${opcion.pasaje!.toStringAsFixed(2)}',
-                          style: AppText.label,
-                        ),
-                      if (hayBusesEnVivo(opcion)) const _EnVivo(),
-                    ],
+                        if (opcion.pasaje != null)
+                          Text(
+                            'S/ ${opcion.pasaje!.toStringAsFixed(2)}',
+                            style: AppText.label,
+                          ),
+                        if (hayBusesEnVivo(opcion)) const _EnVivo(),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -392,6 +444,19 @@ class OpcionViajeCard extends StatelessWidget {
                   icon: const Icon(Icons.navigation_outlined, size: 18),
                   label: const Text('Iniciar viaje'),
                 ),
+                if (onAvisame != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const ValueKey('avisame'),
+                    onPressed: onAvisame,
+                    style: appOutlinedButtonStyle(),
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 18,
+                    ),
+                    label: const Text('Avísame cuando llegue'),
+                  ),
+                ],
               ],
             ],
           ),
@@ -455,21 +520,21 @@ class _ChipLinea extends StatelessWidget {
   Widget build(BuildContext context) {
     final colores = ColoresDeTono.de(ruta.tono);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
         color: colores.fondo,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.directions_bus, size: 15, color: colores.icono),
+          Icon(Icons.directions_bus_rounded, size: 15, color: colores.icono),
           const SizedBox(width: 4),
           Text(
             ruta.codigo ?? '—',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: colores.icono,
             ),
           ),
@@ -591,22 +656,74 @@ class _EnVivo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: 'En vivo',
-      child: const ExcludeSemantics(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.sensors, size: 14, color: AppColors.success),
-            SizedBox(width: 4),
-            Text(
-              'En vivo',
+      child: ExcludeSemantics(
+        child: Container(
+          margin: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.greenTile,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(radius: 3.5, backgroundColor: AppColors.success),
+              SizedBox(width: 5),
+              Text(
+                'En vivo',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF00592E),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Insignia "Más rápida" / "Menos caminata" arriba de la tarjeta.
+class _Destacada extends StatelessWidget {
+  const _Destacada(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final caminata = texto == 'Menos caminata';
+    // "Menos caminata" en verde suave con texto oscuro (el blanco sobre el
+    // verde no llega al contraste mínimo con letra chica).
+    final tinta = caminata ? const Color(0xFF00592E) : Colors.white;
+    return Container(
+      key: const ValueKey('opcion-destacada'),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      decoration: BoxDecoration(
+        color: caminata ? AppColors.greenTile : AppColors.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            caminata ? Icons.directions_walk_rounded : Icons.bolt_rounded,
+            size: 16,
+            color: tinta,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              texto,
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.success,
+                color: tinta,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

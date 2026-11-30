@@ -77,7 +77,12 @@ class GeolocatorServicioUbicacion extends ServicioUbicacion {
   Future<EstadoPermisoUbicacion> solicitar() async {
     final estado = await verificar();
     if (estado != EstadoPermisoUbicacion.denegado) return estado;
-    return _convertir(await Geolocator.requestPermission());
+    final respuesta = _convertir(await Geolocator.requestPermission());
+    // En web el plugin no muestra un diálogo propio: pide la posición y, ante
+    // cualquier error (cuadro cerrado, tiempo agotado, sin proveedor de
+    // ubicación), responde deniedForever aunque el permiso siga sin decidirse.
+    // Se pregunta al navegador el estado real del permiso.
+    return esWeb ? verificar() : respuesta;
   }
 
   @override
@@ -150,6 +155,10 @@ class FakeServicioUbicacion extends ServicioUbicacion {
 
   /// Envía una posición a quienes escuchan el stream.
   void emitir(PosicionUsuario posicion) => _posiciones.add(posicion);
+
+  /// Simula que el equipo no logra calcular la posición (sin señal, o el
+  /// navegador sin proveedor de ubicación).
+  void fallar() => _posiciones.addError(StateError('sin posición'));
 
   /// Termina el stream actual (como cuando el sistema corta el GPS). Las
   /// siguientes suscripciones reciben un stream nuevo.

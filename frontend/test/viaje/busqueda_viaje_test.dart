@@ -132,19 +132,20 @@ void main() {
       expect(opcion.minutosBajada, 2);
     });
 
-    test('excluye la ruta si una caminata pasa de 600 m', () {
-      expect(caminataMaximaMetros, 600);
+    test('como piuratransporta, solo líneas que pasan a 400 m o menos', () {
+      // 400 m en línea recta, medidos por las calles (x 1.3).
+      expect(caminataMaximaMetros, 400 * factorCaminata);
       final resultado = buscar(
         [ruta(1, 'Dentro'), ruta(2, 'Fuera')],
         {
-          // 456 m en línea recta, unos 593 m por las calles: entra.
+          // 389 m en línea recta del origen: entra.
           1: [
-            paraderoPrueba(1, 'Norte', -5.2041),
+            paraderoPrueba(1, 'Norte', -5.2035),
             paraderoPrueba(2, 'Sur', -5.2200),
           ],
-          // 478 m en línea recta, unos 622 m por las calles: queda fuera.
+          // 423 m en línea recta: no llega, queda fuera.
           2: [
-            paraderoPrueba(3, 'Norte', -5.2043),
+            paraderoPrueba(3, 'Norte', -5.2038),
             paraderoPrueba(4, 'Sur', -5.2200),
           ],
         },

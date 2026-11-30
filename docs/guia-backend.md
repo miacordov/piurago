@@ -663,6 +663,18 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 { "idRuta": 1, "idParadero": null, "minutosEstimados": 7.0, "velocidadPromedioKmh": null, "origen": "SIMULADO", "numeroColaboradores": 0, "confianza": "BAJA" }
 ```
 
+#### `LugarGuardadoController` (`/api/lugares-guardados`)
+
+"Mis lugares" del usuario registrado: listar, guardar (reemplaza la misma Casa, Estudio o Trabajo, o el mismo nombre) y borrar. Solo registrados; el anónimo recibe 403 y guarda sus lugares en el dispositivo. Detalle en `backend/README.md`. Necesita la migración `004_lugar_guardado.sql` aplicada en la base antes de desplegar.
+
+#### `ViajeController` (`/api/viajes`)
+
+Historial de viajes del registrado: `POST` al bajarse del bus (el servidor fija el horario y redondea la partida y la llegada a unos 100 m; no se guardan los puntos GPS del trayecto) `GET /mi-trayecto` para "Mi trayecto" (`MiTrayectoService`: viaje habitual, línea más rápida según el histórico de congestión y hora de salida), `GET /mi-mes` para "Tu mes en PiuraGo", `GET /aporte` para "Mis insignias" (puntos e insignias personales, sin ranking) y `DELETE` para "Borrar mi historial". Solo registrados. Detalle en `backend/README.md`. Necesita la migración `005_viaje.sql` aplicada antes de desplegar.
+
+#### `ViajeCompartidoController` y `ViajeCompartidoPublicoController`
+
+"Comparto mi viaje": el registrado crea un enlace temporal (3 horas) y manda solo su última posición; el contacto abre `/v/{token}` sin cuenta. La posición se borra al terminar, al vencer (tarea `CierreViajesCompartidosProgramado`) o al crear otro enlace. Detalle en `backend/README.md`. Necesita la migración `006_viaje_compartido.sql` aplicada antes de desplegar.
+
 #### `HistoricoCongestionController` (`/api/historico-congestion`)
 
 | Endpoint | Quién | Qué hace |
@@ -671,6 +683,17 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 | `POST /api/historico-congestion/recalcular?idRuta=1&franjaHoraria=MANANA_PICO&diaSemana=LUN` | **Solo registrados** | Recalcula y guarda la congestión |
 
 Los parámetros de `recalcular` van **en la URL**, no en el cuerpo. Un anónimo recibe 403.
+
+**`GET /api/historico-congestion/resumen?franjaHoraria=MANANA_PICO&diaSemana=LUN`** (cualquier token, con **adelanto** para el anónimo: ver abajo). Es la congestión de la pantalla Congestión: nivel, velocidad y demora promedio de las **líneas con datos** en la franja, las cuatro franjas del día y hasta 5 tramos críticos. Además trae:
+- `viajes`: viajes compartidos en los últimos 28 días. No hay una entidad de viaje: se cuenta cada combinación distinta de pasajero + línea + día en `reporte_gps` (consulta nativa `ReporteGpsRepository.contarViajesDesde`). La app lo muestra como "Basado en N líneas y M viajes de los últimos 28 días".
+- `actualizadoEn`: hora de Lima del último recálculo completo (`recalcularTodas`, cada hora). Se guarda **en memoria**, sin columna nueva, así que es `null` desde que el servidor arranca hasta el primer recálculo; la app entonces no muestra "Actualizado hace…".
+- En cada tramo crítico: `idRuta`, `idParaderoDesde` e `idParaderoHasta`, para que la app abra Planificar viaje entre esos paraderos ("Ver alternativas").
+
+**Congestión con adelanto.** El anónimo ve la congestión **de ahora**: sin parámetros, o con la franja y el día que corren en Lima (`HistoricoCongestionService.esDeAhora`). Si pide otra franja u otro día, recibe **403** con `{"error": "Crea tu cuenta gratis para ver cómo estará más tarde"}` (`SoloRegistradosException`), y la app le muestra la invitación a registrarse. El registrado ve cualquier franja y día. `GET /exportar` (el Excel) también es solo para registrados: el anónimo recibe 403. La idea es que la app sirva desde el primer uso y que la cuenta dé **más**: cómo estará más tarde y el Excel.
+
+La franja y el día "de ahora" salen del reloj **de Lima**, también en el resumen: antes el resumen usaba la hora del servidor, y Render corre en UTC (a las 7:30 de Lima marcaba la franja de las 12:30).
+
+Con menos de 3 líneas con datos la app presenta el nivel como **referencial** (`lineasMinimasParaNivelGeneral`): el backend no cambia, solo cómo se lee.
 
 **`GET /api/historico-congestion/velocidades?franjaHoraria=TARDE_PICO&diaSemana=VIE`** (cualquier token). Devuelve en **un solo pedido** la velocidad de todas las líneas con histórico en esa franja y ese día, para que el planificador de la app estime el tiempo en bus sin pedir línea por línea. Sin parámetros usa la franja y el día **de ahora en Lima** (el servidor corre en UTC: se convierte con `America/Lima`). Una franja o un día inválidos responden 400. Aparece solo en Swagger (`/swagger-ui.html`) porque springdoc lee el controller.
 
@@ -757,6 +780,13 @@ Todo usuario necesita un token. La única forma de obtener uno es registrarse, h
 | `POST /api/reportes-gps`, `GET /api/reportes-gps/eta/{id}` | 401 | ✅ | ✅ |
 | `GET /api/historico-congestion/ruta/{id}` | 401 | ✅ | ✅ |
 | `GET /api/historico-congestion/velocidades` | 401 | ✅ | ✅ |
+| `GET /api/historico-congestion/resumen` (franja y día de ahora) | 401 | ✅ | ✅ |
+| `GET /api/historico-congestion/resumen` (otra franja u otro día) | 401 | **403** | ✅ |
+| `GET /api/historico-congestion/exportar` | 401 | **403** | ✅ |
+| `GET`, `POST /api/lugares-guardados`, `DELETE /api/lugares-guardados/{id}` | 401 | **403** | ✅ |
+| `POST /api/viajes`, `GET /api/viajes/aporte`, `GET /api/viajes/mi-trayecto`, `GET /api/viajes/mi-mes`, `DELETE /api/viajes` | 401 | **403** | ✅ |
+| `POST /api/viajes-compartidos`, `PUT /api/viajes-compartidos/{token}/posicion`, `DELETE /api/viajes-compartidos/{token}` | 401 | **403** | ✅ (solo la dueña: si no, 404) |
+| `GET /v/{token}`, `GET /api/publico/viajes-compartidos/{token}` | ✅ | ✅ | ✅ (públicos, sin datos personales, con límite por IP) |
 | `POST /api/historico-congestion/recalcular` | 401 | **403** | ✅ |
 | `GET /actuator/health` (y `/actuator/health/**`) | ✅ | ✅ | ✅ |
 | `GET /actuator/info` | 401 | ✅ | ✅ |

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/routes.dart';
+import '../shell/navegacion_app.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/eta.dart';
@@ -62,9 +62,7 @@ class RutaCard extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () =>
-              Navigator.of(context)
-                  .pushReplacementNamed(AppRoutes.mapa, arguments: ruta.idRuta),
+          onTap: () => abrirMapa(context, idRuta: ruta.idRuta),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
             child: Row(
@@ -180,20 +178,8 @@ class ColoresDeTono {
   final Color fondo;
   final Color icono;
 
-  static ColoresDeTono de(RutaTono tono) {
-    return switch (tono) {
-      RutaTono.azul => const ColoresDeTono(
-        AppColors.blueTile,
-        AppColors.primary,
-      ),
-      RutaTono.verde => const ColoresDeTono(
-        AppColors.greenTile,
-        AppColors.success,
-      ),
-      RutaTono.naranja => const ColoresDeTono(
-        AppColors.orangeTile,
-        AppColors.warning,
-      ),
-    };
-  }
+  /// Todas las líneas con el mismo estilo índigo: el tono ya no las
+  /// distingue (lo hacen el código y la empresa).
+  static ColoresDeTono de(RutaTono tono) =>
+      const ColoresDeTono(AppColors.indigoTile, AppColors.primary);
 }

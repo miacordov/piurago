@@ -19,13 +19,32 @@ Buscar rutas, encontrar transporte a tiempo y ver reportes de tráfico, para pod
 7. Viaje finalizado (resumen con la duración real)
 8. Congestión (dashboard alimentado por los viajes confirmados)
 
-Navegación: barra lateral con Rutas, Mapa y Congestión. En móvil (menos de 760 px) la barra lateral pasa a ser un cajón con pestañas (código).
+Navegación (`lib/features/shell/`): tres secciones, **Mapa**, **Líneas** y **Congestión**.
+- En pantallas anchas (760 px o más): barra lateral y barra superior ("Piura, Perú" como etiqueta, "Modo demostración" y el avatar).
+- En el celular: barra superior con el logo y el avatar, y **barra de navegación inferior** (`NavigationBar` de Material 3) con la sección activa resaltada. Ya no hay menú desplegable (Drawer). Captura: `capturas-app/p8-celular-mapa-barra-inferior.png`.
+- **Cambiar de sección no pierde lo que estabas haciendo.** Las tres secciones viven en un solo `ShellPrincipal` (un `IndexedStack`): una búsqueda de viaje sigue ahí al ir a Líneas y volver. Cada sección se construye la primera vez que se visita. Mientras está oculta, sus animaciones y la consulta de buses en vivo se pausan (`TickerMode`). "Ver en mapa" de una línea, "Planificar viaje" y "Ver mapa" de la congestión usan `abrirMapa`.
+
+**Cuenta** (avatar arriba a la derecha):
+- El avatar muestra el ícono de pasajero para el anónimo y las **iniciales** del correo para el registrado ("ana.torres@…" → "AT").
+- Al tocarlo se abre un menú: un desplegable en escritorio y una hoja inferior en el celular. Capturas: `capturas-app/p8-celular-cuenta-anonima.png` y `capturas-app/p8-escritorio-cuenta-registrada.png`. El menú tiene:
+  - "Pasajero anónimo" o el correo;
+  - "Iniciar sesión / Crear cuenta" para el anónimo, o "Cerrar sesión" para el registrado, que vuelve a una sesión anónima y al mapa;
+  - "Mis insignias": el registrado ve una hoja con sus puntos ("40 puntos", "4 viajes compartiendo tu ubicación") y cada insignia con su ícono (medalla verde si la obtuvo, candado si no) y una barra de avance "4 de 10". El lector de pantalla lee "Guía de la RD-10: 4 de 10". **No hay ranking ni comparación con otros.** El anónimo recibe la invitación "Crea tu cuenta gratis para ganar insignias cuando compartes tus viajes";
+  - "Tu mes en PiuraGo" (`lib/features/viaje/tu_mes.dart`): el registrado ve una hoja "Tu noviembre en PiuraGo" con cuatro cifras en recuadros celestes (viajes, tiempo en combi como "7 h 50 min", días con viaje y puntos), "Tu línea: RD-10", "Tu destino más frecuente: UTP", cuántos viajes compartió y la comparación con el mes anterior ("6 viajes más que en octubre"). "Compartir mi mes" (44 dp) abre el menú de compartir con "Mi noviembre en PiuraGo: 18 viajes y 7 h 50 min en combi. Mi línea: RD-10. Sumé 90 puntos ayudando a otros pasajeros a saber cuándo llega su bus." **El destino favorito no se comparte** (podría decir dónde vive o estudia). Sin viajes: "Este mes todavía no tienes viajes. Usa la guía de viaje y aparecerán aquí." El anónimo recibe la invitación "Crea tu cuenta gratis para ver tu mes en PiuraGo";
+  - "Borrar mi historial de viajes" (solo el registrado): pide confirmación ("¿Borrar tu historial de viajes?", con "Cancelar" y "Borrar" en rojo) y avisa "Borramos N viajes de tu historial" o "No pudimos borrar tu historial. Inténtalo de nuevo.";
+  - "Qué datos comparto": "Tu ubicación solo se comparte si la activas durante un viaje. Otros pasajeros ven la posición del bus, nunca tu nombre ni tu correo. Puedes dejar de compartir cuando quieras." Al registrado se le agrega: "Con tu cuenta guardamos un resumen de cada viaje: la línea, el horario y la partida y la llegada aproximadas (a unos 100 m), sin el recorrido GPS. Lo usamos para sugerirte cuándo salir y puedes borrarlo cuando quieras."
+- En el celular, la hoja del menú se desliza si no entra (letra grande).
+- **Comparto mi viaje** (`lib/data/viajes/comparto_mi_viaje.dart` y `lib/features/viaje/comparto_mi_viaje_ui.dart`): durante la guía, arriba de los botones del paso, el botón con borde "Compartir mi viaje" (44 dp). El registrado lo toca, se crea el enlace y se abre el menú de compartir del celular con "Sigue mi viaje a Hospital Sur en PiuraGo: <enlace>". Mientras está activo, el botón se reemplaza por una tarjeta verde "Compartiendo tu viaje · Quien tenga el enlace ve por dónde vas hasta que llegues." con "Dejar de compartir". La app manda la última posición como máximo cada 20 s con la etapa (caminando, esperando o en el bus) y los paraderos que faltan. Deja de compartir sola al llegar o al tocar "Salir del viaje". Si no se pudo crear: "No pudimos crear el enlace. Inténtalo de nuevo." El anónimo recibe la invitación "Crea tu cuenta gratis para que tu familia vea por dónde vas". El contacto abre una página simple del backend (sin app ni cuenta) que dice "Va a Hospital Sur en la A-01", "Va en el bus", "Le faltan 3 paraderos", "Actualizado hace 1 min" y el botón "Ver en el mapa"; al terminar dice "Ya llegó a Hospital Sur". Nunca muestra el nombre ni el correo.
+- **Avísame cuando llegue** (`lib/features/viaje/avisame.dart` y `avisame_ui.dart`): en la opción elegida, debajo de "Iniciar viaje", el botón con borde "Avísame cuando llegue" (44 dp). El registrado elige en un diálogo "¿Cuánto tardas en llegar a <paradero>?" (3, 5 o 10 min; 5 por defecto) y toca "Avisarme". Arriba del panel aparece un banner celeste "Te avisamos cuando tu A-01 esté a 5 min de <paradero>" con "Ahora: 9 min" y "Dejar de avisar". La app consulta el ETA hacia ese paradero cada 30 s; cuando falta ese tiempo o menos, avisa una sola vez: vibra, suena, el banner pasa a verde con "Tu A-01 llega en 4 min a <paradero>: sal ya" (o "está llegando", o "llega en unos 5 min … (estimado, sin pasajeros compartiendo)") y, en el navegador con permiso, sale una notificación del sistema aunque la pestaña esté en segundo plano. Después de una hora sin llegar deja de vigilar. En el celular no hay notificación del sistema todavía (no se agregó un paquete nuevo): avisa con la app abierta. El anónimo recibe la invitación "Crea tu cuenta gratis para que te avisemos cuando llegue tu combi". Solo aparece con el backend (en modo demostración no hay ETA).
+- **Mi trayecto** (solo con cuenta, `lib/features/viaje/tarjeta_mi_trayecto.dart`): cuando el planificador está vacío y el backend ya aprendió el viaje habitual a esta hora, arriba de Mis lugares aparece una tarjeta celeste "Tu trayecto de siempre" con "Casa → UTP", el consejo ("A esta hora la RD-10 suele ir lenta. Sal a las 7:10 y toma la I-18: llegas 6 min antes.") y el botón "Ir ahora" (44 dp), que llena partida y destino y muestra las líneas. Si no hay trayecto aprendido, sin cuenta o sin red, no ocupa lugar.
+- **Historial de viajes** (solo con cuenta, `lib/data/viajes/historial_viajes.dart`): al bajarse de cada bus durante la guía ("Ya bajé"), la app registra un resumen del tramo: la línea, los paraderos de subida y bajada, la partida y la llegada del viaje y los minutos a bordo. Sin cuenta o sin red no pasa nada y la guía sigue igual. Salir del viaje a bordo no registra nada.
+- `AuthService` avisa cada cambio de sesión (`ChangeNotifier`) y llega al avatar con `AlcanceCuenta`, así que el avatar se actualiza al entrar o salir.
 
 ## Paleta
 
 | Uso | Valor |
 |---|---|
-| Primario (botones, enlaces, ETA, panel del login, pestaña activa, línea de ruta) | `#342EC1` |
+| Primario (botones, enlaces, ETA, panel del login, pestaña activa, línea de ruta) | `#3B5BDB` (azul índigo; antes `#342EC1`) |
 | Fondo de página y formulario | `#EFF5FD` |
 | Superficies (tarjetas, barra lateral, barra superior) | `#FFFFFF` |
 | Texto principal | `#121B2D` |
@@ -48,10 +67,48 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 **Sobre el color primario:** el brief original pedía `#226CCD` y el CSS del repo exportado dice `#005DBD`, pero lo que se ve en el prototipo publicado, y en las capturas del informe APF2, es `#342EC1`. Se propone usar `#342EC1`. El repo exportado no coincide con la vista previa de Lovable.
 
+## Rediseño 2026-11: índigo + ámbar
+
+**Sin ámbar fuera del mapa (30/11/2026):** a pedido del equipo, el amarillo salió de toda la app (el "Go" del logo, la baldosa de Congestión, puntos, insignias, el punto de la sección activa, las barritas de título). El acento pasó al celeste de los íconos del login. El ámbar (`AppColors.ambar`) queda en la ruta, los paraderos y el bus de las cabeceras con mapa (Inicio y Login), en el avatar de la cuenta de la cabecera de Inicio y en las insignias (trofeo, medallas ganadas e ícono de "gana insignias"). El naranja de congestión "media" (`warning`) no cambia: es parte del semáforo verde/naranja/rojo. Las notas de abajo que hablan de ámbar describen el diseño anterior.
+
+**Cambio de tono (30/11/2026):** el primario pasó del morado `#342EC1` (tono 242°, se parecía al morado de las billeteras digitales) a un azul índigo más amigable, `#3B5BDB` (tono 228°). El texto blanco encima sigue en AA (5.7:1). También cambiaron el índigo oscuro (`#221D8F` → `#2B44AE`), la baldosa (`#E4E2FA` → `#E3E9FC`), el degradado de las cabeceras con mapa (`#1B1668` → `#172463`), las sombras índigo y el color de la página pública de viaje compartido del backend. Una prueba (`test/core/paleta_azul_test.dart`) evita que vuelva el morado escrito a mano.
+
+Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, Opciones de viaje, En viaje, Login y hoja de componentes). Reemplaza los tamaños de botones y campos del prototipo de Lovable.
+
+| Uso | Color |
+|---|---|
+| Acento (`AppColors.accent`): Mi trayecto, puntos, insignias, baldosa de Congestión; desde el 30/11/2026 es el celeste `primarySoft` | `#CEE1FC` |
+| Texto e ícono sobre el acento (`onAccent` = `primaryDark`, 6.6:1) | `#2B44AE` |
+| Fondo suave / texto del acento (`accentTile` = `indigoTile`, `accentText` = `primaryDark`) | `#E3E9FC` / `#2B44AE` |
+| Ámbar (`ambar`): ruta de las cabeceras con mapa, avatar de la cuenta e insignias; texto encima `onAmbar` `#121B2D` | `#F5A524` |
+| Baldosa celeste de íconos índigo (`indigoTile`) | `#E3E9FC` |
+| Índigo oscuro (`primaryDark`) | `#2B44AE` |
+| Tarjeta oscura (Mi trayecto) (`night`) | `#121B2D` |
+| Línea secundaria (`teal`) | `#0E7C86` |
+
+- Por qué ámbar: está casi enfrente del índigo en el círculo cromático (complementario dividido). Contrasta en tono y calidez sin pelear con el primario; se usa poco, solo en lo que debe llamar la atención.
+- Botones: 52 px de alto, radio 16 px, sombra teñida de índigo (`appFilledButtonStyle`); compacto 40 px, radio 12; ámbar para la acción destacada (`appAccentButtonStyle`). Chips en píldora.
+- Campos: 52 px, radio 16 px, sin borde en reposo y borde índigo al enfocar.
+- Íconos redondeados (`*_rounded`) dentro de baldosas suaves (`BaldosaIcono`, radio = lado / 3).
+- Tarjetas: radio 22–24 px, blancas con sombra suave (`sombraTarjeta`); la opción elegida lleva borde índigo de 2 px.
+- Celular: barra inferior flotante (Inicio, Líneas, botón central Mapa, Congestión, Cuenta). La app abre en **Inicio**: saludo, buscador "¿A dónde vas?", Mi trayecto, accesos rápidos, Tu mes e insignias (cada bloque solo con datos reales; sin cuenta, una invitación).
+- Escritorio (≥ 760 px): barra lateral azul noche (`night`) con la sección activa en píldora índigo y punto ámbar; barra superior índigo. En el celular la barra de arriba también es índigo.
+- Líneas y Congestión abren con el mismo panel de mapa que Inicio y el Login (`BandaEncabezado` usa `FondoCabecera`: mapa teñido, ruta ámbar, velo para el texto y atribución de OpenStreetMap plegable), con antetítulo celeste y título blanco. Como en Inicio, no tienen barra superior (ni "Piura, Perú" en escritorio ni barra con el logo en el celular): la flecha de volver va a la izquierda del título y la cuenta (y el aviso "Modo demostración", si aplica) encima del panel, a la derecha. Solo Mapa conserva la barra superior. Capturas: `capturas/13-lineas-panel-mapa.png` y `capturas/14-congestion-panel-mapa.png`. (Antes: franja índigo lisa con trazos dibujados a mano.)
+- Íconos en baldosas solo con la paleta: índigo (`primary` / `indigoTile`), ámbar (`accent` / `accentTile` + `accentText`) y azul noche (`night` con ícono ámbar). `blueTile` es ahora igual a `indigoTile`. El verde queda solo para estados (congestión baja, éxito).
+- Accesos del Inicio en baldosas sólidas: Planificar índigo, Líneas índigo oscuro (`primaryDark`), Congestión ámbar e Insignias azul noche.
+- Todas las líneas usan el mismo estilo (`indigoTile` + ícono índigo); el tono de la ruta ya no cambia el color.
+- Planificar viaje: destino (pin ámbar) y origen (círculo índigo) en una tarjeta blanca unidos por la marca del recorrido; intercambiar en baldosa índigo; indicación en pastilla ámbar; destinos rápidos en pastillas blancas con pin ámbar.
+- Los estilos con texto propio (botones, chips) nombran `fuenteApp`; si no, la web los dibuja en Roboto.
+- Cabecera de Inicio (saludo y avatar): el fondo es un mapa real de OpenStreetMap teñido de morado (`FondoCabecera`, `lib/features/inicio/cabecera_mapa.dart`), centrado en el usuario si ya dio permiso (nunca lo pide) o en el centro de Piura. Encima va la línea de PiuraTransporta más cercana en ámbar con brillo, hasta 4 paraderos blancos con borde ámbar y un bus ámbar que la recorre despacio; el punto del usuario pulsa. Es decorativo: sin toques y fuera de Semantics. Un degradado morado oscuro (izquierda y abajo) da contraste AA al saludo y a la atribución de OpenStreetMap (obligatoria por la política de teselas): abajo a la derecha se ve "© OpenStreetMap contributors" al abrir y a los 5 s queda solo un botón ⓘ que la vuelve a mostrar (`AtribucionOsm`). En escritorio, Inicio no lleva la barra superior ("Piura, Perú"): el botón de la cuenta va en la cabecera, como en el celular; las demás secciones conservan la barra. El movimiento se apaga con "reducir animaciones" y se pausa con Inicio oculto (TickerMode del shell). Sin teselas (pruebas o sin conexión) queda el morado con la línea dibujada. El fondo baja 56 px por detrás del buscador, como el bloque anterior. Capturas: `capturas/09-inicio-cabecera-mapa.png` y `capturas/10-inicio-escritorio.png`.
+- Inicio: títulos de sección con barra ámbar; "Tu mes" en tarjeta índigo degradada con los puntos en ámbar; "Tus insignias" con conteo "N de M ganadas" y cada insignia en su recuadro.
+- Avatar con cuenta: ámbar con iniciales oscuras (se ve sobre el índigo).
+- Login (celular y escritorio): el bloque morado usa el mismo fondo que la cabecera de Inicio (`FondoCabecera`, ahora compartido en `lib/features/map/cabecera_mapa.dart`): mapa de OpenStreetMap teñido de morado, la línea más cercana al centro de Piura en ámbar con paraderos y bus, y la atribución plegable. Va fijo en Piura (nunca pide la ubicación) y sin gestos. Como el texto ocupa casi todo el bloque, la cámara se corre más al oeste (`corrimientoCamara`: 0.009 en celular, 0.014 en escritorio) y el degradado de la izquierda va encima de la ruta (`veloSobreRuta`): la ruta se ve a la derecha y se apaga detrás del texto, que mantiene el contraste AA. Sin teselas queda el morado con la ruta. En el celular el mapa baja 30 px por detrás de la curva del panel blanco (esquinas de 30 px) del formulario. El logo de PiuraGo y los íconos de los 3 beneficios van en baldosas celestes (`primarySoft`) con el ícono índigo, no en ámbar. En el formulario no hay etiqueta de bienvenida (era ruido visual): el título ("Inicia sesión" o "Crea tu cuenta") y la frase de abajo van centrados; los campos siguen alineados a la izquierda. "Piura" aparece solo en el logo "PiuraGo" y en el titular; el subtítulo dice "Rutas, buses en vivo y congestión, en un solo lugar." y el tercer beneficio "Evita las horas calientes del tránsito.". Capturas: `capturas/11-login-cabecera-mapa.png` y `capturas/12-login-escritorio-mapa.png`.
+- Fuente: **Plus Jakarta Sans** (Regular, Medium, SemiBold, Bold y ExtraBold), geométrica y moderna pero con curvas suaves que la hacen cálida. Va dentro de la app en `frontend/assets/fonts/` (licencia SIL OFL en `OFL.txt`) y se aplica desde `AppTheme.light` (`fontFamily`), así que todos los textos la heredan.
+
 ## Tipografía y tamaños
 
-- Fuente del prototipo: tipo Arial/Helvetica. En Flutter se usa la fuente por defecto (Roboto).
-- Botones y campos: unos 48 px de alto, radio de unos 6 px.
+- Fuente del prototipo de Lovable: tipo Arial/Helvetica. Desde el rediseño 2026-11 la app usa Plus Jakarta Sans (ver arriba).
+- Botones y campos (prototipo de Lovable, ya reemplazado por el rediseño 2026-11): unos 48 px de alto, radio de unos 6 px.
 - Formulario del login: 440 px de ancho. Panel izquierdo del login: aprox. 45 % del ancho.
 - Barra superior: unos 77 px. Barra lateral: unos 220 px. Panel derecho del mapa: unos 359 px. Modales: unos 440 px de ancho.
 - Tarjetas de ruta: 3 columnas en escritorio, 2 hasta 1050 px y 1 hasta 760 px (código).
@@ -59,14 +116,14 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 ## Pantallas
 
 ### 1. Inicio de sesión (`01-login.png`)
-Panel izquierdo de color primario con el logo, el titular "Tu ruta por Piura, más clara y más cerca." y una ilustración de ruta con "Rutas en tiempo real". A la derecha: "BIENVENIDO A PIURAGO", "Inicia sesión", correo, contraseña, botón "Iniciar sesión", "o inicia sesión con:" (Correo institucional / Cuenta de Google), "¿No tienes una cuenta? Regístrate aquí" y "Continuar como pasajero anónimo". En móvil el panel pasa a ser una franja superior y se oculta la ilustración (código).
+Panel izquierdo de color primario con el logo, el titular "Tu ruta por Piura, más clara y más cerca." y una ilustración de ruta con "Rutas en tiempo real". A la derecha: "BIENVENIDO A PIURAGO", "Inicia sesión", correo, contraseña, botón "Iniciar sesión", "¿No tienes una cuenta? Regístrate aquí" y "Continuar como pasajero anónimo". En móvil el panel pasa a ser una franja superior y se oculta la ilustración (código).
 Backend: `POST /api/auth/login`, `POST /api/auth/registro`, `POST /api/usuarios/anonimo`.
 
 ### 2. Activa tu ubicación (`02-activa-ubicacion.png`)
 Mismo panel izquierdo. A la derecha: círculo con ícono de ubicación, "UN ÚLTIMO PASO", "Activa tu ubicación", "Te mostraremos los paraderos y líneas más cercanas a ti.", botón "Activar ubicación" y "Continuar sin activar ubicación". Es una pantalla completa, no un cuadro flotante.
 
 ### 3. Rutas (`03-rutas.png`)
-Barra superior con "Piura, Perú", la píldora "Modo demostración" (con punto verde) y el avatar. Contenido: "TRANSPORTE URBANO", "Encuentra tu ruta", buscador "Buscar línea, zona o paradero", "Rutas cercanas" con contador de líneas. Tarjeta de línea: ficha de color (azul, verde o naranja), nombre, zona, tres paraderos, "Próxima unidad N min" y botón "Ver en mapa". Si no hay resultados: "No encontramos rutas" / "Prueba con otra línea, zona o paradero."
+La sección se llama **Líneas** y el título es "Líneas de transporte" (las líneas siguen agrupadas por empresa). Captura: `capturas-app/p8-celular-lineas.png`. Barra superior con "Piura, Perú", la píldora "Modo demostración" (con punto verde) y el avatar. Contenido: "TRANSPORTE URBANO", "Encuentra tu ruta", buscador "Buscar línea, zona o paradero", "Rutas cercanas" con contador de líneas. Tarjeta de línea: ficha de color (azul, verde o naranja), nombre, zona, tres paraderos, "Próxima unidad N min" y botón "Ver en mapa". Si no hay resultados: "No encontramos rutas" / "Prueba con otra línea, zona o paradero."
 Backend: `GET /api/rutas`. El buscador filtra en la app. Las líneas reales (RD-05, RD-10...) reemplazan a las inventadas.
 
 **Diseño actual** (rediseñado tomando como referencia la lista de líneas de Moovit y https://piuratransporta.com/rutas). El prototipo usaba tarjetas altas en cuadrícula; con 20 líneas había que bajar mucho para encontrar una.
@@ -90,7 +147,7 @@ Backend: `GET /api/rutas`. El buscador filtra en la app. Las líneas reales (RD-
 La lógica de filtrado está en `frontend/lib/features/routes/filtro_rutas.dart`.
 
 ### 4. Mapa con ruta seleccionada (`04-mapa-ruta-seleccionada.png`)
-Buscador "¿A dónde quieres ir?" con botón de ubicación, chip del clima (fuera del alcance: se omite), línea de ruta discontinua con halo blanco, paraderos como círculos blancos con borde primario, tarjeta flotante "Línea 10 · El Moradito, 5 paraderos · ETA 4 min", controles de zoom y ubicación, nota "Recorrido ilustrativo · ETA de demostración". Panel derecho: "RUTA SELECCIONADA", nombre y zona, caja "Próxima unidad estimada", lista "Paraderos de la ruta" con el ETA de cada paradero, botón primario "Estoy a bordo" (inicia el viaje por esa línea) y botón secundario "Marcar como superada" (solo estado local).
+Buscador "¿A dónde quieres ir?" con botón de ubicación, chip del clima (fuera del alcance: se omite), línea de ruta discontinua con halo blanco, paraderos como círculos blancos con borde primario, tarjeta flotante "Línea 10 · El Moradito, 5 paraderos · ETA 4 min", controles de zoom y ubicación, nota "Recorrido ilustrativo · ETA de demostración". Panel derecho: "RUTA SELECCIONADA", nombre y zona, caja "Próxima unidad estimada", lista "Paraderos de la ruta" con el ETA de cada paradero, botón primario "Estoy a bordo" (inicia el viaje por esa línea). Se quitó "Marcar como superada", que no hacía nada.
 Backend: `GET /api/rutas/{id}/paraderos`, `GET /api/reportes-gps/eta/{idRuta}`, `GET /api/rutas/{id}/posiciones`. Mapa real con `flutter_map` + OpenStreetMap.
 
 **Buses en vivo** (`lib/features/map/buses_en_vivo.dart`). Con una línea elegida (en esta pantalla o en Planificar viaje, la del tramo en curso si hay transbordo), la app pide `GET /api/rutas/{id}/posiciones` cada 8 s:
@@ -119,7 +176,16 @@ Al llegar (paso "Listo") se muestra el resumen: círculo verde con check, "Viaje
 
 ### 8. Congestión (`08-congestion.png`)
 "ESTADO DEL TRÁNSITO", "Congestión en Piura", pestañas Ahora / Mañana / Tarde / Noche, tarjeta "Nivel general" con chip ("Tránsito lento") y barras por hora (6h a 20h) en verde, primario y rojo; tres tarjetas ("Demora promedio", "Velocidad promedio", "Puntos críticos") y la lista "TRAMOS CRÍTICOS" con nivel ("Alta") y demora, y el botón "Ver mapa".
-Backend: `GET /api/historico-congestion/ruta/{idRuta}`.
+Backend: `GET /api/historico-congestion/resumen` (y `/exportar` para el Excel).
+
+**Congestión honesta** (`lib/features/congestion/congestion_page.dart`):
+- **Encabezado:** "Tránsito en las líneas con datos", con su nivel (color, ícono y texto), "Basado en N líneas y M viajes de los últimos 28 días" y "Actualizado hace N min" cuando el backend sabe la hora del último recálculo. Con menos de 3 líneas con datos (`lineasMinimasParaNivelGeneral`) aparece "Referencial: todavía pocas líneas con datos": una sola línea no describe la ciudad.
+- **Barras:** la altura de cada barra es la **velocidad promedio** de la franja, así que más alta significa más rápida. Tienen líneas punteadas de referencia en 10 y 18 km/h (umbrales de nivel) y el valor impreso arriba ("8 km/h"). Debajo va el nivel con ícono y texto (Lento, Moderado, Fluido). Una franja sin datos se dibuja con contorno punteado y "Sin datos". No hay tooltips: cada barra se lee con el lector de pantalla ("Mañana: congestión alta, 8 km/h"), igual que las tarjetas ("Velocidad promedio: 8.2 km/h").
+- **Selector:** las franjas van en una sola fila que se desliza de lado, con "Ahora" primero y la franja en curso marcada con "ahora". Cada botón mide al menos 44 dp.
+- **Tramos críticos:** además de "Ver mapa" tienen "**Ver alternativas**", que abre Planificar viaje entre el paradero de inicio y el de fin del tramo. El ranking ya considera la congestión, así que aparecen otras líneas.
+- **Actualizar:** deslizar hacia abajo vuelve a pedir el resumen.
+
+**Congestión con adelanto** (sin cuenta): se ve todo lo de **ahora**, es decir el nivel, las barras del día, los tramos críticos, "Ver alternativas" y la pestaña de la franja en curso. Las otras franjas llevan un candado (ícono y, para el lector de pantalla, "Tarde 17-20h, requiere cuenta"). Al tocarlas, o al tocar "Exportar a Excel", se abre la **invitación a crear la cuenta** (`lib/features/auth/invitacion_cuenta.dart`): ícono de candado abierto, el beneficio ("Crea tu cuenta gratis para ver cómo estará más tarde" o "…para descargar la congestión en Excel"), "Es gratis y solo necesitas tu correo.", el botón "Crear cuenta gratis" (lleva al registro) y "Ahora no". Es una hoja inferior desplazable, para que entre con letra grande. Al iniciar sesión los candados desaparecen solos, porque la pantalla escucha la sesión.
 
 ## Planificar viaje ("¿A dónde vas?")
 
@@ -127,7 +193,7 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
 
 ### Flujo
 
-1. Se abre al entrar por "Mapa" en la barra lateral (sin ruta indicada). El mapa se centra en Piura y no dibuja ninguna línea. Desde el panel "Ruta seleccionada" se llega con el botón "Planificar viaje", sin cambiar de pantalla.
+1. Se abre al entrar por "Mapa" en la navegación (sin ruta indicada). El mapa se centra en Piura y no dibuja ninguna línea. Desde el panel "Ruta seleccionada" se llega con el botón "Planificar viaje", sin cambiar de pantalla.
 2. **Destino primero** ("Escribe tu destino…") y luego el **origen** ("Escribe el punto de partida…"). Cada lugar se elige con un clic:
    - **Una sugerencia**, como en piuratransporta.com. Es una sola lista de hasta 5 lugares:
      - **Primero, al instante y sin red:** los paraderos y la **base propia de Piura**. La base tiene unas 2470 calles, avenidas, jirones, urbanizaciones, mercados, colegios, hospitales y otros lugares de Piura, Castilla y Veintiséis de Octubre, tomados de OpenStreetMap. Está en `lib/data/lugares/lugares_piura.dart`.
@@ -141,26 +207,27 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
    - Al elegir el destino, el foco pasa solo al origen. Hay botones para intercambiar origen y destino y para limpiar.
 3. Con el origen y el destino definidos, **la búsqueda corre sola**: no hay botón "Buscar ruta".
    - **Barra resumen:** como en Moovit, los campos se resumen en una barra "Desde … / Hasta …" con intercambiar, limpiar y **"Cambiar"** (vuelve a mostrar los campos). Así queda espacio para los resultados.
-   - La mejor línea queda elegida y se dibuja en el mapa con el paradero donde se sube y el de bajada, el origen (verde), el destino (rojo) y las caminatas punteadas.
+   - La mejor línea queda elegida y se dibuja en el mapa solo en el tramo del viaje, con una línea índigo delgada (5 px, filo blanco: `RutaMap.lineaDeViaje`, `EstiloTrazo.viaje`). El paradero donde se sube y el de bajada van destacados (círculo índigo con bus); los paraderos intermedios, como puntos blancos chicos con borde índigo. También el origen (verde), el destino (rojo) y las caminatas punteadas en gris. Con transbordo, la segunda línea usa el mismo estilo. En Líneas el recorrido entero sigue rojo y grueso (`EstiloTrazo.linea`).
 4. Cada tarjeta, como en Moovit, muestra de arriba abajo:
+   - arriba, una insignia redonda (clave `opcion-destacada`): **"Más rápida"** (azul primario, icono de rayo) en la primera opción y **"Menos caminata"** (verde, icono de persona caminando) en la que camina al menos 150 m menos; si la más rápida también es la de menos caminata, **"Más rápida y menos caminata"**. Con una sola opción no hay insignia;
    - la **duración aproximada** del viaje en grande ("≈ 14 min", con "aprox.") y el **pasaje** a la derecha;
    - la **tira del recorrido**: 🚶 minutos a pie › [🚌 código de la línea, con su color] › 🚶 minutos a pie;
    - la línea, la empresa y el tipo de servicio;
-   - "Sube en {paradero} · {m} m a pie ({min} min)" y "Baja en {paradero} · {m} m a pie ({min} min)";
+   - "Sube en {paradero} · {m} m a pie ({min} min)" y "Baja en {paradero} · {m} m a pie ({min} min)". En Piura la combi para donde se le hace la seña, así que además de los paraderos conocidos hay un punto cada 150 m del recorrido; ese punto se nombra por el lugar conocido más cercano: "Sube en la esquina cerca de Open Plaza";
    - "Pasa cada ~{n} min";
    - si el histórico dice que la línea va lenta en esta franja, el aviso **"Tránsito lento ahora · +4 min"** (icono de semáforo en ámbar y texto oscuro: no depende solo del color);
    - en la primera opción, si gana por el tráfico (sin los datos de congestión habría ganado otra), **"Más rápida por menos tráfico"** (icono de rayo en verde);
    - en la tarjeta elegida, si un tramo del viaje tiene congestión alta: "Más lento: saliendo de {paradero}".
 
-   Un clic en otra tarjeta la elige y cambia el mapa. La tarjeta elegida se resalta y muestra el botón **"Iniciar viaje"**.
+   Un clic en otra tarjeta la elige y cambia el mapa. El mapa dibuja **solo el camino del viaje**: el tramo de cada línea entre el paradero donde se sube y el de bajada (`tramoDelTrazado`, `PlanificadorViaje.recorridoDe`), con sus paraderos intermedios y las caminatas punteadas; no la línea entera. La tarjeta elegida se resalta y muestra el botón **"Iniciar viaje"**.
 
-   **Qué opciones se ofrecen** (en `busqueda_viaje.dart`):
+   **Qué opciones se ofrecen** (en `busqueda_viaje.dart`). Como piuratransporta, una línea **llega** si pasa a 400 m o menos en línea recta del origen y del destino (`caminataMaximaMetros` = 400 m × 1.3 por las calles). Nunca se ofrece una opción en la que se camina tanto o más que yendo a pie todo el camino, ni una línea que da un rodeo enorme (más de 2 veces la línea recta + 1 km: `factorDesvioMaximo`, `desvioExtraMetros`).
    - **Directas:** por cada línea se prueban los 3 paraderos más cercanos al origen y los 3 más cercanos al destino (`paraderosCandidatos`) y se elige el par que da menos caminata más bus. Si la línea tiene trazado oficial, el trazado dice hacia qué terminal va la combi; los trazados oficiales son de un solo sentido, así que un viaje "al revés" es la vuelta y no se descarta.
-   - **Con transbordo (máximo uno):** si hay menos de 3 directas, se combinan dos líneas A y B con paraderos a 250 m o menos entre sí (`distanciaTransbordoMetros`), buscados con un índice espacial de celdas. La tarjeta dice "RD-10 › caminar 2 min › RD-12" (icono de transbordo) y la tira del recorrido muestra las dos líneas. El pasaje es la suma de los dos; la espera de la B es la mitad de su frecuencia (o 5 min si no se conoce). Al ordenar, el transbordo suma 5 min (`penalizacionTransbordoMinutos`) y solo va antes que una directa si es al menos 10 min más rápido (`ventajaMinimaTransbordoMinutos`). Se ofrecen como máximo 3.
-   - **Caminata larga:** si no hay nada, se busca de nuevo con caminatas de hasta 1200 m (`caminataLargaMaximaMetros`). La tarjeta lo marca con un icono de caminata en ámbar: "La línea RD-10 te deja a 900 m de tu destino (≈ 12 min a pie)" (o "pasa a … m de tu origen"), con los metros redondeados a 50.
+   - **Con transbordo (máximo uno):** solo si **ninguna** línea va directo (aunque la directa sea más lenta: no se sugiere pagar dos pasajes si una sola combi te lleva), se combinan dos líneas A y B con paraderos a 250 m o menos entre sí (`distanciaTransbordoMetros`), buscados con un índice espacial de celdas. La tarjeta dice "RD-10 › caminar 2 min › RD-12" (icono de transbordo) y la tira del recorrido muestra las dos líneas. El pasaje es la suma de los dos; la espera de la B es la mitad de su frecuencia (o 5 min si no se conoce). Se ofrecen como máximo 3.
+   - **Caminata larga:** si no hay nada (ni directa ni con transbordo a 400 m), se busca de nuevo con caminatas de hasta 1200 m (`caminataLargaMaximaMetros`). La tarjeta lo marca con un icono de caminata en ámbar: "La línea RD-10 te deja a 900 m de tu destino (≈ 12 min a pie)" (o "pasa a … m de tu origen"), con los metros redondeados a 50.
 
    **Cómo se estima la duración** (en `busqueda_viaje.dart`; es aproximada):
-   - **Caminatas:** por las calles, la línea recta × 1.3 (`factorCaminata`: Piura es una cuadrícula y la distancia real es 25 a 40 % mayor), a 80 m por minuto. Los 600 m de caminata máxima se comparan con esa distancia.
+   - **Caminatas:** por las calles, la línea recta × 1.3 (`factorCaminata`: Piura es una cuadrícula y la distancia real es 25 a 40 % mayor), a 80 m por minuto. Los 400 m de caminata máxima (520 m por las calles) se comparan con esa distancia.
    - **Espera:** la mitad de la frecuencia de la línea; 0 si no se conoce.
    - **Tramo en bus:** la distancia en línea recta entre los dos paraderos × 1.3 (`factorRecorridoBus`), a la **velocidad de la línea en la franja de ahora** según el histórico de congestión (`GET /api/historico-congestion/velocidades`, pedido **una sola vez** al cargar). Si se midieron tramos dentro del recorrido del pasajero, se usa el promedio armónico de esos tramos. La velocidad se limita entre 5 y 40 km/h (`velocidadBusMinimaKmh`, `velocidadBusMaximaKmh`).
    - **Sin datos de la línea** (o sin backend): 300 m por minuto, unos 18 km/h (`velocidadBusMetrosPorMinuto`), y el dato dice "En bus ~9 min (estimado)".
@@ -177,7 +244,7 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
 
    **Con transbordo** la guía tiene 7 pasos (la barra, 7 tramos): 1 "Camina a la parada", 2 "Espera el bus {A}", 3 a bordo de la A ("Bájate cerca de {X}"), 4 **"Camina a {Y}"** con "Baja en {X} y camina {m} m ({min} min)" (icono de transbordo, botón "Ya llegué"), 5 **"Sube a la línea {B}"** con el paradero y la frecuencia ("Ya subí"), 6 a bordo de la B, 7 "Camina a tu destino". El GPS colaborativo reporta con la línea del tramo en curso: al subir a la B, el reporte pasa a la B. En el mapa se ven las dos líneas, los cuatro paraderos y las tres caminatas punteadas.
 
-   En todo momento está "Salir del viaje". El GPS se comparte **solo** si el pasajero enciende el interruptor del paso 3 (opt-in, apagado por defecto); mientras esté apagado, la guía no usa el GPS ni envía nada. Es el mismo flujo al que se entra por Empresas > Ver en mapa con "Estoy a bordo".
+   En todo momento está "Salir del viaje". El GPS se comparte **solo** si el pasajero enciende el interruptor del paso 3 (opt-in, apagado por defecto); mientras esté apagado, la guía no usa el GPS ni envía nada. Es el mismo flujo al que se entra por Líneas > Ver en mapa con "Estoy a bordo".
 6. **Disposición:**
    - **Escritorio** (700 px o más): el mapa y, a la derecha, el panel de 359 px.
    - **Celular:** como en Moovit y piuratransporta, el mapa ocupa toda la pantalla y el panel es una **hoja que se desliza desde abajo**. Empieza a media pantalla y se puede bajar (para ver el mapa) o subir (para ver todos los resultados).
@@ -215,6 +282,7 @@ Mensajes:
 - **Orden de los resultados:** primero por caminata total; a igual caminata, por frecuencia (la menor primero), luego por pasaje (el menor primero) y al final por nombre. Si falta la frecuencia o el pasaje, la ruta va al final.
 - **Rutas fuera de servicio:** no se incluyen en los resultados ni en los lugares frecuentes.
 - **Destinos rápidos:** los 6 lugares por los que pasan más líneas activas.
+- **Mis lugares** (`lib/features/viaje/mis_lugares_ui.dart`): fichas con ícono (casa, birrete, maletín, bus o estrella) y el nombre, **arriba** de "Destinos rápidos", con Casa, Estudio y Trabajo primero. Un toque lleva al lugar; mantener presionado ofrece 'Borrar "Casa"'. Cada ficha mide al menos 44 dp. Para guardar: con el viaje buscado, la estrella de la barra "Desde → Hasta" ("Guardar en Mis lugares") abre un diálogo con Casa / Estudio / Trabajo / Otro (y Paradero si el destino es un paradero). Con "Otro" se propone el nombre del lugar (hasta 40 caracteres). Sin cuenta se guarda en el dispositivo y el aviso "Guardado en este dispositivo" ofrece "Crear cuenta", que abre la invitación "Crea tu cuenta gratis para tener tus lugares en el celular y en la web". Con cuenta: "Guardado en tu cuenta". Al iniciar sesión, los lugares del dispositivo se suben a la cuenta.
 
 ### Límites
 
@@ -239,11 +307,11 @@ Mensajes:
 | Congestión | Pestañas del prototipo vs franjas del backend (`MANANA_PICO`, `MEDIO_DIA`, `TARDE_PICO`, `NOCHE`); barras por hora vs una por franja; "+18 min" vs `demora_promedio` en minutos por kilómetro; tramos con nombre vs solo `cantidad_puntos_criticos`; "nivel general" de la ciudad vs cálculo por ruta |
 | Recálculo de la congestión | Hoy es manual (`POST /api/historico-congestion/recalcular`, solo usuarios registrados) |
 | Semáforo | El informe pide verde, amarillo y rojo; el prototipo usa el color primario para el nivel medio |
-| Acceso con Google y correo institucional | No están en el RF-01 (solo correo y contraseña) |
+| Acceso con Google y correo institucional | No están en el RF-01 (solo correo y contraseña): se quitaron los botones, que solo decían "próxima versión" |
 | Alertas de tráfico y ruta alternativa | No están en los requerimientos ni en el backend |
 | Reportar un problema con el viaje | No está en los requerimientos ni en el backend |
 | "Estoy a bordo" (antes "Compartir ruta") | Se renombró: "Compartir ruta" sonaba a enviar un enlace. Ahora inicia la guía de viaje por esa línea; compartir el GPS es un opt-in dentro de la guía |
-| Clima y "Marcar como superada" | Fuera del alcance: se omiten o quedan como estado local |
+| Clima y "Marcar como superada" | Fuera del alcance: se omiten (el botón se quitó) |
 | GPS en web | En el navegador el GPS funciona normalmente solo con la pestaña abierta: la colaboración confiable es en la app móvil |
 
 Varias de estas diferencias ya están como Issues en GitHub (hitos "APF3 (semana 12)" y "Proyecto final (semana 18)").

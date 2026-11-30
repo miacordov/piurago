@@ -11,8 +11,9 @@ import 'busqueda_viaje.dart';
 import 'planificador_viaje.dart';
 
 /// Mapa de Planificar viaje. Sin resultado elegido no dibuja ninguna línea:
-/// solo el origen y el destino. Con un resultado elegido dibuja esa ruta, el
-/// paradero donde se sube y el de bajada, y las caminatas punteadas.
+/// solo el origen y el destino. Con un resultado elegido dibuja solo el
+/// camino del viaje: el tramo de cada línea entre la subida y la bajada, sus
+/// paraderos y las caminatas punteadas (no la línea entera).
 class MapaViaje extends StatelessWidget {
   const MapaViaje({
     super.key,
@@ -51,7 +52,7 @@ class MapaViaje extends StatelessWidget {
         final subeSegunda = segundo == null ? null : posicionDe(segundo.sube);
         final trazadoSegunda = segundo == null
             ? const <LatLng>[]
-            : planificador.trazadoDe(segundo.ruta.idRuta);
+            : planificador.recorridoDe(segundo);
         final enCurso = planificador.tramoEnCurso;
         // Si comparto a bordo, mi propio bus ya es mi punto azul.
         final propia =
@@ -59,6 +60,7 @@ class MapaViaje extends StatelessWidget {
             ? ubicacion?.posicion?.punto
             : null;
         return RutaMap(
+          estiloTrazo: EstiloTrazo.viaje,
           buses: buses,
           colorBuses: enCurso == null
               ? AppColors.primary
@@ -66,10 +68,16 @@ class MapaViaje extends StatelessWidget {
           omitirBusCercaDe: propia,
           paraderos: elegida == null
               ? const []
-              : planificador.paraderosDe(elegida.ruta.idRuta),
+              : [
+                  for (final t in elegida.tramos) ...[
+                    t.sube,
+                    ...t.paraderosIntermedios,
+                    t.baja,
+                  ],
+                ],
           trazado: elegida == null
               ? const []
-              : planificador.trazadoDe(elegida.ruta.idRuta),
+              : planificador.recorridoDe(elegida.primerTramo),
           paraderosDestacados: elegida == null
               ? const []
               : [
@@ -92,11 +100,7 @@ class MapaViaje extends StatelessWidget {
             if (bajaPrimera != null && subeSegunda != null)
               _caminata(bajaPrimera, subeSegunda),
             if (trazadoSegunda.length >= 2)
-              Polyline(
-                points: trazadoSegunda,
-                strokeWidth: 4,
-                color: AppColors.primary.withValues(alpha: 0.6),
-              ),
+              RutaMap.lineaDeViaje(trazadoSegunda),
             if (baja != null && destino != null) _caminata(baja, destino),
           ],
           marcadoresExtra: [

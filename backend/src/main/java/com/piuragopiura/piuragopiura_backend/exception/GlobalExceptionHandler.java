@@ -97,6 +97,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(estado).body(body);
     }
 
+    /** Función solo para cuentas registradas: 403 con el motivo. */
+    @ExceptionHandler(SoloRegistradosException.class)
+    public ResponseEntity<Map<String, String>> handleSoloRegistrados(SoloRegistradosException ex) {
+        return respuesta(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     /** Límite de frecuencia de los reportes GPS (o de otra operación): 429 con Retry-After. */
     @ExceptionHandler(LimiteFrecuenciaException.class)
     public ResponseEntity<Map<String, String>> handleLimiteFrecuencia(LimiteFrecuenciaException ex) {

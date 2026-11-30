@@ -22,9 +22,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -453,6 +455,55 @@ class HistoricoCongestionServiceImplTest {
     }
 
     @Test
+    void cadaTramoCriticoTraeSuLineaYSusParaderosParaBuscarAlternativas() {
+        Ruta a = rutaConNombre(1L, "RD-10", "Ruta A");
+        Paradero p1 = paradero(1L, -5.000);
+        Paradero p2 = paradero(2L, -5.010);
+        p1.setRuta(a);
+        p2.setRuta(a);
+        when(historicoRepository.findByDiaSemana("LUN")).thenReturn(List.of(
+                historico(a, null, "MANANA_PICO", 12.0, 2.6, 2),
+                historico(a, p1, "MANANA_PICO", 6.0, 7.6, 2)));
+        when(paraderoRepository.findByRuta_IdRutaOrderByOrdenSecuencialAsc(1L)).thenReturn(List.of(p1, p2));
+
+        ResumenCongestionDTO.Tramo tramo = service.resumenCiudad("MANANA_PICO", "LUN").tramosCriticos().get(0);
+
+        assertThat(tramo.idRuta()).isEqualTo(1L);
+        assertThat(tramo.idParaderoDesde()).isEqualTo(1L);
+        assertThat(tramo.idParaderoHasta()).isEqualTo(2L);
+    }
+
+    @Test
+    void elResumenCuentaLosViajesDeLosUltimos28Dias() {
+        LocalDateTime ahora = LocalDateTime.of(2026, 11, 30, 8, 0);
+        Clock reloj = Clock.fixed(ahora.atZone(ZoneId.of("America/Lima")).toInstant(), ZoneId.of("America/Lima"));
+        service = new HistoricoCongestionServiceImpl(historicoRepository, reporteGpsRepository, rutaRepository,
+                paraderoRepository, reloj);
+        when(historicoRepository.findByDiaSemana("LUN")).thenReturn(List.of());
+        when(reporteGpsRepository.contarViajesDesde(ahora.minusDays(28))).thenReturn(37L);
+
+        ResumenCongestionDTO resumen = service.resumenCiudad("MANANA_PICO", "LUN");
+
+        assertThat(resumen.viajes()).isEqualTo(37L);
+    }
+
+    @Test
+    void elResumenDiceCuandoSeRecalculoPorUltimaVez() {
+        LocalDateTime ahora = LocalDateTime.of(2026, 11, 30, 8, 0);
+        Clock reloj = Clock.fixed(ahora.atZone(ZoneId.of("America/Lima")).toInstant(), ZoneId.of("America/Lima"));
+        service = new HistoricoCongestionServiceImpl(historicoRepository, reporteGpsRepository, rutaRepository,
+                paraderoRepository, reloj);
+        when(historicoRepository.findByDiaSemana("LUN")).thenReturn(List.of());
+
+        assertThat(service.resumenCiudad("MANANA_PICO", "LUN").actualizadoEn()).isNull();
+
+        when(rutaRepository.findByActivaTrue()).thenReturn(List.of());
+        service.recalcularTodas();
+
+        assertThat(service.resumenCiudad("MANANA_PICO", "LUN").actualizadoEn()).isEqualTo(ahora);
+    }
+
+    @Test
     void sinDatosElResumenVieneVacioYSinNivel() {
         when(historicoRepository.findByDiaSemana("DOM")).thenReturn(List.of());
 
@@ -465,15 +516,37 @@ class HistoricoCongestionServiceImplTest {
         assertThat(resumen.porFranja()).hasSize(4).allMatch(f -> f.nivel() == null);
     }
 
+    /** Martes 1 de diciembre de 2026, 7:30 en Lima (12:30 UTC): mañana pico. */
+    private HistoricoCongestionServiceImpl servicioAlMartesALas730() {
+        Clock reloj = Clock.fixed(LocalDateTime.of(2026, 12, 1, 7, 30)
+                .atZone(ZoneId.of("America/Lima")).toInstant(), ZoneId.of("UTC"));
+        return new HistoricoCongestionServiceImpl(historicoRepository, reporteGpsRepository, rutaRepository,
+                paraderoRepository, reloj);
+    }
+
     @Test
-    void sinFranjaNiDiaElResumenUsaLaHoraActual() {
-        LocalDateTime ahora = LocalDateTime.now();
-        when(historicoRepository.findByDiaSemana(FranjaHoraria.diaDe(ahora))).thenReturn(List.of());
+    void sinFranjaNiDiaElResumenUsaLaHoraDeLima() {
+        // El servidor corre en UTC: a las 12:30 UTC en Lima son las 7:30.
+        service = servicioAlMartesALas730();
+        when(historicoRepository.findByDiaSemana("MAR")).thenReturn(List.of());
 
         ResumenCongestionDTO resumen = service.resumenCiudad(null, null);
 
-        assertThat(resumen.diaSemana()).isEqualTo(FranjaHoraria.diaDe(ahora));
-        assertThat(resumen.franjaHoraria()).isEqualTo(FranjaHoraria.franjaDe(ahora));
+        assertThat(resumen.diaSemana()).isEqualTo("MAR");
+        assertThat(resumen.franjaHoraria()).isEqualTo("MANANA_PICO");
+    }
+
+    @Test
+    void soloLaFranjaYElDiaDeAhoraSonDeAhora() {
+        service = servicioAlMartesALas730();
+
+        assertThat(service.esDeAhora(null, null)).isTrue();
+        assertThat(service.esDeAhora("", " ")).isTrue();
+        assertThat(service.esDeAhora("MANANA_PICO", null)).isTrue();
+        assertThat(service.esDeAhora("manana_pico", "mar")).isTrue();
+        assertThat(service.esDeAhora("TARDE_PICO", null)).isFalse();
+        assertThat(service.esDeAhora(null, "LUN")).isFalse();
+        assertThat(service.esDeAhora("MANANA_PICO", "VIE")).isFalse();
     }
 
     @Test

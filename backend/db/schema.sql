@@ -102,6 +102,66 @@ CREATE TABLE reporte_comunidad (
 CREATE INDEX idx_reporte_comunidad_estado_fecha
     ON reporte_comunidad (estado, fecha_hora DESC);
 
+-- "Mis lugares" del usuario registrado. Ver db/migraciones/004.
+CREATE TABLE lugar_guardado (
+    id_lugar_guardado BIGSERIAL PRIMARY KEY,
+    id_usuario        BIGINT NOT NULL
+                      REFERENCES usuario (id_usuario) ON DELETE CASCADE,
+    nombre            VARCHAR(40) NOT NULL,
+    tipo              VARCHAR(10) NOT NULL
+                      CHECK (tipo IN ('CASA', 'ESTUDIO', 'TRABAJO', 'PARADERO', 'OTRO')),
+    latitud           DECIMAL(9,6) NOT NULL,
+    longitud          DECIMAL(9,6) NOT NULL,
+    fecha_creacion    TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_lugar_guardado_nombre UNIQUE (id_usuario, nombre)
+);
+
+-- Historial de viajes del registrado (sin el recorrido GPS). Ver db/migraciones/005.
+CREATE TABLE viaje (
+    id_viaje           BIGSERIAL PRIMARY KEY,
+    id_usuario         BIGINT NOT NULL
+                       REFERENCES usuario (id_usuario) ON DELETE CASCADE,
+    id_ruta            BIGINT
+                       REFERENCES ruta (id_ruta) ON DELETE SET NULL,
+    id_paradero_subida BIGINT
+                       REFERENCES paradero (id_paradero) ON DELETE SET NULL,
+    id_paradero_bajada BIGINT
+                       REFERENCES paradero (id_paradero) ON DELETE SET NULL,
+    partida_nombre     VARCHAR(80),
+    partida_latitud    DECIMAL(9,6),
+    partida_longitud   DECIMAL(9,6),
+    llegada_nombre     VARCHAR(80),
+    llegada_latitud    DECIMAL(9,6),
+    llegada_longitud   DECIMAL(9,6),
+    inicio             TIMESTAMP NOT NULL,
+    fin                TIMESTAMP NOT NULL,
+    reportes_gps       INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT ck_viaje_fin_despues_del_inicio CHECK (fin >= inicio)
+);
+
+-- "Comparto mi viaje" (ver db/migraciones/006_viaje_compartido.sql).
+CREATE TABLE viaje_compartido (
+    id_viaje_compartido BIGSERIAL PRIMARY KEY,
+    token               VARCHAR(64) NOT NULL UNIQUE,
+    id_usuario          BIGINT NOT NULL
+                        REFERENCES usuario (id_usuario) ON DELETE CASCADE,
+    id_ruta             BIGINT
+                        REFERENCES ruta (id_ruta) ON DELETE SET NULL,
+    destino_nombre      VARCHAR(80) NOT NULL,
+    creado_en           TIMESTAMP NOT NULL,
+    vence_en            TIMESTAMP NOT NULL,
+    terminado_en        TIMESTAMP,
+    latitud             DECIMAL(9,6),
+    longitud            DECIMAL(9,6),
+    posicion_en         TIMESTAMP,
+    etapa               VARCHAR(12),
+    paraderos_restantes INTEGER
+);
+
+CREATE INDEX idx_viaje_compartido_usuario ON viaje_compartido (id_usuario);
+
+CREATE INDEX idx_viaje_usuario_inicio ON viaje (id_usuario, inicio DESC);
+
 CREATE TABLE historico_congestion (
     id_historico             BIGSERIAL PRIMARY KEY,
     id_ruta                  BIGINT NOT NULL

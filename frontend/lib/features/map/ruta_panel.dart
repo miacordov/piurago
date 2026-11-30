@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/ui.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
@@ -183,22 +182,13 @@ class RutaPanel extends StatelessWidget {
             Text(ruta.lugaresDestacados.join(' · '), style: AppText.body),
           ],
           const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed:
-                onEstoyABordo ??
-                () => mostrarProximamente(context, 'Iniciar el viaje'),
-            style: appFilledButtonStyle(),
-            icon: const Icon(Icons.directions_bus, size: 18),
-            label: const Text('Estoy a bordo'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () =>
-                mostrarProximamente(context, 'Marcar la ruta como superada'),
-            style: appOutlinedButtonStyle(),
-            icon: const Icon(Icons.check, size: 18),
-            label: const Text('Marcar como superada'),
-          ),
+          if (onEstoyABordo case final alSubir?)
+            FilledButton.icon(
+              onPressed: alSubir,
+              style: appFilledButtonStyle(),
+              icon: const Icon(Icons.directions_bus, size: 18),
+              label: const Text('Estoy a bordo'),
+            ),
         ],
       ),
     );

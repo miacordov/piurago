@@ -6,9 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// ubicación y geolocator devuelve "denegado para siempre".
 void main() {
   test('el AndroidManifest declara los permisos de ubicación', () {
-    final manifiesto = File(
-      'android/app/src/main/AndroidManifest.xml',
-    ).readAsStringSync();
+    final manifiesto = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
 
     for (final permiso in [
       'android.permission.ACCESS_FINE_LOCATION',

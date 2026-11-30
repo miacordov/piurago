@@ -283,6 +283,33 @@ void main() {
       expect(ubicacion.tomarCentro(), _piura);
     });
 
+    test('con permiso pero sin poder calcular la posición, avisa y el botón '
+        'reintenta', () async {
+      final fake = FakeServicioUbicacion(
+        estadoInicial: EstadoPermisoUbicacion.concedido,
+      );
+      final ubicacion = await abrir(fake, SesionUbicacion());
+
+      fake.fallar();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ubicacion.mostrarAviso, isTrue);
+      expect(
+        ubicacion.mensajeAviso,
+        contains('No pudimos obtener tu ubicación'),
+      );
+      expect(ubicacion.puedeActivar, isTrue);
+      expect(ubicacion.textoBotonAviso, 'Reintentar');
+
+      await ubicacion.activar();
+      fake.emitir(_enPiura);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ubicacion.posicion?.punto, _piura);
+      expect(ubicacion.tomarCentro(), _piura);
+      expect(ubicacion.mostrarAviso, isFalse);
+    });
+
     test('"Activar ubicación" con denied vuelve a pedir', () async {
       final fake = FakeServicioUbicacion(
         respuestaSolicitud: EstadoPermisoUbicacion.denegado,

@@ -141,9 +141,20 @@ public class SecurityConfig {
                         .permitAll()
                         // Métricas e info: solo con el token de monitoreo (MonitoreoTokenFilter).
                         .requestMatchers("/actuator/**").hasRole("MONITOREO")
+                        // "Comparto mi viaje": el contacto abre el enlace sin cuenta. Solo lectura,
+                        // con límite por IP y sin datos personales.
+                        .requestMatchers(HttpMethod.GET, "/v/*", "/api/publico/viajes-compartidos/*")
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/historico-congestion/recalcular",
                                 "/api/historico-congestion/recalcular-todas").hasRole("REGISTRADO")
+                        // El Excel de la congestión es para quien tiene cuenta (congestión con adelanto).
+                        .requestMatchers(HttpMethod.GET, "/api/historico-congestion/exportar").hasRole("REGISTRADO")
+                        // "Mis lugares" en la cuenta: el anónimo los guarda en su dispositivo.
+                        .requestMatchers("/api/lugares-guardados", "/api/lugares-guardados/**").hasRole("REGISTRADO")
+                        // Historial de viajes: solo de quien tiene cuenta.
+                        .requestMatchers("/api/viajes", "/api/viajes/**").hasRole("REGISTRADO")
+                        .requestMatchers("/api/viajes-compartidos", "/api/viajes-compartidos/**").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(limiteIpFilter, JwtAuthFilter.class)

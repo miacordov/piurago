@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import '../../core/theme/app_text.dart';
 import '../../data/api/almacen_sesion.dart';
 import '../../data/lugares/buscador_lugares.dart';
 import '../../data/models/lugar.dart';
+import '../../data/viajes/comparto_mi_viaje.dart';
+import '../../data/viajes/historial_viajes.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
@@ -17,6 +20,7 @@ import '../../data/rutas_repository.dart';
 import '../../data/ubicacion/servicio_ubicacion.dart';
 import '../routes/ruta_card.dart';
 import '../shell/app_shell.dart';
+import '../shell/navegacion_app.dart';
 import '../shell/shell_scaffold.dart';
 import '../viaje/mapa_viaje.dart';
 import '../viaje/planificador_viaje.dart';
@@ -40,6 +44,8 @@ class MapPage extends StatefulWidget {
     this.buscadorLugares,
     this.lugaresConocidos = const [],
     this.idRuta,
+    this.viaje,
+    this.solicitud = 0,
     this.mostrarMapa = true,
     this.servicioUbicacion = const GeolocatorServicioUbicacion(),
     this.sesionUbicacion,
@@ -68,6 +74,13 @@ class MapPage extends StatefulWidget {
   /// Base propia de calles y lugares de Piura para las sugerencias.
   final List<Lugar> lugaresConocidos;
   final int? idRuta;
+
+  /// Viaje que Planificar viaje busca al abrirse (sin [idRuta]).
+  final PedidoViaje? viaje;
+
+  /// Número del pedido de abrir el mapa (ver NavegacionApp.solicitudMapa): si
+  /// cambia, se muestra [idRuta] (o Planificar viaje) aunque sea la misma.
+  final int solicitud;
 
   /// false en las pruebas, que no tienen acceso a internet: el mapa se
   /// dibuja sin las teselas de OpenStreetMap.
@@ -110,7 +123,30 @@ class _MapPageState extends State<MapPage> {
     _ubicacion.addListener(_pasarUbicacionAlPlanificador);
     if (widget.idRuta == null) {
       _iniciarPlanificador();
+      _planificarPedido();
     } else {
+      _datos = _cargar();
+    }
+  }
+
+  /// Si se pidió un viaje (por ejemplo, desde "Ver alternativas"), lo busca.
+  void _planificarPedido() {
+    final viaje = widget.viaje;
+    if (viaje != null) _planificador?.planificar(viaje.origen, viaje.destino);
+  }
+
+  @override
+  void didUpdateWidget(MapPage anterior) {
+    super.didUpdateWidget(anterior);
+    if (widget.solicitud == anterior.solicitud) return;
+    if (widget.idRuta == null) {
+      // "Planificar viaje": si ya hay una búsqueda o un viaje, se conserva,
+      // salvo que se pida uno nuevo.
+      if (_planificador == null) _iniciarPlanificador();
+      _planificarPedido();
+    } else {
+      _planificador?.dispose();
+      _planificador = null;
       _datos = _cargar();
     }
   }
@@ -134,7 +170,10 @@ class _MapPageState extends State<MapPage> {
   /// El planificador toma la posición del GPS como origen.
   void _pasarUbicacionAlPlanificador() {
     final posicion = _ubicacion.posicion;
-    if (posicion != null) _planificador?.usarUbicacionActual(posicion.punto);
+    if (posicion != null) {
+      _planificador?.usarUbicacionActual(posicion.punto);
+      AlcanceComparteMiViaje.of(context)?.alMoverse(posicion.punto);
+    }
   }
 
   @override
@@ -143,6 +182,13 @@ class _MapPageState extends State<MapPage> {
     _planificador?.dispose();
     _ubicacion.dispose();
     super.dispose();
+  }
+
+  /// Al bajarse de cada bus, lo guarda en el historial (solo con cuenta;
+  /// sin cuenta o sin red no pasa nada y el viaje sigue igual).
+  void _registrarTramo(TramoTerminado tramo) {
+    if (!mounted) return;
+    unawaited(AlcanceHistorialViajes.of(context)?.registrar(tramo));
   }
 
   void _iniciarPlanificador() {
@@ -154,6 +200,7 @@ class _MapPageState extends State<MapPage> {
             reloj: widget.reloj,
           )
           ..alAvisar = _avisarBajada
+          ..alTerminarTramo = _registrarTramo
           ..cargar();
     _pasarUbicacionAlPlanificador();
   }
@@ -345,6 +392,12 @@ class _ContenidoState extends State<_Contenido> {
     if (pos != null) _viaje?.usarUbicacionActual(pos.punto);
   }
 
+  /// Como en el mapa: el tramo va al historial del registrado.
+  void _registrarTramo(TramoTerminado tramo) {
+    if (!mounted) return;
+    unawaited(AlcanceHistorialViajes.of(context)?.registrar(tramo));
+  }
+
   void _avisarBajada(AvisoBajada _) {
     HapticFeedback.heavyImpact();
     SystemSound.play(SystemSoundType.alert);
@@ -386,11 +439,14 @@ class _ContenidoState extends State<_Contenido> {
     );
     if (bajada == null || !mounted) return;
 
-    final viaje = PlanificadorViaje(
-      widget.repository,
-      almacen: widget.almacen,
-      reloj: widget.reloj,
-    )..alAvisar = _avisarBajada;
+    final viaje =
+        PlanificadorViaje(
+            widget.repository,
+            almacen: widget.almacen,
+            reloj: widget.reloj,
+          )
+          ..alAvisar = _avisarBajada
+          ..alTerminarTramo = _registrarTramo;
     await viaje.cargar();
     if (!mounted) {
       viaje.dispose();

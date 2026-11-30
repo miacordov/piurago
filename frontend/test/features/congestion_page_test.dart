@@ -122,7 +122,11 @@ Future<void> abrir(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: CongestionPage(repository: repo, guardador: guardador),
+      home: CongestionPage(
+        repository: repo,
+        guardador: guardador,
+        esRegistrado: true,
+      ),
       onGenerateRoute: (settings) {
         if (settings.name == AppRoutes.mapa) {
           argumentosMapa?.add(settings.arguments);
@@ -155,7 +159,7 @@ void main() {
     expect(find.text('14.5 km/h'), findsOneWidget);
     expect(find.text('+1.7 min/km'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
-    expect(find.textContaining('3 rutas'), findsOneWidget);
+    expect(find.textContaining('Basado en 3 líneas'), findsOneWidget);
   });
 
   testWidgets('las barras muestran el nivel de cada franja del día', (
@@ -166,12 +170,9 @@ void main() {
 
     expect(find.byKey(const Key('barra-MANANA_PICO')), findsOneWidget);
     expect(find.byKey(const Key('barra-NOCHE')), findsOneWidget);
-    // La tarde no tiene datos: su barra lo dice.
-    expect(find.byTooltip('Tarde · sin datos todavía'), findsOneWidget);
-    expect(
-      find.byTooltip('Mañana · Tránsito lento · 8.2 km/h'),
-      findsOneWidget,
-    );
+    // La tarde no tiene datos: su barra lo dice (sin depender de un tooltip).
+    expect(find.byKey(const Key('barra-sin-datos-TARDE_PICO')), findsOneWidget);
+    expect(find.text('Sin datos'), findsOneWidget);
   });
 
   testWidgets('lista los tramos críticos reales con su línea y demora', (
@@ -204,7 +205,11 @@ void main() {
       expect(find.text(pestana), findsWidgets);
     }
 
+    await tester.ensureVisible(find.byKey(const Key('pestana-TARDE_PICO')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pestana-TARDE_PICO')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pestana-NOCHE')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pestana-NOCHE')));
     await tester.pumpAndSettle();
@@ -218,7 +223,8 @@ void main() {
     fijarPantalla(tester, escritorio);
     await abrir(tester, RepoConCongestion((_) => resumenVacio));
 
-    expect(find.text('Sin datos'), findsOneWidget);
+    // La píldora del nivel y cada una de las cuatro franjas.
+    expect(find.text('Sin datos'), findsNWidgets(5));
     expect(
       find.textContaining('Todavía no hay viajes compartidos'),
       findsOneWidget,
@@ -260,6 +266,8 @@ void main() {
     final repo = RepoConCongestion((_) => resumenMedioDia);
     await abrir(tester, repo, argumentosMapa: argumentos);
 
+    await tester.ensureVisible(find.text('Ver mapa').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ver mapa').first);
     await tester.pumpAndSettle();
 
@@ -274,7 +282,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // En la barra lateral tocar "Congestión"
-    await tester.tap(find.text('Congestión'));
+    await tester.tap(find.byKey(const ValueKey('seccion-Congestión')));
     await tester.pumpAndSettle();
 
     expect(find.text('Congestión en Piura'), findsOneWidget);

@@ -59,6 +59,9 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
 
     private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
 
+    /** Hora (Lima) del último recálculo completo; en memoria: se pierde al reiniciar el servidor. */
+    private volatile LocalDateTime ultimoRecalculo;
+
     @Autowired
     public HistoricoCongestionServiceImpl(HistoricoCongestionRepository historicoRepository,
                                           ReporteGpsRepository reporteGpsRepository,
@@ -117,6 +120,7 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
 
     @Override
     public int recalcularTodas() {
+        ultimoRecalculo = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
         int guardados = 0;
         for (Ruta ruta : rutaRepository.findByActivaTrue()) {
             List<TramoGps> tramos = tramosValidos(ruta.getIdRuta());
@@ -146,8 +150,18 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
     }
 
     @Override
+    public boolean esDeAhora(String franjaHoraria, String diaSemana) {
+        LocalDateTime ahora = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
+        boolean franjaDeAhora = vacio(franjaHoraria)
+                || normalizar(franjaHoraria, FRANJAS, "franjaHoraria").equals(FranjaHoraria.franjaDe(ahora));
+        boolean diaDeAhora = vacio(diaSemana)
+                || normalizar(diaSemana, DIAS, "diaSemana").equals(FranjaHoraria.diaDe(ahora));
+        return franjaDeAhora && diaDeAhora;
+    }
+
+    @Override
     public ResumenCongestionDTO resumenCiudad(String franjaHoraria, String diaSemana) {
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
         String franja = vacio(franjaHoraria) ? FranjaHoraria.franjaDe(ahora)
                 : normalizar(franjaHoraria, FRANJAS, "franjaHoraria");
         String dia = vacio(diaSemana) ? FranjaHoraria.diaDe(ahora)
@@ -169,9 +183,12 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
 
         List<HistoricoCongestion> actuales = deRutas.stream().filter(h -> franja.equals(h.getFranjaHoraria())).toList();
         List<ResumenCongestionDTO.Tramo> tramosCriticos = tramosCriticos(delDia, franja);
+        long viajes = reporteGpsRepository.contarViajesDesde(
+                LocalDateTime.now(reloj.withZone(ZONA_LIMA)).minusDays(VENTANA_DIAS));
 
         if (actuales.isEmpty()) {
-            return new ResumenCongestionDTO(franja, dia, null, null, null, 0, 0, porFranja, tramosCriticos);
+            return new ResumenCongestionDTO(franja, dia, null, null, null, 0, 0, porFranja, tramosCriticos,
+                    viajes, ultimoRecalculo);
         }
 
         double velocidad = promedio(actuales, HistoricoCongestion::getVelocidadPromedio);
@@ -181,7 +198,8 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
                 .sum();
 
         return new ResumenCongestionDTO(franja, dia, clasificarNivel(velocidad), redondear(velocidad),
-                redondear(demora), actuales.size(), puntosCriticos, porFranja, tramosCriticos);
+                redondear(demora), actuales.size(), puntosCriticos, porFranja, tramosCriticos,
+                viajes, ultimoRecalculo);
     }
 
     @Override
@@ -252,7 +270,9 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
                     double demora = h.getDemoraPromedio() == null ? 0 : h.getDemoraPromedio().doubleValue();
                     double velocidad = h.getVelocidadPromedio().doubleValue();
 
-                    return new ResumenCongestionDTO.Tramo(ruta.getCodigo(), ruta.getNombre(), desde.getNombre(),
+                    return new ResumenCongestionDTO.Tramo(ruta.getIdRuta(), desde.getIdParadero(),
+                            hasta == null ? null : hasta.getIdParadero(), ruta.getCodigo(), ruta.getNombre(),
+                            desde.getNombre(),
                             hasta == null ? null : hasta.getNombre(), redondear(velocidad),
                             clasificarNivel(velocidad), Math.round(demora * km));
                 })
