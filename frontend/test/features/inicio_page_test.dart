@@ -213,7 +213,6 @@ void main() {
       AppColors.accent,
       AppColors.accentTile,
       AppColors.accentText,
-      AppColors.onAccent,
       Colors.white,
     };
 
