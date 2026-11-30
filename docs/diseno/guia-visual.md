@@ -89,6 +89,10 @@ Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, O
 - Escritorio (≥ 760 px): barra lateral azul noche (`night`) con la sección activa en píldora índigo y punto ámbar; barra superior índigo. En el celular la barra de arriba también es índigo.
 - Líneas y Congestión abren con una franja índigo (`BandaEncabezado`) con antetítulo ámbar, título blanco y el trazo de ruta de fondo (`TrazosRuta`, el mismo del Inicio).
 - Íconos en baldosas solo con la paleta: índigo (`primary` / `indigoTile`), ámbar (`accent` / `accentTile` + `accentText`) y azul noche (`night` con ícono ámbar). `blueTile` es ahora igual a `indigoTile`. El verde queda solo para estados (congestión baja, éxito).
+- Accesos del Inicio en baldosas sólidas: Planificar índigo, Líneas índigo oscuro (`primaryDark`), Congestión ámbar e Insignias azul noche.
+- Todas las líneas usan el mismo estilo (`indigoTile` + ícono índigo); el tono de la ruta ya no cambia el color.
+- Planificar viaje: destino (pin ámbar) y origen (círculo índigo) en una tarjeta blanca unidos por la marca del recorrido; intercambiar en baldosa índigo; indicación en pastilla ámbar; destinos rápidos en pastillas blancas con pin ámbar.
+- Los estilos con texto propio (botones, chips) nombran `fuenteApp`; si no, la web los dibuja en Roboto.
 - Inicio: títulos de sección con barra ámbar; "Tu mes" en tarjeta índigo degradada con los puntos en ámbar; "Tus insignias" con conteo "N de M ganadas" y cada insignia en su recuadro.
 - Avatar con cuenta: ámbar con iniciales oscuras (se ve sobre el índigo).
 - Login en el celular: encabezado índigo con trazo ámbar y el formulario en un panel blanco con esquinas de 30 px.
