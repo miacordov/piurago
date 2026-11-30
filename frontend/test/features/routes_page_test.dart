@@ -265,9 +265,7 @@ void main() {
     expect(find.text('Reintentar'), findsOneWidget);
   });
 
-  testWidgets('en el celular se navega con la barra inferior', (
-    tester,
-  ) async {
+  testWidgets('en el celular se navega con la barra inferior', (tester) async {
     fijarPantalla(tester, celular);
     await abrir(tester, const FakeRutasRepository());
 

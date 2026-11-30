@@ -39,6 +39,7 @@ Future<void> abrir(
     ),
   );
   await tester.pumpAndSettle();
+  await continuarSinCuenta(tester);
   if (ruta != AppRoutes.mapa || idRuta != null) {
     tester
         .state<NavigatorState>(find.byType(Navigator).first)
@@ -250,7 +251,7 @@ void main() {
       expect(find.text('Iniciar sesión / Crear cuenta'), findsNothing);
     }, variant: tamanos);
 
-    testWidgets('cerrar sesión vuelve a anónimo y al mapa', (tester) async {
+    testWidgets('cerrar sesión vuelve al login', (tester) async {
       fijarPantalla(tester, tamanos.currentValue!);
       final auth = authRegistrado();
       await abrir(tester, auth: auth, ruta: AppRoutes.rutas);
@@ -262,14 +263,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(auth.esRegistrado, isFalse);
-      expect(find.text('¿A dónde vas?'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: avatar,
-          matching: find.byIcon(Icons.person_outline),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('campo-correo')), findsOneWidget);
+      expect(avatar, findsNothing);
     }, variant: tamanos);
 
     test('las iniciales salen del correo', () {

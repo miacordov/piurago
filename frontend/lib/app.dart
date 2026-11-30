@@ -129,10 +129,12 @@ class PiuraGoApp extends StatelessWidget {
       title: 'PiuraGo',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      // Sin pasar por el login: quien no conoce el transporte solo escribe su
-      // destino. El token anónimo se pide solo al cargar las rutas
-      // (AuthService.obtenerToken) y el login queda en el avatar.
-      initialRoute: AppRoutes.mapa,
+      // Primero el login: con una sesión registrada guardada se entra directo
+      // al mapa. Quien no quiere cuenta sigue con "Continuar como pasajero
+      // anónimo". Sin AuthService (modo demostración) no hay login.
+      initialRoute: authService == null || authService!.esRegistrado
+          ? AppRoutes.mapa
+          : AppRoutes.login,
       // El avatar de cualquier pantalla se actualiza al entrar o salir.
       builder: (context, child) => AlcanceCuenta(
         notifier: authService,

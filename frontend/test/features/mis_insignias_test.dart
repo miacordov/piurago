@@ -50,6 +50,7 @@ Future<void> abrirMenu(
     ),
   );
   await tester.pumpAndSettle();
+  await continuarSinCuenta(tester);
   await tester.tap(find.byKey(const ValueKey('avatar-cuenta')));
   await tester.pumpAndSettle();
 }

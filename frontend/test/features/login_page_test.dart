@@ -53,13 +53,8 @@ class Backend {
   );
 }
 
-/// Abre la app (que empieza en "¿A dónde vas?") y, si [irAlLogin], toca el
-/// avatar para ir a "Inicia sesión".
-Future<void> abrir(
-  WidgetTester tester,
-  AuthService auth, {
-  bool irAlLogin = true,
-}) async {
+/// Abre la app: sin sesión registrada empieza en "Inicia sesión".
+Future<void> abrir(WidgetTester tester, AuthService auth) async {
   await tester.pumpWidget(
     PiuraGoApp(
       authService: auth,
@@ -68,12 +63,6 @@ Future<void> abrir(
     ),
   );
   await tester.pumpAndSettle();
-  if (irAlLogin) {
-    await tester.tap(find.byKey(const ValueKey('avatar-cuenta')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Iniciar sesión / Crear cuenta'));
-    await tester.pumpAndSettle();
-  }
 }
 
 final campoCorreo = find.byKey(const ValueKey('campo-correo'));
@@ -219,7 +208,7 @@ void main() {
 
       final auth = backend.auth(almacen);
       await auth.restaurarSesion();
-      await abrir(tester, auth, irAlLogin: false);
+      await abrir(tester, auth);
 
       expect(find.text('¿A dónde vas?'), findsOneWidget);
       expect(find.text('Inicia sesión'), findsNothing);
@@ -230,20 +219,23 @@ void main() {
     expect(const Eta(minutos: 4, simulado: true).minutos, 4);
   });
 
-  testWidgets('sin sesión, abre directo en ¿A dónde vas? sin pasar por el '
-      'login', (tester) async {
-    fijarPantalla(tester);
-    await abrir(tester, Backend().auth(), irAlLogin: false);
-
-    expect(find.text('¿A dónde vas?'), findsOneWidget);
-    expect(find.text('Inicia sesión'), findsNothing);
-  });
-
-  testWidgets('el avatar lleva a "Inicia sesión"', (tester) async {
+  testWidgets('sin sesión, abre en "Inicia sesión"', (tester) async {
     fijarPantalla(tester);
     await abrir(tester, Backend().auth());
 
     expect(find.text('Inicia sesión'), findsOneWidget);
     expect(find.text('Continuar como pasajero anónimo'), findsOneWidget);
+    expect(find.text('¿A dónde vas?'), findsNothing);
+  });
+
+  testWidgets('el anónimo vuelve al login desde el avatar', (tester) async {
+    fijarPantalla(tester);
+    await abrir(tester, Backend().auth());
+    await tocar(tester, find.text('Continuar como pasajero anónimo'));
+
+    await tocar(tester, find.byKey(const ValueKey('avatar-cuenta')));
+    await tocar(tester, find.text('Iniciar sesión / Crear cuenta'));
+
+    expect(find.text('Inicia sesión'), findsOneWidget);
   });
 }

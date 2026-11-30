@@ -48,6 +48,7 @@ Future<List<String>> abrirTuMes(
     ),
   );
   await tester.pumpAndSettle();
+  await continuarSinCuenta(tester);
   await tester.tap(find.byKey(const ValueKey('avatar-cuenta')));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Tu mes en PiuraGo'));

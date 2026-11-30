@@ -318,9 +318,11 @@ class UserAvatar extends StatelessWidget {
         await _borrarHistorial(context);
       case _AccionCuenta.cerrarSesion:
         await auth?.cerrarSesion();
-        // Vuelve a una sesión anónima (sin esperar: puede no haber red).
-        unawaited(auth?.obtenerToken());
-        if (context.mounted) abrirMapa(context);
+        // Al salir se vuelve al login, como al abrir la app.
+        if (context.mounted) {
+          Navigator.of(context)
+              .pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+        }
     }
   }
 

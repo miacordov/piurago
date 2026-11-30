@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/data/lugares/buscador_lugares.dart';
 import 'package:piurago/data/models/eta.dart';
@@ -203,4 +204,15 @@ class RepositorioConCongestion extends RepositorioPrueba
 
   @override
   Future<Uint8List?> exportarCongestionExcel() async => null;
+}
+
+/// La app abre en el login si no hay una sesión registrada: el pasajero sin
+/// cuenta toca "Continuar como pasajero anónimo" para llegar al mapa.
+Future<void> continuarSinCuenta(WidgetTester tester) async {
+  final boton = find.text('Continuar como pasajero anónimo');
+  if (boton.evaluate().isEmpty) return;
+  await tester.ensureVisible(boton);
+  await tester.pumpAndSettle();
+  await tester.tap(boton);
+  await tester.pumpAndSettle();
 }
