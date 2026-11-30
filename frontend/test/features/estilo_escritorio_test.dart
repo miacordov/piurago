@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:piurago/app.dart';
+import 'package:piurago/core/theme/app_colors.dart';
+import 'package:piurago/features/shell/app_shell.dart';
+
+import '../viaje/repositorio_prueba.dart';
+
+const celular = Size(360, 800);
+const escritorio = Size(1366, 768);
+
+Future<void> abrir(WidgetTester tester, Size tamano) async {
+  tester.view.physicalSize = tamano;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    PiuraGoApp(
+      rutasRepository: RepositorioPrueba(),
+      buscadorLugares: BuscadorFalso(),
+      mostrarMapaBase: false,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Color? fondo(WidgetTester tester, Finder finder) {
+  final caja = tester.widget<Container>(
+    find.descendant(of: finder, matching: find.byType(Container)).first,
+  );
+  return (caja.decoration as BoxDecoration?)?.color ?? caja.color;
+}
+
+Future<void> ir(WidgetTester tester, String seccion) async {
+  await tester.tap(find.byKey(ValueKey('seccion-$seccion')));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('en escritorio la barra lateral es azul noche y la superior '
+      'índigo', (tester) async {
+    await abrir(tester, escritorio);
+
+    expect(tester.takeException(), isNull);
+    expect(fondo(tester, find.byType(SideNav)), AppColors.night);
+    expect(fondo(tester, find.byType(TopBar)), AppColors.primary);
+  });
+
+  testWidgets('Líneas y Congestión abren con la franja índigo', (tester) async {
+    await abrir(tester, escritorio);
+
+    for (final (seccion, titulo) in [
+      ('Líneas', 'Líneas de transporte'),
+      ('Congestión', 'Congestión en Piura'),
+    ]) {
+      await ir(tester, seccion);
+      final banda = find.byKey(const ValueKey('banda-encabezado'));
+      expect(banda, findsOneWidget, reason: seccion);
+      expect(fondo(tester, banda), AppColors.primary);
+      expect(
+        find.descendant(of: banda, matching: find.text(titulo)),
+        findsOneWidget,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('en el celular la barra de arriba también es índigo', (
+    tester,
+  ) async {
+    await abrir(tester, celular);
+    await ir(tester, 'Líneas');
+
+    final barra = tester.widget<AppBar>(find.byType(AppBar));
+    expect(barra.backgroundColor, AppColors.primary);
+    expect(tester.takeException(), isNull);
+  });
+}
