@@ -69,15 +69,18 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 ## Rediseño 2026-11: índigo + ámbar
 
+**Sin ámbar fuera del mapa (30/11/2026):** a pedido del equipo, el amarillo salió de toda la app (el "Go" del logo, la baldosa de Congestión, puntos, insignias, el punto de la sección activa, las barritas de título). El acento pasó al celeste de los íconos del login. El ámbar queda solo en la ruta, los paraderos y el bus de las cabeceras con mapa (Inicio y Login). El naranja de congestión "media" (`warning`) no cambia: es parte del semáforo verde/naranja/rojo. Las notas de abajo que hablan de ámbar describen el diseño anterior.
+
 **Cambio de tono (30/11/2026):** el primario pasó del morado `#342EC1` (tono 242°, se parecía al morado de las billeteras digitales) a un azul índigo más amigable, `#3B5BDB` (tono 228°). El texto blanco encima sigue en AA (5.7:1). También cambiaron el índigo oscuro (`#221D8F` → `#2B44AE`), la baldosa (`#E4E2FA` → `#E3E9FC`), el degradado de las cabeceras con mapa (`#1B1668` → `#172463`), las sombras índigo y el color de la página pública de viaje compartido del backend. Una prueba (`test/core/paleta_azul_test.dart`) evita que vuelva el morado escrito a mano.
 
 Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, Opciones de viaje, En viaje, Login y hoja de componentes). Reemplaza los tamaños de botones y campos del prototipo de Lovable.
 
 | Uso | Color |
 |---|---|
-| Acento ámbar Piura (`AppColors.accent`): Mi trayecto, puntos, insignias, paso actual del viaje | `#F5A524` |
-| Texto sobre ámbar (`onAccent`); nunca blanco, no llega a 4.5:1 | `#121B2D` |
-| Fondo ámbar suave / texto ámbar oscuro | `#FFF1D6` / `#7A4800` |
+| Acento (`AppColors.accent`): Mi trayecto, puntos, insignias, baldosa de Congestión; desde el 30/11/2026 es el celeste `primarySoft` | `#CEE1FC` |
+| Texto e ícono sobre el acento (`onAccent` = `primaryDark`, 6.6:1) | `#2B44AE` |
+| Fondo suave / texto del acento (`accentTile` = `indigoTile`, `accentText` = `primaryDark`) | `#E3E9FC` / `#2B44AE` |
+| Ámbar de las cabeceras con mapa (`ambarMapa`): solo ruta, paraderos y bus del Inicio y del Login | `#F5A524` |
 | Baldosa celeste de íconos índigo (`indigoTile`) | `#E3E9FC` |
 | Índigo oscuro (`primaryDark`) | `#2B44AE` |
 | Tarjeta oscura (Mi trayecto) (`night`) | `#121B2D` |
