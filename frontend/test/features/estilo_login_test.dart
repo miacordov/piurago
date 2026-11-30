@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:piurago/app.dart';
+import 'package:piurago/core/theme/app_colors.dart';
+import 'package:piurago/data/api/almacen_sesion.dart';
+import 'package:piurago/data/api/auth_service.dart';
+
+import '../viaje/repositorio_prueba.dart';
+
+Future<void> abrirLogin(WidgetTester tester, Size tamano) async {
+  tester.view.physicalSize = tamano;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    PiuraGoApp(
+      authService: AuthService(
+        cliente: MockClient((_) async => http.Response('{}', 500)),
+        almacen: AlmacenSesionMemoria(),
+      ),
+      rutasRepository: RepositorioPrueba(),
+      mostrarMapaBase: false,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+BoxDecoration decoracion(WidgetTester tester, String clave) =>
+    tester.widget<Container>(find.byKey(ValueKey(clave))).decoration!
+        as BoxDecoration;
+
+void main() {
+  testWidgets('en el celular el formulario va en un panel blanco redondeado', (
+    tester,
+  ) async {
+    await abrirLogin(tester, const Size(360, 800));
+
+    expect(tester.takeException(), isNull);
+    final panel = decoracion(tester, 'panel-acceso');
+    expect(panel.color, AppColors.surface);
+    expect(
+      panel.borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(30)),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('panel-acceso')),
+        matching: find.byKey(const ValueKey('campo-correo')),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('la marca lleva el acento ámbar con el ícono oscuro', (
+    tester,
+  ) async {
+    await abrirLogin(tester, const Size(1366, 768));
+
+    expect(decoracion(tester, 'marca-piurago').color, AppColors.accent);
+    final icono = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('marca-piurago')),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(icono.color, AppColors.onAccent);
+  });
+
+  testWidgets('con letra grande el login no se desborda', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await abrirLogin(tester, const Size(360, 640));
+
+    expect(tester.takeException(), isNull);
+  });
+}
