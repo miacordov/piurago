@@ -266,8 +266,8 @@ class _Beneficios extends StatelessWidget {
                 children: [
                   BaldosaIcono(
                     icono: icono,
-                    fondo: AppColors.accent,
-                    color: AppColors.onAccent,
+                    fondo: AppColors.primarySoft,
+                    color: AppColors.primary,
                     tamano: 44,
                   ),
                   const SizedBox(width: 14),
@@ -339,12 +339,12 @@ class _Marca extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: AppColors.accent,
+            color: AppColors.primarySoft,
             borderRadius: BorderRadius.circular(13),
           ),
           child: const Icon(
             Icons.directions_bus_rounded,
-            color: AppColors.onAccent,
+            color: AppColors.primary,
             size: 24,
           ),
         ),
