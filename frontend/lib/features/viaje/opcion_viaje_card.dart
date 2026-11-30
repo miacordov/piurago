@@ -146,6 +146,14 @@ String? textoFueraDeHorario(OpcionViaje o) {
   };
 }
 
+/// "En vivo" en la tarjeta: el ETA dice que hay buses o colaboradores
+/// reales en la línea.
+bool hayBusesEnVivo(OpcionViaje o) {
+  final eta = o.eta;
+  if (eta == null || eta.simulado) return false;
+  return (eta.numeroBuses ?? 0) > 0 || (eta.numeroColaboradores ?? 0) > 0;
+}
+
 /// "En bus ~9 min": cuánto dura el tramo a bordo. Sin datos de congestión
 /// de la línea se avisa que es una estimación: "En bus ~9 min (estimado)".
 String textoEnBus(OpcionViaje o) => o.tiempoEnBusEstimado
@@ -277,6 +285,7 @@ class OpcionViajeCard extends StatelessWidget {
                           'S/ ${opcion.pasaje!.toStringAsFixed(2)}',
                           style: AppText.label,
                         ),
+                      if (hayBusesEnVivo(opcion)) const _EnVivo(),
                     ],
                   ),
                 ],
@@ -570,6 +579,35 @@ class _Aviso extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Hay buses de la línea compartiendo su GPS ahora.
+class _EnVivo extends StatelessWidget {
+  const _EnVivo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'En vivo',
+      child: const ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.sensors, size: 14, color: AppColors.success),
+            SizedBox(width: 4),
+            Text(
+              'En vivo',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.success,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

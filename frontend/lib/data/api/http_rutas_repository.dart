@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/eta.dart';
 import '../models/paradero.dart';
+import '../models/posicion_bus.dart';
 import '../models/resumen_congestion.dart';
 import '../models/ruta.dart';
 import '../models/velocidades_congestion.dart';
@@ -26,7 +27,8 @@ class HttpRutasRepository
         FuenteEta,
         FuenteCongestion,
         FuenteReportes,
-        FuenteReportesGps {
+        FuenteReportesGps,
+        FuentePosiciones {
   HttpRutasRepository({
     http.Client? cliente,
     Uri? baseUrl,
@@ -244,6 +246,30 @@ class HttpRutasRepository
 
       if (respuesta.statusCode == 200) {
         return Eta.fromJson(jsonDecode(respuesta.body) as Map<String, dynamic>);
+      }
+    } catch (_) {
+      // Error de red o respuesta inesperada.
+    }
+    return null;
+  }
+
+  /// Buses en vivo de la línea (`GET /api/rutas/{id}/posiciones`).
+  @override
+  Future<PosicionesRuta?> posiciones(int idRuta) async {
+    try {
+      final token = await authService.obtenerToken();
+      final url = _baseUrl.replace(path: '/api/rutas/$idRuta/posiciones');
+      final respuesta = await _cliente.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      );
+      if (respuesta.statusCode == 200) {
+        return PosicionesRuta.fromJson(
+          jsonDecode(respuesta.body) as Map<String, dynamic>,
+        );
       }
     } catch (_) {
       // Error de red o respuesta inesperada.

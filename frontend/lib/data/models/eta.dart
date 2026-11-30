@@ -15,6 +15,7 @@ class Eta {
     this.edadDatoSegundos,
     this.velocidadKmh,
     this.frecuenciaMinutos,
+    this.numeroColaboradores,
   });
 
   /// Lee la respuesta del backend. `minutosEstimados` se redondea hacia arriba;
@@ -30,6 +31,7 @@ class Eta {
       edadDatoSegundos: (json['edadDatoSegundos'] as num?)?.toInt(),
       velocidadKmh: (json['velocidadKmh'] as num?)?.toDouble(),
       frecuenciaMinutos: (json['frecuenciaMinutos'] as num?)?.toInt(),
+      numeroColaboradores: (json['numeroColaboradores'] as num?)?.toInt(),
     );
   }
 
@@ -52,4 +54,7 @@ class Eta {
 
   /// Frecuencia de la línea, en minutos (solo SIMULADO por paradero).
   final int? frecuenciaMinutos;
+
+  /// Pasajeros distintos que comparten el GPS en esta línea ahora.
+  final int? numeroColaboradores;
 }

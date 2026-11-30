@@ -91,7 +91,17 @@ La lógica de filtrado está en `frontend/lib/features/routes/filtro_rutas.dart`
 
 ### 4. Mapa con ruta seleccionada (`04-mapa-ruta-seleccionada.png`)
 Buscador "¿A dónde quieres ir?" con botón de ubicación, chip del clima (fuera del alcance: se omite), línea de ruta discontinua con halo blanco, paraderos como círculos blancos con borde primario, tarjeta flotante "Línea 10 · El Moradito, 5 paraderos · ETA 4 min", controles de zoom y ubicación, nota "Recorrido ilustrativo · ETA de demostración". Panel derecho: "RUTA SELECCIONADA", nombre y zona, caja "Próxima unidad estimada", lista "Paraderos de la ruta" con el ETA de cada paradero, botón primario "Estoy a bordo" (inicia el viaje por esa línea) y botón secundario "Marcar como superada" (solo estado local).
-Backend: `GET /api/rutas/{id}/paraderos`, `GET /api/reportes-gps/eta/{idRuta}`. Mapa real con `flutter_map` + OpenStreetMap.
+Backend: `GET /api/rutas/{id}/paraderos`, `GET /api/reportes-gps/eta/{idRuta}`, `GET /api/rutas/{id}/posiciones`. Mapa real con `flutter_map` + OpenStreetMap.
+
+**Buses en vivo** (`lib/features/map/buses_en_vivo.dart`). Con una línea elegida (en esta pantalla o en Planificar viaje, la del tramo en curso si hay transbordo), la app pide `GET /api/rutas/{id}/posiciones` cada 8 s:
+- Cada bus es un círculo con el icono de bus **en el color de la línea**, con borde blanco y debajo su edad: "hace 15 s" (o "hace 2 min"). Al pasar el puntero: "Bus en vivo · hace 15 s".
+- Al llegar posiciones nuevas, cada bus **se desliza** (0,8 s) desde su posición anterior más cercana (hasta 300 m); si no hay una cerca, aparece en su lugar.
+- Si el dato tiene **menos de 20 s**, un anillo late alrededor del bus (`datoFrescoSegundos`).
+- Si yo comparto mi ubicación a bordo, **no se dibuja mi propio bus**: se omite el que está a 25 m o menos de mi GPS (`distanciaBusPropioMetros`); ya me veo como el punto azul.
+- Solo hay posiciones anónimas: el modelo `PosicionBus` no tiene ningún identificador de usuario.
+- La consulta **se pausa** cuando la app pasa a segundo plano y se detiene al salir de la pantalla. Ante un error se reintenta cada vez más espaciado (16 s, 32 s, hasta 60 s) y el mapa sigue funcionando.
+- En el panel, debajo de la próxima unidad (y en Planificar viaje, sobre las opciones y en la guía): **"3 colaboradores en vivo en esta línea"** (icono verde de señal; "1 colaborador…" en singular) o **"Sin colaboradores ahora: tiempo estimado"** (icono de reloj). No se muestra nada hasta la primera respuesta.
+- En las tarjetas de Planificar viaje, las líneas con buses reales (según `numeroBuses` o `numeroColaboradores` del ETA) muestran **"En vivo"** con el icono de señal en verde, bajo el pasaje.
 
 > Nota: desde que se unificó el flujo de viaje, "Estoy a bordo" y la guía paso a paso reemplazan al modal de confirmación de abordaje y al panel aparte de viaje en vivo. Las capturas `05-confirmar-abordaje.png` y `06-viaje-en-vivo.png` son previas a ese cambio.
 

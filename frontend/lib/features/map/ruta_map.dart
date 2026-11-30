@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/paradero.dart';
 import '../viaje/busqueda_viaje.dart';
+import 'buses_en_vivo.dart';
 import 'ubicacion_usuario.dart';
 
 /// Mapa de OpenStreetMap con el recorrido y los paraderos de una ruta.
@@ -28,6 +29,10 @@ class RutaMap extends StatefulWidget {
     this.alTocar,
     this.mostrarTeselas = true,
     this.ubicacion,
+    this.buses,
+    this.colorBuses = AppColors.primary,
+    this.omitirBusCercaDe,
+    this.reloj = DateTime.now,
   });
 
   /// false en las pruebas, que no tienen internet: el mapa se dibuja sin las
@@ -37,6 +42,18 @@ class RutaMap extends StatefulWidget {
   /// Si se indica, muestra el botón "Mi ubicación", el marcador azul con su
   /// círculo de precisión y el aviso cuando falta el permiso.
   final UbicacionUsuario? ubicacion;
+
+  /// Buses en vivo de la línea, si se siguen (ver [SeguidorBuses]).
+  final SeguidorBuses? buses;
+
+  /// Color de la línea para los buses.
+  final Color colorBuses;
+
+  /// Mi GPS cuando comparto a bordo: mi propio bus no se dibuja.
+  final LatLng? omitirBusCercaDe;
+
+  /// Hora actual, para la edad de cada bus.
+  final DateTime Function() reloj;
 
   /// Paraderos de la ruta: con dos o más se dibuja el recorrido.
   final List<Paradero> paraderos;
@@ -232,6 +249,13 @@ class _RutaMapState extends State<RutaMap> {
                 ...widget.marcadoresExtra,
               ],
             ),
+            if (widget.buses case final buses?)
+              CapaBuses(
+                seguidor: buses,
+                color: widget.colorBuses,
+                omitirCercaDe: widget.omitirBusCercaDe,
+                reloj: widget.reloj,
+              ),
             if (widget.ubicacion case final ubicacion?)
               _CapaMiUbicacion(ubicacion: ubicacion),
             const RichAttributionWidget(

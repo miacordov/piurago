@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'models/eta.dart';
 import 'models/paradero.dart';
+import 'models/posicion_bus.dart';
 import 'models/resumen_congestion.dart';
 import 'models/ruta.dart';
 import 'models/velocidades_congestion.dart';
@@ -84,6 +85,13 @@ abstract class FuenteReportesGps {
 
 /// Fuente de la congestión de la ciudad. La implementa el repositorio que
 /// llama al backend; los datos de prueba no tienen congestión.
+/// Repositorio que además da los buses en vivo de una línea (los que
+/// informan los pasajeros que comparten su GPS).
+abstract class FuentePosiciones {
+  /// Posiciones recientes de la línea, o null si el backend no responde.
+  Future<PosicionesRuta?> posiciones(int idRuta);
+}
+
 abstract class FuenteCongestion {
   /// Resumen de la franja (MANANA_PICO, MEDIO_DIA, TARDE_PICO o NOCHE) del
   /// día de hoy; sin franja, la de ahora. Null si el backend no responde.
