@@ -194,4 +194,130 @@ class ViajeServiceImplTest {
 
         assertThat(service.borrarHistorial(7L)).isEqualTo(12);
     }
+
+    // ---------- Mi aporte: puntos e insignias ----------
+
+    private Ruta linea(long id, String codigo) {
+        Ruta r = new Ruta();
+        r.setIdRuta(id);
+        r.setCodigo(codigo);
+        return r;
+    }
+
+    private Viaje hecho(Ruta ruta, LocalDateTime inicio, int reportes) {
+        Viaje v = new Viaje();
+        v.setUsuario(carla);
+        v.setRuta(ruta);
+        v.setInicio(inicio);
+        v.setFin(inicio.plusMinutes(20));
+        v.setReportesGps(reportes);
+        return v;
+    }
+
+    private void conHistorial(Viaje... viajes) {
+        when(viajeRepository.findByUsuarioIdUsuarioOrderByInicioAsc(7L)).thenReturn(java.util.List.of(viajes));
+    }
+
+    private static com.piuragopiura.piuragopiura_backend.dto.AporteDTO.Insignia insignia(
+            com.piuragopiura.piuragopiura_backend.dto.AporteDTO aporte, String codigo) {
+        return aporte.insignias().stream().filter(i -> i.codigo().equals(codigo)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void sinViajesTodoEnCeroConLasMetasALaVista() {
+        conHistorial();
+
+        var aporte = service.aporte(7L);
+
+        assertThat(aporte.puntos()).isZero();
+        assertThat(aporte.viajes()).isZero();
+        assertThat(aporte.insignias()).extracting(i -> i.codigo())
+                .containsExactly("PRIMER_APORTE", "GUIA_DE_LINEA", "MADRUGADOR", "CONSTANTE", "EXPLORADOR");
+        assertThat(aporte.insignias()).extracting(i -> i.meta()).containsExactly(1, 10, 5, 7, 5);
+        assertThat(aporte.insignias()).noneMatch(i -> i.obtenida());
+        assertThat(insignia(aporte, "GUIA_DE_LINEA").nombre()).isEqualTo("Guía de tu línea");
+    }
+
+    @Test
+    void sumaDiezPuntosPorCadaViajeCompartiendoElGps() {
+        LocalDateTime lunes = LocalDateTime.of(2026, 11, 30, 8, 0);
+        conHistorial(hecho(rd10, lunes, 14), hecho(rd10, lunes.plusHours(2), 2), hecho(rd10, lunes.plusHours(4), 3));
+
+        var aporte = service.aporte(7L);
+
+        // Con menos de 3 reportes no cuenta como compartido.
+        assertThat(aporte.viajes()).isEqualTo(3);
+        assertThat(aporte.viajesCompartidos()).isEqualTo(2);
+        assertThat(aporte.puntos()).isEqualTo(20);
+        assertThat(insignia(aporte, "PRIMER_APORTE").obtenida()).isTrue();
+    }
+
+    @Test
+    void guiaDeLaLineaDondeMasCompartio() {
+        rd10.setCodigo("RD-10");
+        Ruta i18 = linea(18L, "I-18");
+        LocalDateTime dia = LocalDateTime.of(2026, 11, 1, 8, 0);
+        Viaje[] viajes = new Viaje[14];
+        for (int k = 0; k < 10; k++) viajes[k] = hecho(rd10, dia.plusDays(k), 5);
+        for (int k = 10; k < 14; k++) viajes[k] = hecho(i18, dia.plusDays(k), 5);
+        conHistorial(viajes);
+
+        var guia = insignia(service.aporte(7L), "GUIA_DE_LINEA");
+
+        assertThat(guia.nombre()).isEqualTo("Guía de la RD-10");
+        assertThat(guia.obtenida()).isTrue();
+        assertThat(guia.progreso()).isEqualTo(10);
+    }
+
+    @Test
+    void laGuiaMuestraElAvanceEnSuMejorLinea() {
+        rd10.setCodigo("RD-10");
+        LocalDateTime dia = LocalDateTime.of(2026, 11, 1, 8, 0);
+        conHistorial(hecho(rd10, dia, 5), hecho(rd10, dia.plusDays(1), 5), hecho(rd10, dia.plusDays(2), 1));
+
+        var guia = insignia(service.aporte(7L), "GUIA_DE_LINEA");
+
+        assertThat(guia.nombre()).isEqualTo("Guía de la RD-10");
+        assertThat(guia.obtenida()).isFalse();
+        assertThat(guia.progreso()).isEqualTo(2);
+    }
+
+    @Test
+    void madrugadorCuentaLosViajesCompartidosAntesDeLas7() {
+        LocalDateTime dia = LocalDateTime.of(2026, 11, 1, 6, 30);
+        Viaje[] viajes = new Viaje[6];
+        for (int k = 0; k < 4; k++) viajes[k] = hecho(rd10, dia.plusDays(k), 5);
+        viajes[4] = hecho(rd10, LocalDateTime.of(2026, 11, 10, 7, 0), 5); // a las 7 ya no
+        viajes[5] = hecho(rd10, LocalDateTime.of(2026, 11, 11, 6, 0), 1); // sin compartir no
+        conHistorial(viajes);
+
+        var madrugador = insignia(service.aporte(7L), "MADRUGADOR");
+        assertThat(madrugador.progreso()).isEqualTo(4);
+        assertThat(madrugador.obtenida()).isFalse();
+    }
+
+    @Test
+    void constanteCuentaDiasDistintosCompartiendo() {
+        LocalDateTime dia = LocalDateTime.of(2026, 11, 1, 8, 0);
+        Viaje[] viajes = new Viaje[8];
+        for (int k = 0; k < 7; k++) viajes[k] = hecho(rd10, dia.plusDays(k), 5);
+        viajes[7] = hecho(rd10, dia.plusHours(9), 5); // mismo día que el primero
+        conHistorial(viajes);
+
+        var constante = insignia(service.aporte(7L), "CONSTANTE");
+        assertThat(constante.progreso()).isEqualTo(7);
+        assertThat(constante.obtenida()).isTrue();
+    }
+
+    @Test
+    void exploradorCuentaLineasDistintasAunqueNoComparta() {
+        LocalDateTime dia = LocalDateTime.of(2026, 11, 1, 8, 0);
+        conHistorial(hecho(linea(1, "A"), dia, 0), hecho(linea(2, "B"), dia.plusDays(1), 0),
+                hecho(linea(3, "C"), dia.plusDays(2), 0), hecho(linea(4, "D"), dia.plusDays(3), 0),
+                hecho(linea(4, "D"), dia.plusDays(4), 0), hecho(linea(5, "E"), dia.plusDays(5), 0));
+
+        var explorador = insignia(service.aporte(7L), "EXPLORADOR");
+        assertThat(explorador.progreso()).isEqualTo(5);
+        assertThat(explorador.obtenida()).isTrue();
+    }
 }

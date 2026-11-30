@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -107,5 +108,20 @@ class ViajeControllerTest {
         mvc.perform(delete("/api/viajes").header("Authorization", "Bearer " + REGISTRADO))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.borrados").value(12));
+    }
+
+    @Test
+    void miAporteEsDelRegistrado() throws Exception {
+        when(viajeService.aporte(7L)).thenReturn(new com.piuragopiura.piuragopiura_backend.dto.AporteDTO(20, 3, 2,
+                List.of(new com.piuragopiura.piuragopiura_backend.dto.AporteDTO.Insignia(
+                        "PRIMER_APORTE", "Primer aporte", "Comparte tu primer viaje", true, 1, 1))));
+
+        mvc.perform(get("/api/viajes/aporte").header("Authorization", "Bearer " + REGISTRADO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.puntos").value(20))
+                .andExpect(jsonPath("$.insignias[0].codigo").value("PRIMER_APORTE"))
+                .andExpect(jsonPath("$.insignias[0].obtenida").value(true));
+        mvc.perform(get("/api/viajes/aporte").header("Authorization", "Bearer " + ANONIMO))
+                .andExpect(status().isForbidden());
     }
 }

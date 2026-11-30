@@ -1,5 +1,6 @@
 package com.piuragopiura.piuragopiura_backend.service;
 
+import com.piuragopiura.piuragopiura_backend.dto.AporteDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ViajeRequestDTO;
 import com.piuragopiura.piuragopiura_backend.model.Viaje;
 
@@ -11,6 +12,9 @@ public interface ViajeService {
      * reportes GPS que el usuario compartió en esa línea durante el viaje.
      */
     Viaje registrar(Long idUsuario, ViajeRequestDTO viaje);
+
+    /** Puntos e insignias personales del usuario, con su historial de viajes. */
+    AporteDTO aporte(Long idUsuario);
 
     /** "Borrar mi historial": borra todos sus viajes y devuelve cuántos eran. */
     int borrarHistorial(Long idUsuario);

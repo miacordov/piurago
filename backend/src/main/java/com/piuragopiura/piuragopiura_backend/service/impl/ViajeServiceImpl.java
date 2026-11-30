@@ -1,5 +1,6 @@
 package com.piuragopiura.piuragopiura_backend.service.impl;
 
+import com.piuragopiura.piuragopiura_backend.dto.AporteDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ViajeRequestDTO;
 import com.piuragopiura.piuragopiura_backend.exception.RecursoNoEncontradoException;
 import com.piuragopiura.piuragopiura_backend.exception.SoloRegistradosException;
@@ -131,6 +132,11 @@ public class ViajeServiceImpl implements ViajeService {
         CoordenadasPeru.validar(latitud, longitud);
         return new Lugar(texto, latitud.setScale(DECIMALES, RoundingMode.HALF_UP),
                 longitud.setScale(DECIMALES, RoundingMode.HALF_UP));
+    }
+
+    @Override
+    public AporteDTO aporte(Long idUsuario) {
+        throw new UnsupportedOperationException("pendiente");
     }
 
     @Override
