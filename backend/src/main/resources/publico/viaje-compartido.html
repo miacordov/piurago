@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Viaje en PiuraGo</title>
+<style>
+  :root { --primario: #342EC1; --texto: #121B2D; --suave: #5D6A78; --fondo: #EFF5FD; --borde: #CEDDEB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--fondo); color: var(--texto); }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+  .marca { color: var(--primario); font-weight: 700; letter-spacing: .02em; }
+  .tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 20px; margin-top: 16px; }
+  h1 { font-size: 1.35rem; margin: 0 0 8px; }
+  p { margin: 6px 0; line-height: 1.45; }
+  .suave { color: var(--suave); font-size: .9rem; }
+  a.boton { display: inline-block; margin-top: 14px; padding: 12px 18px; min-height: 44px;
+            background: var(--primario); color: #fff; border-radius: 10px; text-decoration: none; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">PiuraGo</div>
+  <div class="tarjeta" aria-live="polite">
+    <h1 id="titulo">Buscando el viaje…</h1>
+    <p id="etapa"></p>
+    <p id="faltan"></p>
+    <p id="actualizado" class="suave"></p>
+    <a id="mapa" class="boton" target="_blank" rel="noopener noreferrer" hidden>Ver en el mapa</a>
+  </div>
+  <p class="suave">Este enlace lo compartió un pasajero de PiuraGo. Muestra solo su última posición
+    mientras viaja y deja de funcionar cuando llega o a las 3 horas. No muestra su nombre ni su correo.</p>
+</main>
+<script>
+  (function () {
+    var token = location.pathname.split('/').pop();
+    var $ = function (id) { return document.getElementById(id); };
+    var etapas = { CAMINANDO: 'Va caminando', ESPERANDO: 'Está esperando el bus', A_BORDO: 'Va en el bus' };
+    var temporizador = null;
+
+    function texto(id, valor) { $(id).textContent = valor || ''; }
+
+    function hace(iso) {
+      if (!iso) return '';
+      var minutos = Math.round((Date.now() - new Date(iso + '-05:00').getTime()) / 60000);
+      if (minutos < 1) return 'Actualizado hace un momento';
+      return 'Actualizado hace ' + minutos + ' min';
+    }
+
+    function mostrar(d) {
+      var destino = d.destinoNombre || 'su destino';
+      if (d.estado !== 'EN_CAMINO') {
+        texto('titulo', d.estado === 'TERMINADO' ? 'Ya llegó a ' + destino : 'Este enlace venció');
+        texto('etapa', d.estado === 'TERMINADO' ? 'El viaje terminó.' : 'Dejó de compartir su viaje.');
+        texto('faltan', ''); texto('actualizado', '');
+        $('mapa').hidden = true;
+        clearInterval(temporizador);
+        return;
+      }
+      texto('titulo', 'Va a ' + destino + (d.linea ? ' en la ' + d.linea : ''));
+      texto('etapa', etapas[d.etapa] || (d.latitud == null ? 'Todavía no envió su ubicación.' : ''));
+      texto('faltan', d.paraderosRestantes == null ? ''
+        : d.paraderosRestantes === 0 ? 'Se baja en el próximo paradero'
+        : 'Le faltan ' + d.paraderosRestantes + (d.paraderosRestantes === 1 ? ' paradero' : ' paraderos'));
+      texto('actualizado', hace(d.actualizadoEn));
+      if (d.latitud != null && d.longitud != null) {
+        $('mapa').href = 'https://www.openstreetmap.org/?mlat=' + encodeURIComponent(d.latitud)
+          + '&mlon=' + encodeURIComponent(d.longitud) + '#map=17/' + encodeURIComponent(d.latitud)
+          + '/' + encodeURIComponent(d.longitud);
+        $('mapa').hidden = false;
+      }
+    }
+
+    function consultar() {
+      fetch('/api/publico/viajes-compartidos/' + encodeURIComponent(token), { cache: 'no-store' })
+        .then(function (r) {
+          if (r.status === 404) { texto('titulo', 'No encontramos este viaje'); clearInterval(temporizador); return null; }
+          return r.ok ? r.json() : null;
+        })
+        .then(function (d) { if (d) mostrar(d); })
+        .catch(function () { texto('actualizado', 'Sin conexión: reintentando…'); });
+    }
+
+    consultar();
+    temporizador = setInterval(consultar, 15000);
+  })();
+</script>
+</body>
+</html>

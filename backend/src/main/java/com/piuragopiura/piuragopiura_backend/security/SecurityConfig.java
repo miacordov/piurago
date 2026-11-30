@@ -106,6 +106,10 @@ public class SecurityConfig {
                         // /actuator/info y cualquier otro endpoint siguen pidiendo token.
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**")
                         .permitAll()
+                        // "Comparto mi viaje": el contacto abre el enlace sin cuenta. Solo lectura,
+                        // con límite por IP y sin datos personales.
+                        .requestMatchers(HttpMethod.GET, "/v/*", "/api/publico/viajes-compartidos/*")
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/historico-congestion/recalcular",
                                 "/api/historico-congestion/recalcular-todas").hasRole("REGISTRADO")
@@ -115,6 +119,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/lugares-guardados", "/api/lugares-guardados/**").hasRole("REGISTRADO")
                         // Historial de viajes: solo de quien tiene cuenta.
                         .requestMatchers("/api/viajes", "/api/viajes/**").hasRole("REGISTRADO")
+                        .requestMatchers("/api/viajes-compartidos", "/api/viajes-compartidos/**").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);

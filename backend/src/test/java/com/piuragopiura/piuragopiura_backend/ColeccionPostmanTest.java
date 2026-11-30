@@ -70,7 +70,9 @@ class ColeccionPostmanTest {
         Set<String> endpoints = new TreeSet<>();
         for (Class<?> clase : controllers()) {
             assertThat(clase.isAnnotationPresent(RestController.class)).isTrue();
-            String prefijo = clase.getAnnotation(RequestMapping.class).value()[0];
+            // Un controller puede no tener ruta base (el del viaje compartido sirve /v y /api/publico).
+            RequestMapping base = clase.getAnnotation(RequestMapping.class);
+            String prefijo = base == null || base.value().length == 0 ? "" : base.value()[0];
             for (Method m : clase.getDeclaredMethods()) {
                 RequestMapping mapeo = AnnotatedElementUtils.findMergedAnnotation(m, RequestMapping.class);
                 if (mapeo == null) continue;

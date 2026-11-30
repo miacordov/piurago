@@ -71,6 +71,10 @@
       "key": "idLugarGuardado",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "tokenViaje",
+      "value": ""
     }
   ],
   "item": [
@@ -1686,6 +1690,217 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "09 Comparto mi viaje",
+      "item": [
+        {
+          "name": "Crear enlace (registrado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes-compartidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes-compartidos"
+              ]
+            },
+            "description": "Crea el enlace {{baseUrl}}/v/<token> (vence a las 3 h) y termina el que estuviera abierto. Solo registrados.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destinoNombre\":\"UTP\",\"idRuta\":1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('tokenViaje', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mandar posición",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes-compartidos/{{tokenViaje}}/posicion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes-compartidos",
+                "{{tokenViaje}}",
+                "posicion"
+              ]
+            },
+            "description": "Solo la última posición; etapa: CAMINANDO, ESPERANDO o A_BORDO.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitud\":-5.19449,\"longitud\":-80.63282,\"etapa\":\"A_BORDO\",\"paraderosRestantes\":3}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lo que ve el contacto (sin token)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/viajes-compartidos/{{tokenViaje}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "publico",
+                "viajes-compartidos",
+                "{{tokenViaje}}"
+              ]
+            },
+            "description": "Público, con límite por IP. Sin nombre ni correo.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('en camino', () => pm.expect(pm.response.json().estado).to.eql('EN_CAMINO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Página del enlace (sin token)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v/{{tokenViaje}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v",
+                "{{tokenViaje}}"
+              ]
+            },
+            "description": "HTML que consulta los datos cada 15 s.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Terminar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes-compartidos/{{tokenViaje}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes-compartidos",
+                "{{tokenViaje}}"
+              ]
+            },
+            "description": "Deja de compartir y borra la posición.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

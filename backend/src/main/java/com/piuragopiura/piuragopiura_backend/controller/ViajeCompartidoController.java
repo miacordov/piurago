@@ -25,17 +25,19 @@ public class ViajeCompartidoController {
     @ResponseStatus(HttpStatus.CREATED)
     public ViajeCompartidoCreadoDTO crear(@AuthenticationPrincipal UsuarioAutenticado usuario,
                                           @Valid @RequestBody CrearViajeCompartidoDTO request) {
-        return null;
+        return service.crear(usuario.getIdUsuario(), request);
     }
 
     @PutMapping("/{token}/posicion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void posicion(@AuthenticationPrincipal UsuarioAutenticado usuario, @PathVariable String token,
                          @Valid @RequestBody PosicionCompartidaDTO posicion) {
+        service.actualizarPosicion(usuario.getIdUsuario(), token, posicion);
     }
 
     @DeleteMapping("/{token}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void terminar(@AuthenticationPrincipal UsuarioAutenticado usuario, @PathVariable String token) {
+        service.terminar(usuario.getIdUsuario(), token);
     }
 }
