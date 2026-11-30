@@ -286,7 +286,7 @@ void main() {
       final puntos = tester.widget<Container>(
         find.byKey(const ValueKey('dato-puntos')),
       );
-      expect((puntos.decoration! as BoxDecoration).color, AppColors.accent);
+      expect((puntos.decoration! as BoxDecoration).color, AppColors.ambar);
       expect(tester.takeException(), isNull);
     });
 
