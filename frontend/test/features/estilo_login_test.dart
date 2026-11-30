@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:piurago/app.dart';
 import 'package:piurago/core/theme/app_colors.dart';
+import 'package:piurago/core/theme/app_styles.dart';
 import 'package:piurago/data/api/almacen_sesion.dart';
 import 'package:piurago/data/api/auth_service.dart';
 
@@ -52,19 +53,35 @@ void main() {
     );
   });
 
-  testWidgets('la marca lleva el acento ámbar con el ícono oscuro', (
+  for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
+    testWidgets('el logo de PiuraGo va en celeste con el ícono índigo '
+        '(${tamano.width.toInt()} px)', (tester) async {
+      await abrirLogin(tester, tamano);
+
+      expect(decoracion(tester, 'marca-piurago').color, AppColors.primarySoft);
+      final icono = tester.widget<Icon>(
+        find.descendant(
+          of: find.byKey(const ValueKey('marca-piurago')),
+          matching: find.byType(Icon),
+        ),
+      );
+      expect(icono.color, AppColors.primary);
+    });
+  }
+
+  testWidgets('los 3 íconos de los beneficios van en celeste, no en ámbar', (
     tester,
   ) async {
     await abrirLogin(tester, const Size(1366, 768));
 
-    expect(decoracion(tester, 'marca-piurago').color, AppColors.accent);
-    final icono = tester.widget<Icon>(
-      find.descendant(
-        of: find.byKey(const ValueKey('marca-piurago')),
-        matching: find.byType(Icon),
-      ),
-    );
-    expect(icono.color, AppColors.onAccent);
+    final baldosas = tester
+        .widgetList<BaldosaIcono>(find.byType(BaldosaIcono))
+        .toList();
+    expect(baldosas, hasLength(3));
+    for (final b in baldosas) {
+      expect(b.fondo, AppColors.primarySoft);
+      expect(b.color, AppColors.primary);
+    }
   });
 
   testWidgets('con letra grande el login no se desborda', (tester) async {
