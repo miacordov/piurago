@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/map/cabecera_mapa.dart';
 import 'app_colors.dart';
 
 /// Trazos de rutas de fondo de los encabezados índigo: una línea ámbar con su
@@ -41,8 +42,10 @@ class TrazosRuta extends CustomPainter {
   bool shouldRepaint(covariant TrazosRuta oldDelegate) => false;
 }
 
-/// Franja índigo con la que abren las secciones (Líneas, Congestión): antetítulo,
-/// título, detalle opcional y una acción a la derecha (o debajo, si no cabe).
+/// Panel con el que abren las secciones (Líneas, Congestión): el mismo fondo de
+/// mapa que la cabecera de Inicio y del Login ([FondoCabecera]), con
+/// antetítulo, título, detalle opcional y una acción a la derecha (o debajo,
+/// si no cabe).
 class BandaEncabezado extends StatelessWidget {
   const BandaEncabezado({
     super.key = const ValueKey('banda-encabezado'),
@@ -52,6 +55,7 @@ class BandaEncabezado extends StatelessWidget {
     this.accion,
     this.relleno = 16,
     this.anchoMaximo = 880,
+    this.mostrarMapa = false,
   });
 
   final String antetitulo;
@@ -62,6 +66,10 @@ class BandaEncabezado extends StatelessWidget {
   /// Margen lateral del contenido (el mismo que el resto de la pantalla).
   final double relleno;
   final double anchoMaximo;
+
+  /// Si carga las teselas de OpenStreetMap; sin ellas queda el degradado con
+  /// la ruta (pruebas, sin conexión).
+  final bool mostrarMapa;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +82,7 @@ class BandaEncabezado extends StatelessWidget {
             fontSize: 12,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.0,
-            color: AppColors.accent,
+            color: AppColors.primarySoft,
           ),
         ),
         const SizedBox(height: 6),
@@ -102,43 +110,52 @@ class BandaEncabezado extends StatelessWidget {
       ],
     );
     final accion = this.accion;
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: CustomPaint(
-        painter: const TrazosRuta(),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(relleno, 28, relleno, 30),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: anchoMaximo),
-              child: LayoutBuilder(
-                builder: (context, area) {
-                  if (accion == null) return textos;
-                  if (area.maxWidth < 560) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [textos, const SizedBox(height: 16), accion],
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: FondoCabecera(
+              mostrarTeselas: mostrarMapa,
+              animar: mostrarMapa,
+              veloSobreRuta: true,
+            ),
+          ),
+          // Atribución de OpenStreetMap: obligatoria, pero plegable.
+          Positioned(
+            right: 12,
+            bottom: 6,
+            child: AtribucionOsm(recogerSola: mostrarMapa),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(relleno, 28, relleno, 30),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: anchoMaximo),
+                child: LayoutBuilder(
+                  builder: (context, area) {
+                    if (accion == null) return textos;
+                    if (area.maxWidth < 560) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [textos, const SizedBox(height: 16), accion],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(child: textos),
+                        const SizedBox(width: 16),
+                        accion,
+                      ],
                     );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: textos),
-                      const SizedBox(width: 16),
-                      accion,
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

@@ -128,10 +128,14 @@ class CongestionPage extends StatefulWidget {
     this.guardador,
     this.reloj = DateTime.now,
     this.esRegistrado,
+    this.mostrarMapa = false,
   });
 
   /// Si implementa [FuenteCongestion] (el repositorio del backend), de ahí
   /// sale el resumen; también da las líneas y paraderos de los tramos.
+  /// Si el panel de arriba carga las teselas del mapa.
+  final bool mostrarMapa;
+
   final RutasRepository? repository;
 
   /// Entrega el Excel exportado. Por defecto, [GuardadorPorPlataforma]
@@ -305,6 +309,7 @@ class _CongestionPageState extends State<CongestionPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Encabezado(
+                    mostrarMapa: widget.mostrarMapa,
                     relleno: relleno,
                     boton: _fuente == null
                         ? null
@@ -377,9 +382,14 @@ class _CongestionPageState extends State<CongestionPage> {
 }
 
 class _Encabezado extends StatelessWidget {
-  const _Encabezado({required this.relleno, this.boton});
+  const _Encabezado({
+    required this.relleno,
+    this.boton,
+    this.mostrarMapa = false,
+  });
 
   final double relleno;
+  final bool mostrarMapa;
   final Widget? boton;
 
   @override
@@ -393,6 +403,7 @@ class _Encabezado extends StatelessWidget {
       accion: boton,
       relleno: relleno,
       anchoMaximo: double.infinity,
+      mostrarMapa: mostrarMapa,
     );
   }
 }

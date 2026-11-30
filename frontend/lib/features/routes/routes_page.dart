@@ -19,7 +19,14 @@ import 'ruta_card.dart';
 /// acceso a Planificar
 /// viaje para quien no sabe qué línea tomar.
 class RoutesPage extends StatefulWidget {
-  const RoutesPage({super.key, required this.repository});
+  const RoutesPage({
+    super.key,
+    required this.repository,
+    this.mostrarMapa = false,
+  });
+
+  /// Si el panel de arriba carga las teselas del mapa.
+  final bool mostrarMapa;
 
   final RutasRepository repository;
 
@@ -117,6 +124,7 @@ class _RoutesPageState extends State<RoutesPage> {
                 antetitulo: 'TRANSPORTE URBANO',
                 titulo: 'Líneas de transporte',
                 relleno: horizontal,
+                mostrarMapa: widget.mostrarMapa,
               ),
             ),
             SliverPadding(

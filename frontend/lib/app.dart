@@ -113,8 +113,12 @@ class PiuraGoApp extends StatelessWidget {
           mostrarMapa: mostrarMapaBase,
           ubicacion: ubicacion,
         ),
-        rutas: (_) => RoutesPage(repository: repository),
-        congestion: (_) => CongestionPage(repository: repository),
+        rutas: (_) =>
+            RoutesPage(repository: repository, mostrarMapa: mostrarMapaBase),
+        congestion: (_) => CongestionPage(
+          repository: repository,
+          mostrarMapa: mostrarMapaBase,
+        ),
         mapa: (_, idRuta, viaje, solicitud) => MapPage(
           repository: repository,
           buscadorLugares: buscadorLugares,
