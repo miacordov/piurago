@@ -39,9 +39,42 @@ abstract class FuenteEta {
 /// repositorio que llama al backend; los datos de prueba no reportan nada.
 /// Se separa en su propia interfaz (DIP de SOLID) para que el viaje en vivo
 /// y las pruebas dependan del contrato, no de HttpRutasRepository.
+/// Qué pasó con un reporte GPS enviado al backend.
+enum EstadoReporteGps {
+  /// El backend lo guardó.
+  enviado,
+
+  /// 429: se reportó antes del intervalo mínimo; hay que esperar [ResultadoReporteGps.reintentarEn].
+  demasiadoPronto,
+
+  /// 422: el punto no es creíble (salto imposible o fuera del recorrido).
+  implausible,
+
+  /// Red caída u otro error: se puede reintentar.
+  fallo,
+}
+
+class ResultadoReporteGps {
+  const ResultadoReporteGps._(this.estado, [this.reintentarEn]);
+
+  const ResultadoReporteGps.enviado() : this._(EstadoReporteGps.enviado);
+  const ResultadoReporteGps.demasiadoPronto(Duration reintentarEn)
+    : this._(EstadoReporteGps.demasiadoPronto, reintentarEn);
+  const ResultadoReporteGps.implausible()
+    : this._(EstadoReporteGps.implausible);
+  const ResultadoReporteGps.fallo() : this._(EstadoReporteGps.fallo);
+
+  final EstadoReporteGps estado;
+
+  /// Solo en [EstadoReporteGps.demasiadoPronto]: cuánto esperar (Retry-After).
+  final Duration? reintentarEn;
+
+  bool get ok => estado == EstadoReporteGps.enviado;
+}
+
 abstract class FuenteReportesGps {
-  /// Envía la posición GPS real a POST /api/reportes-gps; false si falla.
-  Future<bool> reportarGps({
+  /// Envía la posición GPS real a POST /api/reportes-gps.
+  Future<ResultadoReporteGps> reportarGps({
     required int idRuta,
     required double latitud,
     required double longitud,

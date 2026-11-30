@@ -128,14 +128,17 @@ class RepositorioConEta extends RepositorioPrueba implements FuenteEta {
 class RepositorioConGps extends RepositorioPrueba implements FuenteReportesGps {
   final reportes = <({int idRuta, double lat, double lng})>[];
 
+  /// Lo que responde el backend a cada reporte (por defecto, lo acepta).
+  ResultadoReporteGps respuesta = const ResultadoReporteGps.enviado();
+
   @override
-  Future<bool> reportarGps({
+  Future<ResultadoReporteGps> reportarGps({
     required int idRuta,
     required double latitud,
     required double longitud,
   }) async {
     reportes.add((idRuta: idRuta, lat: latitud, lng: longitud));
-    return true;
+    return respuesta;
   }
 }
 

@@ -1024,6 +1024,10 @@ class _GuiaViaje extends StatelessWidget {
           const SizedBox(height: 12),
           _InterruptorCompartir(planificador: planificador),
         ],
+        if (paso == PasoViaje.aBordo && planificador.pareceOtraLinea) ...[
+          const SizedBox(height: 12),
+          const _AvisoOtraLinea(),
+        ],
         if (planificador.agradecerCompartir) ...[
           const SizedBox(height: 12),
           const _AgradecimientoCompartir(),
@@ -1140,6 +1144,35 @@ class _InterruptorCompartir extends StatelessWidget {
 }
 
 /// Agradecimiento al pasajero cuando dejó de compartir (al bajar o llegar).
+/// Aviso cuando el backend rechazó varios reportes seguidos (422): el GPS no
+/// coincide con el recorrido de la línea elegida.
+class _AvisoOtraLinea extends StatelessWidget {
+  const _AvisoOtraLinea();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.orangeTile,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.alt_route, size: 18, color: AppColors.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Parece que no vas en esta línea. ¿Cambiaste de línea?',
+              style: AppText.small.copyWith(color: AppColors.text),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AgradecimientoCompartir extends StatelessWidget {
   const _AgradecimientoCompartir();
 
@@ -1153,7 +1186,11 @@ class _AgradecimientoCompartir extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.favorite_outline, size: 18, color: AppColors.success),
+          const Icon(
+            Icons.favorite_outline,
+            size: 18,
+            color: AppColors.success,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

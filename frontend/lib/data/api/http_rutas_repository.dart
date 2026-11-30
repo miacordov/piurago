@@ -175,7 +175,7 @@ class HttpRutasRepository
 
   /// Envía un reporte GPS al backend durante el viaje en vivo.
   @override
-  Future<bool> reportarGps({
+  Future<ResultadoReporteGps> reportarGps({
     required int idRuta,
     required double latitud,
     required double longitud,
@@ -197,11 +197,26 @@ class HttpRutasRepository
         }),
       );
 
-      return respuesta.statusCode == 200 || respuesta.statusCode == 201;
+      switch (respuesta.statusCode) {
+        case 200 || 201:
+          return const ResultadoReporteGps.enviado();
+        case 429:
+          final segundos = int.tryParse(respuesta.headers['retry-after'] ?? '');
+          return ResultadoReporteGps.demasiadoPronto(
+            Duration(seconds: segundos ?? _esperaPorDefectoSegundos),
+          );
+        case 422:
+          return const ResultadoReporteGps.implausible();
+        default:
+          return const ResultadoReporteGps.fallo();
+      }
     } catch (_) {
-      return false;
+      return const ResultadoReporteGps.fallo();
     }
   }
+
+  /// Espera ante un 429 que no trae Retry-After.
+  static const _esperaPorDefectoSegundos = 10;
 
   /// ETA según el backend: minutos y si es una estimación (origen SIMULADO, sin
   /// pasajeros compartiendo el GPS). Con [idParadero] consulta el ETA hacia ese
