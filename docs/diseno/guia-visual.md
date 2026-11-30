@@ -88,6 +88,8 @@ Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, O
 - Celular: barra inferior flotante (Inicio, Líneas, botón central Mapa, Congestión, Cuenta). La app abre en **Inicio**: saludo, buscador "¿A dónde vas?", Mi trayecto, accesos rápidos, Tu mes e insignias (cada bloque solo con datos reales; sin cuenta, una invitación).
 - Escritorio (≥ 760 px): barra lateral azul noche (`night`) con la sección activa en píldora índigo y punto ámbar; barra superior índigo. En el celular la barra de arriba también es índigo.
 - Líneas y Congestión abren con una franja índigo (`BandaEncabezado`) con antetítulo ámbar, título blanco y el trazo de ruta de fondo (`TrazosRuta`, el mismo del Inicio).
+- Íconos en baldosas solo con la paleta: índigo (`primary` / `indigoTile`), ámbar (`accent` / `accentTile` + `accentText`) y azul noche (`night` con ícono ámbar). `blueTile` es ahora igual a `indigoTile`. El verde queda solo para estados (congestión baja, éxito).
+- Inicio: títulos de sección con barra ámbar; "Tu mes" en tarjeta índigo degradada con los puntos en ámbar; "Tus insignias" con conteo "N de M ganadas" y cada insignia en su recuadro.
 - Avatar con cuenta: ámbar con iniciales oscuras (se ve sobre el índigo).
 - Login en el celular: encabezado índigo con trazo ámbar y el formulario en un panel blanco con esquinas de 30 px.
 - Fuente: **Plus Jakarta Sans** (Regular, Medium, SemiBold, Bold y ExtraBold), geométrica y moderna pero con curvas suaves que la hacen cálida. Va dentro de la app en `frontend/assets/fonts/` (licencia SIL OFL en `OFL.txt`) y se aplica desde `AppTheme.light` (`fontFamily`), así que todos los textos la heredan.
