@@ -29,7 +29,10 @@ Navegación (`lib/features/shell/`): tres secciones, **Mapa**, **Líneas** y **C
 - Al tocarlo se abre un menú: un desplegable en escritorio y una hoja inferior en el celular. Capturas: `capturas-app/p8-celular-cuenta-anonima.png` y `capturas-app/p8-escritorio-cuenta-registrada.png`. El menú tiene:
   - "Pasajero anónimo" o el correo;
   - "Iniciar sesión / Crear cuenta" para el anónimo, o "Cerrar sesión" para el registrado, que vuelve a una sesión anónima y al mapa;
-  - "Qué datos comparto": "Tu ubicación solo se comparte si la activas durante un viaje. Otros pasajeros ven la posición del bus, nunca tu nombre ni tu correo. Puedes dejar de compartir cuando quieras."
+  - "Borrar mi historial de viajes" (solo el registrado): pide confirmación ("¿Borrar tu historial de viajes?", con "Cancelar" y "Borrar" en rojo) y avisa "Borramos N viajes de tu historial" o "No pudimos borrar tu historial. Inténtalo de nuevo.";
+  - "Qué datos comparto": "Tu ubicación solo se comparte si la activas durante un viaje. Otros pasajeros ven la posición del bus, nunca tu nombre ni tu correo. Puedes dejar de compartir cuando quieras." Al registrado se le agrega: "Con tu cuenta guardamos un resumen de cada viaje: la línea, el horario y la partida y la llegada aproximadas (a unos 100 m), sin el recorrido GPS. Lo usamos para sugerirte cuándo salir y puedes borrarlo cuando quieras."
+- En el celular, la hoja del menú se desliza si no entra (letra grande).
+- **Historial de viajes** (solo con cuenta, `lib/data/viajes/historial_viajes.dart`): al bajarse de cada bus durante la guía ("Ya bajé"), la app registra un resumen del tramo: la línea, los paraderos de subida y bajada, la partida y la llegada del viaje y los minutos a bordo. Sin cuenta o sin red no pasa nada y la guía sigue igual. Salir del viaje a bordo no registra nada.
 - `AuthService` avisa cada cambio de sesión (`ChangeNotifier`) y llega al avatar con `AlcanceCuenta`, así que el avatar se actualiza al entrar o salir.
 
 ## Paleta

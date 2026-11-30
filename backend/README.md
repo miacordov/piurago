@@ -74,6 +74,7 @@ Prueba rapida con la API corriendo (`http://localhost:8080`):
   - `001_ruta_datos_servicio.sql`: agrega a `ruta` el tipo de servicio, horario y pasaje.
   - `002_reporte_comunidad.sql`: crea `reporte_comunidad` para el botón "Reportar un cambio" de la app. **Aplicarla antes de desplegar** el backend que la usa: con `ddl-auto=validate`, sin esta tabla el backend no arranca. El perfil `carga` la ejecuta.
   - `003_indice_reporte_gps_fecha.sql`: índice por fecha de `reporte_gps` para la limpieza diaria.
+  - `005_viaje.sql`: crea `viaje`, el historial de viajes del registrado (línea, paraderos, partida y llegada redondeadas a unos 100 m, inicio, fin y cuántos reportes GPS compartió). **No guarda los puntos GPS del trayecto.** **Aplicarla en Neon antes de desplegar.** El perfil `carga` la ejecuta.
   - `004_lugar_guardado.sql`: crea `lugar_guardado` para "Mis lugares" del usuario registrado. **Aplicarla en Neon antes de desplegar** el backend que la usa (con `ddl-auto=validate`, sin la tabla no arranca). Se puede ejecutar más de una vez. El perfil `carga` la ejecuta.
 - `db/seeds/`: datos iniciales.
   - `001_rutas_paraderos_piuratransporta.sql`: las 20 líneas de https://piuratransporta.com/rutas y 170 paraderos **propuestos** con coordenadas de OpenStreetMap (ver `docs/datos/paraderos-propuestos.md`). Se generó a partir de `docs/datos/*.json`.
@@ -111,6 +112,15 @@ Los lugares que el pasajero guarda (Casa, Estudio, Trabajo, paraderos o nombres 
 | GET | `/api/lugares-guardados` | Lista sus lugares: Casa, Estudio y Trabajo primero, después el resto por fecha. |
 | POST | `/api/lugares-guardados` | Guarda uno. Cuerpo: `nombre` (1 a 40 caracteres), `tipo` (`CASA`, `ESTUDIO`, `TRABAJO`, `PARADERO`, `OTRO`), `latitud` y `longitud` (dentro de Perú). Otra `CASA`, `ESTUDIO` o `TRABAJO`, o el mismo nombre sin importar mayúsculas, **reemplaza** al anterior. Hasta 20 lugares: el 21.º responde 400 "Puedes guardar hasta 20 lugares. Borra uno para agregar otro.". Responde `201`. |
 | DELETE | `/api/lugares-guardados/{id}` | Borra uno propio (`204`). El de otro usuario responde 404, como si no existiera. |
+
+### Historial de viajes (`/api/viajes`, solo registrados)
+
+Base de "Mi trayecto", las insignias y "Tu mes en PiuraGo". La app registra cada tramo en bus al bajarse.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| POST | `/api/viajes` | Registra un viaje que terminó **ahora**. Cuerpo: `idRuta` y `minutos` (1 a 240) obligatorios; opcionales `idParaderoSubida` e `idParaderoBajada` (deben ser de la línea), `partidaNombre`/`partidaLatitud`/`partidaLongitud` y lo mismo para `llegada` (latitud y longitud juntas, dentro de Perú). El servidor fija `fin` = ahora (Lima) e `inicio` = `fin` − minutos, redondea la partida y la llegada a 3 decimales (unos 100 m), recorta los nombres a 80 caracteres y cuenta los reportes GPS que el usuario compartió en esa línea durante el viaje. Hasta 30 viajes por día. Responde `201` con `idViaje`, `inicio`, `fin` y `compartioGps`. |
+| DELETE | `/api/viajes` | "Borrar mi historial": borra todos sus viajes. Responde `{"borrados": N}`. |
 
 ## Cómo se calcula el ETA
 
