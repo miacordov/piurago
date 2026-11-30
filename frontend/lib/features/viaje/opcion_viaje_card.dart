@@ -175,8 +175,32 @@ String? textoMasRapida(OpcionViaje o) =>
 
 /// Etiqueta de cada opción ("Más rápida", "Menos caminata"), en el mismo
 /// orden que [opciones].
-List<String?> destacadas(List<OpcionViaje> opciones) =>
-    List.filled(opciones.length, null);
+///
+/// La primera es la más rápida (las opciones ya vienen ordenadas por
+/// tiempo). Si otra camina al menos [ventajaCaminataMetros] menos, esa es la
+/// de menos caminata; si no, la más rápida también lo es. Con una sola
+/// opción no se destaca nada.
+List<String?> destacadas(List<OpcionViaje> opciones) {
+  final etiquetas = List<String?>.filled(opciones.length, null);
+  if (opciones.length < 2 || opciones.first.fueraDeHorario) return etiquetas;
+  var menos = 0;
+  for (final (i, o) in opciones.indexed) {
+    if (!o.fueraDeHorario && o.metrosTotales < opciones[menos].metrosTotales) {
+      menos = i;
+    }
+  }
+  final ventaja = opciones.first.metrosTotales - opciones[menos].metrosTotales;
+  if (menos != 0 && ventaja >= ventajaCaminataMetros) {
+    etiquetas[0] = 'Más rápida';
+    etiquetas[menos] = 'Menos caminata';
+  } else {
+    etiquetas[0] = 'Más rápida y menos caminata';
+  }
+  return etiquetas;
+}
+
+/// Caminar esto menos que la más rápida la vuelve "Menos caminata".
+const ventajaCaminataMetros = 150.0;
 
 /// "Más lento: saliendo de Grau": el tramo con congestión alta del viaje.
 String? textoTramoLento(OpcionViaje o) {
@@ -241,6 +265,10 @@ class OpcionViajeCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (destacada case final etiqueta?) ...[
+                _Destacada(etiqueta),
+                const SizedBox(height: 8),
+              ],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -633,6 +661,47 @@ class _EnVivo extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Insignia "Más rápida" / "Menos caminata" arriba de la tarjeta.
+class _Destacada extends StatelessWidget {
+  const _Destacada(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final caminata = texto == 'Menos caminata';
+    return Container(
+      key: const ValueKey('opcion-destacada'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: caminata ? AppColors.success : AppColors.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            caminata ? Icons.directions_walk : Icons.bolt,
+            size: 16,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              texto,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

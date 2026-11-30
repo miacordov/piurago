@@ -429,6 +429,7 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
   }
 
   List<Widget> _resultados() {
+    final etiquetas = destacadas(_p.opciones);
     return switch (_p.estado) {
       EstadoViaje.conResultados => [
         const SizedBox(height: 24),
@@ -458,9 +459,10 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
           const SizedBox(height: 8),
           IndicadorColaboradores(seguidor: buses),
         ],
-        for (final opcion in _p.opciones) ...[
+        for (final (i, opcion) in _p.opciones.indexed) ...[
           const SizedBox(height: 12),
           OpcionViajeCard(
+            destacada: etiquetas[i],
             key: ValueKey(claveDeOpcion(opcion, _p.opciones)),
             opcion: opcion,
             elegida: identical(opcion, _p.elegida),
