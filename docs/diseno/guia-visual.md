@@ -200,7 +200,7 @@ Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Códig
    - Al elegir el destino, el foco pasa solo al origen. Hay botones para intercambiar origen y destino y para limpiar.
 3. Con el origen y el destino definidos, **la búsqueda corre sola**: no hay botón "Buscar ruta".
    - **Barra resumen:** como en Moovit, los campos se resumen en una barra "Desde … / Hasta …" con intercambiar, limpiar y **"Cambiar"** (vuelve a mostrar los campos). Así queda espacio para los resultados.
-   - La mejor línea queda elegida y se dibuja en el mapa con el paradero donde se sube y el de bajada, el origen (verde), el destino (rojo) y las caminatas punteadas.
+   - La mejor línea queda elegida y se dibuja en el mapa solo en el tramo del viaje, con una línea índigo delgada (5 px, filo blanco: `RutaMap.lineaDeViaje`, `EstiloTrazo.viaje`). El paradero donde se sube y el de bajada van destacados (círculo índigo con bus); los paraderos intermedios, como puntos blancos chicos con borde índigo. También el origen (verde), el destino (rojo) y las caminatas punteadas en gris. Con transbordo, la segunda línea usa el mismo estilo. En Líneas el recorrido entero sigue rojo y grueso (`EstiloTrazo.linea`).
 4. Cada tarjeta, como en Moovit, muestra de arriba abajo:
    - arriba, una insignia redonda (clave `opcion-destacada`): **"Más rápida"** (azul primario, icono de rayo) en la primera opción y **"Menos caminata"** (verde, icono de persona caminando) en la que camina al menos 150 m menos; si la más rápida también es la de menos caminata, **"Más rápida y menos caminata"**. Con una sola opción no hay insignia;
    - la **duración aproximada** del viaje en grande ("≈ 14 min", con "aprox.") y el **pasaje** a la derecha;
