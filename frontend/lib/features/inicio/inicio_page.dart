@@ -165,13 +165,28 @@ class _Titulo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 12),
-      child: Text(
-        texto,
-        style: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w800,
-          color: AppColors.text,
-        ),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 18,
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              texto,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: AppColors.text,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -480,29 +495,29 @@ class _Accesos extends StatelessWidget {
       _Acceso(
         'Planificar',
         Icons.near_me_rounded,
-        AppColors.indigoTile,
         AppColors.primary,
+        Colors.white,
         (c) => abrirMapa(c),
       ),
       _Acceso(
         'Líneas',
         Icons.directions_bus_rounded,
-        const Color(0xFFDDF1F2),
-        AppColors.teal,
+        AppColors.indigoTile,
+        AppColors.primary,
         (c) => irASeccion(c, SeccionApp.rutas),
       ),
       _Acceso(
         'Congestión',
         Icons.traffic_rounded,
-        AppColors.dangerSoft,
-        const Color(0xFFB3261E),
+        AppColors.accentTile,
+        AppColors.accentText,
         (c) => irASeccion(c, SeccionApp.congestion),
       ),
       _Acceso(
         'Insignias',
         Icons.emoji_events_rounded,
-        AppColors.accentTile,
-        const Color(0xFF9A5B00),
+        AppColors.night,
+        AppColors.accent,
         (c) => mostrarMisInsignias(c, esRegistrado: registrado),
       ),
     ];
@@ -628,101 +643,146 @@ class _TarjetaMes extends StatelessWidget {
         ? 'Igual que el mes pasado'
         : '${diferencia.abs()} ${diferencia.abs() == 1 ? 'viaje' : 'viajes'} '
               '${diferencia > 0 ? 'más' : 'menos'} que el mes pasado';
-    return _Tarjeta(
+    final translucido = Colors.white.withValues(alpha: 0.14);
+    return Container(
       key: const ValueKey('inicio-tu-mes'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primary, AppColors.primaryDark],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.28),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: CustomPaint(
+        painter: const TrazosRuta(),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TU ${nombreDelMes(m.mes).toUpperCase()}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: AppColors.textMuted,
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'TU ${nombreDelMes(m.mes).toUpperCase()}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Tu mes hasta hoy',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Tu mes hasta hoy',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.text,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton.outlined(
-                tooltip: 'Ver y compartir tu mes',
-                onPressed: () => mostrarTuMes(context, esRegistrado: true),
-                style: IconButton.styleFrom(
-                  side: const BorderSide(color: AppColors.border),
-                  minimumSize: const Size(44, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
                   ),
-                ),
-                icon: const Icon(
-                  Icons.ios_share_rounded,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
+                  IconButton(
+                    tooltip: 'Ver y compartir tu mes',
+                    onPressed: () => mostrarTuMes(context, esRegistrado: true),
+                    style: IconButton.styleFrom(
+                      backgroundColor: translucido,
+                      minimumSize: const Size(44, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.ios_share_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _Dato(valor: '${m.viajes}', etiqueta: 'viajes'),
-              const SizedBox(width: 10),
-              _Dato(valor: textoDuracion(m.minutosABordo), etiqueta: 'a bordo'),
-              const SizedBox(width: 10),
-              _Dato(
-                valor: '${m.puntos}',
-                etiqueta: 'puntos',
-                fondo: AppColors.accentTile,
-                color: AppColors.accentText,
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  _Dato(
+                    valor: '${m.viajes}',
+                    etiqueta: 'viajes',
+                    icono: Icons.directions_bus_rounded,
+                    fondo: translucido,
+                  ),
+                  const SizedBox(width: 10),
+                  _Dato(
+                    valor: textoDuracion(m.minutosABordo),
+                    etiqueta: 'a bordo',
+                    icono: Icons.schedule_rounded,
+                    fondo: translucido,
+                  ),
+                  const SizedBox(width: 10),
+                  _Dato(
+                    clave: const ValueKey('dato-puntos'),
+                    valor: '${m.puntos}',
+                    etiqueta: 'puntos',
+                    icono: Icons.star_rounded,
+                    fondo: AppColors.accent,
+                    color: AppColors.onAccent,
+                  ),
+                ],
               ),
-            ],
-          ),
-          if (comparacion != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  diferencia >= 0
-                      ? Icons.trending_up_rounded
-                      : Icons.trending_down_rounded,
-                  size: 18,
-                  color: diferencia >= 0
-                      ? const Color(0xFF00703A)
-                      : AppColors.textMuted,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    comparacion,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: diferencia >= 0
-                          ? const Color(0xFF00703A)
-                          : AppColors.textMuted,
+              if (comparacion != null) ...[
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: translucido,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          diferencia >= 0
+                              ? Icons.trending_up_rounded
+                              : Icons.trending_down_rounded,
+                          size: 16,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            comparacion,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
-            ),
-          ],
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -730,14 +790,19 @@ class _TarjetaMes extends StatelessWidget {
 
 class _Dato extends StatelessWidget {
   const _Dato({
+    this.clave,
     required this.valor,
     required this.etiqueta,
-    this.fondo = AppColors.background,
-    this.color = AppColors.primary,
+    required this.icono,
+    required this.fondo,
+    this.color = Colors.white,
   });
 
+  /// Clave del recuadro, para ubicarlo en las pruebas.
+  final Key? clave;
   final String valor;
   final String etiqueta;
+  final IconData icono;
   final Color fondo;
   final Color color;
 
@@ -745,14 +810,17 @@ class _Dato extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
+        key: clave,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: fondo,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Icon(icono, size: 18, color: color.withValues(alpha: 0.85)),
+            const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -767,10 +835,12 @@ class _Dato extends StatelessWidget {
             ),
             Text(
               etiqueta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: color == AppColors.primary ? AppColors.textMuted : color,
+                color: color.withValues(alpha: 0.8),
               ),
             ),
           ],
@@ -795,14 +865,34 @@ class _TarjetaInsignias extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
-                child: Text(
-                  'Tus insignias',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.text,
-                  ),
+              const BaldosaIcono(
+                icono: Icons.emoji_events_rounded,
+                fondo: AppColors.night,
+                color: AppColors.accent,
+                tamano: 40,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Tus insignias',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    Text(
+                      '${ganadas(aporte)} de ${aporte.insignias.length} ganadas',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accentText,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               TextButton(
@@ -819,6 +909,8 @@ class _TarjetaInsignias extends StatelessWidget {
   }
 }
 
+int ganadas(Aporte aporte) => aporte.insignias.where((i) => i.obtenida).length;
+
 class _FilaInsignia extends StatelessWidget {
   const _FilaInsignia({required this.insignia});
 
@@ -828,8 +920,13 @@ class _FilaInsignia extends StatelessWidget {
   Widget build(BuildContext context) {
     final i = insignia;
     final avance = i.meta <= 0 ? 1.0 : (i.progreso / i.meta).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: i.obtenida ? AppColors.accentTile : AppColors.background,
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Row(
         children: [
           Container(
@@ -838,9 +935,7 @@ class _FilaInsignia extends StatelessWidget {
             decoration: BoxDecoration(
               color: i.obtenida ? AppColors.accent : AppColors.indigoTile,
               shape: BoxShape.circle,
-              border: i.obtenida
-                  ? Border.all(color: AppColors.accentTile, width: 4)
-                  : null,
+              border: Border.all(color: Colors.white, width: 3),
             ),
             child: Icon(
               i.obtenida
@@ -867,12 +962,24 @@ class _FilaInsignia extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
-                      '${i.progreso}/${i.meta}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textMuted,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${i.progreso}/${i.meta}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: i.obtenida
+                              ? AppColors.accentText
+                              : AppColors.primary,
+                        ),
                       ),
                     ),
                   ],
@@ -883,7 +990,7 @@ class _FilaInsignia extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: avance,
                     minHeight: 8,
-                    backgroundColor: const Color(0xFFE6ECF4),
+                    backgroundColor: AppColors.surface,
                     color: i.obtenida ? AppColors.accent : AppColors.primary,
                     semanticsLabel: '${i.nombre}: ${i.progreso} de ${i.meta}',
                   ),

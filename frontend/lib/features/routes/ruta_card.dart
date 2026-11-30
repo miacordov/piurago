@@ -181,16 +181,16 @@ class ColoresDeTono {
   static ColoresDeTono de(RutaTono tono) {
     return switch (tono) {
       RutaTono.azul => const ColoresDeTono(
-        AppColors.blueTile,
+        AppColors.indigoTile,
         AppColors.primary,
       ),
       RutaTono.verde => const ColoresDeTono(
-        AppColors.greenTile,
-        AppColors.success,
+        AppColors.accentTile,
+        AppColors.accentText,
       ),
       RutaTono.naranja => const ColoresDeTono(
-        AppColors.orangeTile,
-        AppColors.warning,
+        AppColors.night,
+        AppColors.accent,
       ),
     };
   }

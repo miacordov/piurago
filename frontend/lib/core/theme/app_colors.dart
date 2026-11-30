@@ -31,7 +31,7 @@ class AppColors {
   static const textMuted = Color(0xFF5D6A78);
   static const border = Color(0xFFCEDDEB);
   static const field = Color(0xFFEAF0F8);
-  static const blueTile = Color(0xFFD4E4FD);
+  static const blueTile = indigoTile;
   static const success = Color(0xFF009248);
   static const greenTile = Color(0xFFDEF1E4);
   static const warning = Color(0xFFD49224);
