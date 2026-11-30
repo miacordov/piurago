@@ -125,6 +125,15 @@ class PiuraGoApp extends StatelessWidget {
       );
     }
 
+    final rutas = <String, WidgetBuilder>{
+      AppRoutes.login: (_) => LoginPage(authService: authService),
+      // Las tres secciones viven en un solo shell (ver ShellPrincipal):
+      // estas rutas solo eligen con cuál se abre.
+      AppRoutes.rutas: (context) => shell(context, SeccionApp.rutas),
+      AppRoutes.mapa: (context) => shell(context, SeccionApp.mapa),
+      AppRoutes.congestion: (context) => shell(context, SeccionApp.congestion),
+    };
+
     return MaterialApp(
       title: 'PiuraGo',
       debugShowCheckedModeBanner: false,
@@ -132,9 +141,22 @@ class PiuraGoApp extends StatelessWidget {
       // Primero el login: con una sesión registrada guardada se entra directo
       // al mapa. Quien no quiere cuenta sigue con "Continuar como pasajero
       // anónimo". Sin AuthService (modo demostración) no hay login.
-      initialRoute: authService == null || authService!.esRegistrado
-          ? AppRoutes.mapa
-          : AppRoutes.login,
+      // En la web la dirección del navegador (por ejemplo /#/mapa) no se salta
+      // el login: sin sesión registrada siempre se empieza por él.
+      onGenerateInitialRoutes: (pedida) {
+        final entra = authService == null || authService!.esRegistrado;
+        final nombre = !entra
+            ? AppRoutes.login
+            : (rutas.containsKey(pedida) && pedida != AppRoutes.login
+                  ? pedida
+                  : AppRoutes.mapa);
+        return [
+          MaterialPageRoute<void>(
+            settings: RouteSettings(name: nombre),
+            builder: rutas[nombre]!,
+          ),
+        ];
+      },
       // El avatar de cualquier pantalla se actualiza al entrar o salir.
       builder: (context, child) => AlcanceCuenta(
         notifier: authService,
@@ -153,15 +175,7 @@ class PiuraGoApp extends StatelessWidget {
           ),
         ),
       ),
-      routes: {
-        AppRoutes.login: (_) => LoginPage(authService: authService),
-        // Las tres secciones viven en un solo shell (ver ShellPrincipal):
-        // estas rutas solo eligen con cuál se abre.
-        AppRoutes.rutas: (context) => shell(context, SeccionApp.rutas),
-        AppRoutes.mapa: (context) => shell(context, SeccionApp.mapa),
-        AppRoutes.congestion: (context) =>
-            shell(context, SeccionApp.congestion),
-      },
+      routes: rutas,
     );
   }
 }
