@@ -228,11 +228,9 @@ void main() {
     final paleta = <Color>{
       AppColors.primary,
       AppColors.primaryDark,
+      AppColors.primarySoft,
       AppColors.indigoTile,
       AppColors.night,
-      AppColors.accent,
-      AppColors.accentTile,
-      AppColors.accentText,
       Colors.white,
     };
 

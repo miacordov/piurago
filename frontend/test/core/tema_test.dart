@@ -102,11 +102,9 @@ void main() {
     expect(AppColors.blueTile, AppColors.indigoTile);
     final paleta = <Color>{
       AppColors.primary,
+      AppColors.primarySoft,
       AppColors.indigoTile,
       AppColors.night,
-      AppColors.accent,
-      AppColors.accentTile,
-      AppColors.accentText,
     };
     // Todas las líneas con el mismo estilo: ninguna destaca por su tono.
     final azul = ColoresDeTono.de(RutaTono.azul);
