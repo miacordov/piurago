@@ -406,7 +406,7 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
                 width: 4,
                 height: 16,
                 decoration: BoxDecoration(
-                  color: AppColors.accent,
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1162,7 +1162,7 @@ class _GuiaViaje extends StatelessWidget {
                             ? (llegaste
                                   ? AppColors.success
                                   : i == numero - 1
-                                  ? AppColors.accent
+                                  ? AppColors.primaryDark
                                   : AppColors.primary)
                             : AppColors.track,
                         borderRadius: BorderRadius.circular(99),

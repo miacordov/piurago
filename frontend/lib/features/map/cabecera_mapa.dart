@@ -291,14 +291,14 @@ class _FondoCabeceraState extends State<FondoCabecera>
                     Polyline(
                       points: _linea.trazado,
                       strokeWidth: 12,
-                      color: AppColors.accent.withValues(alpha: 0.28),
+                      color: AppColors.ambarMapa.withValues(alpha: 0.28),
                       strokeCap: StrokeCap.round,
                       strokeJoin: StrokeJoin.round,
                     ),
                     Polyline(
                       points: _linea.trazado,
                       strokeWidth: 4,
-                      color: AppColors.accent,
+                      color: AppColors.ambarMapa,
                       strokeCap: StrokeCap.round,
                       strokeJoin: StrokeJoin.round,
                     ),
@@ -316,7 +316,7 @@ class _FondoCabeceraState extends State<FondoCabecera>
                             color: Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.accent,
+                              color: AppColors.ambarMapa,
                               width: 3,
                             ),
                           ),
@@ -380,12 +380,12 @@ class _Bus extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.accent,
+        color: AppColors.ambarMapa,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: [
           BoxShadow(
-            color: AppColors.accent.withValues(alpha: 0.6),
+            color: AppColors.ambarMapa.withValues(alpha: 0.6),
             blurRadius: 10,
           ),
         ],

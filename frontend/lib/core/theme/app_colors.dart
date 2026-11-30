@@ -13,12 +13,17 @@ class AppColors {
   /// Tinte celeste para baldosas de íconos índigo.
   static const indigoTile = Color(0xFFE3E9FC);
 
-  /// Ámbar Piura: complementario dividido del índigo. Va poco y con texto
-  /// oscuro encima (el blanco no llega al contraste mínimo).
-  static const accent = Color(0xFFF5A524);
-  static const onAccent = Color(0xFF121B2D);
-  static const accentTile = Color(0xFFFFF1D6);
-  static const accentText = Color(0xFF7A4800);
+  /// Acento: el celeste de los íconos del login, con índigo oscuro encima
+  /// (6.6:1). Antes era ámbar; desde el 30/11/2026 el ámbar queda solo en
+  /// las cabeceras con mapa ([ambarMapa]).
+  static const accent = primarySoft;
+  static const onAccent = primaryDark;
+  static const accentTile = indigoTile;
+  static const accentText = primaryDark;
+
+  /// Ámbar de la ruta, los paraderos y el bus en las cabeceras con mapa
+  /// (Inicio y Login). No se usa en otro lugar.
+  static const ambarMapa = Color(0xFFF5A524);
 
   /// Fondo oscuro de tarjetas destacadas (Mi trayecto, viaje en curso).
   static const night = Color(0xFF121B2D);

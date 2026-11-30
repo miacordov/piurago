@@ -183,7 +183,7 @@ class _Titulo extends StatelessWidget {
             width: 4,
             height: 18,
             decoration: BoxDecoration(
-              color: AppColors.accent,
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1020,7 +1020,9 @@ class _FilaInsignia extends StatelessWidget {
                     value: avance,
                     minHeight: 8,
                     backgroundColor: AppColors.surface,
-                    color: i.obtenida ? AppColors.accent : AppColors.primary,
+                    color: i.obtenida
+                        ? AppColors.primaryDark
+                        : AppColors.primary,
                     semanticsLabel: '${i.nombre}: ${i.progreso} de ${i.meta}',
                   ),
                 ),
