@@ -53,4 +53,18 @@ class MigracionesTest {
         assertThat(leer("src/main/resources/application-carga.properties"))
                 .contains("file:db/migraciones/004_lugar_guardado.sql");
     }
+
+    @Test
+    void laMigracion005CreaElHistorialDeViajesSinElRecorridoGps() throws IOException {
+        String sql = leer("db/migraciones/005_viaje.sql");
+
+        assertThat(sql).containsIgnoringCase("CREATE TABLE IF NOT EXISTS viaje");
+        assertThat(sql).containsIgnoringCase("REFERENCES usuario (id_usuario) ON DELETE CASCADE");
+        assertThat(sql).containsIgnoringCase("partida_latitud");
+        assertThat(sql).containsIgnoringCase("llegada_latitud");
+        assertThat(sql).doesNotContainIgnoringCase("recorrido");
+        assertThat(leer("db/schema.sql")).contains("CREATE TABLE viaje");
+        assertThat(leer("src/main/resources/application-carga.properties"))
+                .contains("file:db/migraciones/005_viaje.sql");
+    }
 }

@@ -41,6 +41,10 @@ public interface ReporteGpsRepository extends JpaRepository<ReporteGps, Long> {
 
     List<ReporteGps> findByUsuario_IdUsuarioOrderByFechaHoraDesc(Long idUsuario);
 
+    /** Reportes que un usuario compartió en una línea entre dos momentos (para el resumen de su viaje). */
+    long countByUsuario_IdUsuarioAndRuta_IdRutaAndFechaHoraBetween(Long idUsuario, Long idRuta,
+                                                                   LocalDateTime desde, LocalDateTime hasta);
+
     /** Último reporte del usuario (para el límite de frecuencia y el salto de velocidad). */
     java.util.Optional<ReporteGps> findFirstByUsuario_IdUsuarioOrderByFechaHoraDesc(Long idUsuario);
 
