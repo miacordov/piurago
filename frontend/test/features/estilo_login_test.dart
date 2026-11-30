@@ -115,4 +115,36 @@ void main() {
       expect(find.text(texto), findsOneWidget);
     }
   });
+
+  for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
+    testWidgets('la bienvenida y el título van centrados '
+        '(${tamano.width.toInt()} px)', (tester) async {
+      await abrirLogin(tester, tamano);
+
+      final centro = tester
+          .getCenter(find.byKey(const ValueKey('campo-correo')))
+          .dx;
+      for (final texto in [
+        find.byKey(const ValueKey('bienvenida')),
+        find.text('Inicia sesión'),
+        find.text('Consulta cómo llegar y cuándo pasará tu próxima combi.'),
+      ]) {
+        expect(tester.getCenter(texto).dx, closeTo(centro, 1));
+      }
+      expect(
+        tester.widget<Text>(find.text('Inicia sesión')).textAlign,
+        TextAlign.center,
+      );
+    });
+  }
+
+  testWidgets('la bienvenida va en celeste con texto índigo, no en ámbar', (
+    tester,
+  ) async {
+    await abrirLogin(tester, const Size(360, 800));
+
+    expect(decoracion(tester, 'bienvenida').color, AppColors.indigoTile);
+    final texto = tester.widget<Text>(find.text('BIENVENIDO A PIURAGO'));
+    expect(texto.style!.color, AppColors.primary);
+  });
 }
