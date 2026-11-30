@@ -75,6 +75,14 @@
     {
       "key": "tokenViaje",
       "value": ""
+    },
+    {
+      "key": "latParadero",
+      "value": "-5.2037"
+    },
+    {
+      "key": "lonParadero",
+      "value": "-80.6470"
     }
   ],
   "item": [
@@ -502,7 +510,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                  "pm.test('es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "// Un punto sobre el recorrido para los reportes GPS (el backend rechaza los que se alejan).",
+                  "const primero = pm.response.json()[0];",
+                  "if (primero) {",
+                  "  pm.collectionVariables.set('latParadero', primero.latitud);",
+                  "  pm.collectionVariables.set('lonParadero', primero.longitud);",
+                  "}"
                 ]
               }
             }
@@ -677,7 +691,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idRuta\": {{idRuta}},\n  \"latitud\": -5.1945,\n  \"longitud\": -80.6328\n}",
+              "raw": "{\n  \"idRuta\": {{idRuta}},\n  \"latitud\": {{latParadero}},\n  \"longitud\": {{lonParadero}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -721,7 +735,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idRuta\": {{idRuta}},\n  \"latitud\": -5.1945,\n  \"longitud\": -80.6328\n}",
+              "raw": "{\n  \"idRuta\": {{idRuta}},\n  \"latitud\": {{latParadero}},\n  \"longitud\": {{lonParadero}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
