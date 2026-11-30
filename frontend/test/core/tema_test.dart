@@ -110,6 +110,7 @@ void main() {
     final paleta = <Color>{
       AppColors.primary,
       AppColors.primarySoft,
+      AppColors.ambar,
       AppColors.indigoTile,
       AppColors.night,
     };

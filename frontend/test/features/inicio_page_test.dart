@@ -229,6 +229,7 @@ void main() {
       AppColors.primary,
       AppColors.primaryDark,
       AppColors.primarySoft,
+      AppColors.ambar,
       AppColors.indigoTile,
       AppColors.night,
       Colors.white,
