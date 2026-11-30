@@ -173,6 +173,11 @@ String? textoTrafico(OpcionViaje o) {
 String? textoMasRapida(OpcionViaje o) =>
     o.masRapidaPorMenosTrafico ? 'Más rápida por menos tráfico' : null;
 
+/// Etiqueta de cada opción ("Más rápida", "Menos caminata"), en el mismo
+/// orden que [opciones].
+List<String?> destacadas(List<OpcionViaje> opciones) =>
+    List.filled(opciones.length, null);
+
 /// "Más lento: saliendo de Grau": el tramo con congestión alta del viaje.
 String? textoTramoLento(OpcionViaje o) {
   final tramo = o.tramoMasLento;
@@ -193,7 +198,11 @@ class OpcionViajeCard extends StatelessWidget {
     this.onTap,
     this.onIniciarViaje,
     this.onAvisame,
+    this.destacada,
   });
+
+  /// "Más rápida" o "Menos caminata" (ver [destacadas]).
+  final String? destacada;
 
   final OpcionViaje opcion;
   final bool elegida;
