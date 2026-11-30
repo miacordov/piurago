@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piurago/app.dart';
 import 'package:piurago/core/theme/app_colors.dart';
+import 'package:piurago/features/map/cabecera_mapa.dart';
 import 'package:piurago/features/shell/app_shell.dart';
 
 import '../viaje/repositorio_prueba.dart';
@@ -46,7 +47,7 @@ void main() {
     expect(fondo(tester, find.byType(TopBar)), AppColors.primary);
   });
 
-  testWidgets('Líneas y Congestión abren con la franja índigo', (tester) async {
+  testWidgets('Líneas y Congestión abren con el mismo panel de mapa que Inicio', (tester) async {
     await abrir(tester, escritorio);
 
     for (final (seccion, titulo) in [
@@ -56,7 +57,22 @@ void main() {
       await ir(tester, seccion);
       final banda = find.byKey(const ValueKey('banda-encabezado'));
       expect(banda, findsOneWidget, reason: seccion);
-      expect(fondo(tester, banda), AppColors.primary);
+      // El mismo fondo que la cabecera de Inicio y del Login.
+      final mapa = find.descendant(
+        of: banda,
+        matching: find.byType(FondoCabecera),
+      );
+      expect(mapa, findsOneWidget, reason: seccion);
+      final f = tester.widget<FondoCabecera>(mapa);
+      expect(f.mostrarTeselas, isFalse, reason: 'sigue a mostrarMapaBase');
+      expect(f.veloSobreRuta, isTrue);
+      expect(
+        find.descendant(
+          of: banda,
+          matching: find.byKey(const ValueKey('atribucion-osm')),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(of: banda, matching: find.text(titulo)),
         findsOneWidget,
