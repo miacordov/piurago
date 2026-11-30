@@ -116,7 +116,7 @@ public class MiTrayectoServiceImpl implements MiTrayectoService {
                 .map(v -> (int) Duration.between(v.getInicio(), v.getFin()).toMinutes()).toList());
         Optional<HistoricoCongestion> h = historicoRepository
                 .findByRuta_IdRutaAndFranjaHorariaAndDiaSemanaAndParaderoIsNull(ruta.getIdRuta(), franja, dia);
-        return new MiTrayectoDTO.Linea(ruta.getIdRuta(), ruta.getCodigo(), viajes.size(), minutos,
+        return new MiTrayectoDTO.Linea(ruta.getIdRuta(), nombreDeLinea(ruta), viajes.size(), minutos,
                 h.map(HistoricoCongestion::getNivelCongestion).orElse(null),
                 h.map(HistoricoCongestion::getVelocidadPromedio).orElse(null),
                 h.map(HistoricoCongestion::getDemoraPromedio).orElse(null));
@@ -134,6 +134,13 @@ public class MiTrayectoServiceImpl implements MiTrayectoService {
                     + HORA.format(salida) + ".";
         }
         return "Sueles salir a las " + HORA.format(horaHabitual) + " y tomar la " + mejor.codigo() + ".";
+    }
+
+    /** El código ("RD-10"); si la línea no lo tiene, su nombre. */
+    private static String nombreDeLinea(Ruta ruta) {
+        if (ruta.getCodigo() != null && !ruta.getCodigo().isBlank()) return ruta.getCodigo();
+        if (ruta.getNombre() != null && !ruta.getNombre().isBlank()) return ruta.getNombre();
+        return "línea " + ruta.getIdRuta();
     }
 
     private static boolean tienePartidaYLlegada(Viaje v) {
