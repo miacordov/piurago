@@ -7,9 +7,11 @@ import 'package:piurago/features/viaje/busqueda_viaje.dart';
 
 /// Rutas con recorrido oficial de la Municipalidad Provincial de Piura (nota
 /// del 7/6/2024): trazado por las calles y paraderos sobre ese trazado.
+/// RD-12 y RD-17 también tienen recorrido oficial, pero se quitaron porque
+/// piuratransporta no las publica.
 const codigosOficiales = [
-  'RD-05', 'RD-10', 'RD-11', 'RD-12', 'RD-14', //
-  'RD-16', 'RD-17', 'RD-19', 'RD-20', 'RD-21',
+  'RD-05', 'RD-10', 'RD-11', 'RD-14', //
+  'RD-16', 'RD-19', 'RD-20', 'RD-21',
 ];
 
 /// Distancia de un punto a una línea quebrada, en metros (aproximada).
@@ -71,18 +73,6 @@ void main() {
       expect(ruta.recorrido, isNotNull, reason: codigo);
     });
   }
-
-  test(
-    'solo las líneas que no están en ninguna fuente quedan sin trazado',
-    () async {
-      for (final codigo in ['RD-07', 'RD-13']) {
-        expect(
-          await repositorio.trazado((await linea(codigo)).idRuta),
-          isEmpty,
-        );
-      }
-    },
-  );
 
   test('empresa y extremos siguen a la Municipalidad', () async {
     expect((await linea('RD-11')).empresa, 'Santo Toribio de Mogrovejo');

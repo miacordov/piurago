@@ -45,15 +45,4 @@ void main() {
     expect(masCerca(trazado, santaAna), lessThan(100));
     expect(masCerca(trazado, grauOeste), lessThan(100));
   });
-
-  test(
-    'las líneas que no están en PiuraTransporta conservan el oficial',
-    () async {
-      final rutas = await repo.listar();
-      for (final codigo in ['RD-12', 'RD-17']) {
-        final r = rutas.firstWhere((r) => r.codigo == codigo);
-        expect(await repo.trazado(r.idRuta), isNotEmpty, reason: codigo);
-      }
-    },
-  );
 }

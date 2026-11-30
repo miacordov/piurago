@@ -218,16 +218,23 @@ class _RutaMapState extends State<RutaMap> {
             if (puntos.length >= 2)
               PolylineLayer(
                 polylines: [
+                  // Borde blanco ancho y línea roja continua encima: el
+                  // recorrido resalta sobre las calles del mapa.
                   Polyline(
                     points: puntos,
-                    strokeWidth: 14,
+                    strokeWidth: 15,
                     color: Colors.white,
+                    strokeCap: StrokeCap.round,
+                    strokeJoin: StrokeJoin.round,
                   ),
                   Polyline(
                     points: puntos,
-                    strokeWidth: 6,
-                    color: AppColors.primary,
-                    pattern: StrokePattern.dashed(segments: const [16, 10]),
+                    strokeWidth: 9,
+                    color: AppColors.trazoRuta,
+                    borderStrokeWidth: 1.5,
+                    borderColor: const Color(0xFF8A0010),
+                    strokeCap: StrokeCap.round,
+                    strokeJoin: StrokeJoin.round,
                   ),
                 ],
               ),
