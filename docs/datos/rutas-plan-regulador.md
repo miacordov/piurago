@@ -38,7 +38,16 @@ Transcripción a mano de una imagen escaneada. Algunos dígitos pueden tener err
 | RD-21 | 4 – 6 | 18.9 | 36 |
 | **Total** | | **440.7** | **692** |
 
-## Qué se agregó a la app
+## Actualización del 30/11/2026: la app sigue a piuratransporta
+
+La app muestra ahora **solo las 20 líneas de https://piuratransporta.com/rutas** (4 urbanas, 13 reguladas y 3 interurbanas). Se quitaron las cuatro líneas del Plan Regulador que piuratransporta no publica: RD-07, RD-12, RD-13 (3W Tours) y RD-17. Además se activaron RD-18 y RD-19, que el 24/10/2026 figuraban inactivas y hoy salen "Concurrida" y "En servicio".
+
+- **App:** las cuatro salieron de `frontend/lib/data/rutas_repository.dart`. Los trazados y paraderos oficiales de RD-12 y RD-17 siguen en los archivos generados (`trazados_oficiales.dart`, `paraderos_propuestos.dart`), pero la app ya no los usa.
+- **Backend:** el seed `003_lineas_como_piuratransporta.sql` las marca inactivas (no borra filas) y activa RD-18 y RD-19. El seed 002 ya no las agrega.
+
+Lo que sigue describe cómo se agregaron en su momento.
+
+## Qué se agregó a la app (histórico)
 
 piuratransporta ya tiene casi todas: algunas con el código del plan (RD-01, RD-02, RD-03, RD-05, RD-08…) y otras con el antiguo (I-18 = RD-06, U-04 = RD-04). Faltaban **cuatro**:
 
