@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 
 import 'core/routes.dart';
 import 'core/theme/app_theme.dart';
-import 'data/lugares/mis_lugares.dart';
 import 'data/api/almacen_sesion.dart';
 import 'data/api/auth_service.dart';
 import 'data/lugares/buscador_lugares.dart';
+import 'data/lugares/mis_lugares.dart';
 import 'data/models/lugar.dart';
 import 'data/rutas_repository.dart';
 import 'data/ubicacion/servicio_ubicacion.dart';
 import 'features/auth/login_page.dart';
 import 'features/congestion/congestion_page.dart';
 import 'features/map/map_page.dart';
+import 'features/viaje/mis_lugares_ui.dart';
 import 'features/map/ubicacion_usuario.dart';
 import 'features/routes/routes_page.dart';
 import 'features/shell/app_shell.dart';
@@ -114,8 +115,10 @@ class PiuraGoApp extends StatelessWidget {
       // (AuthService.obtenerToken) y el login queda en el avatar.
       initialRoute: AppRoutes.mapa,
       // El avatar de cualquier pantalla se actualiza al entrar o salir.
-      builder: (context, child) =>
-          AlcanceCuenta(notifier: authService, child: child!),
+      builder: (context, child) => AlcanceCuenta(
+        notifier: authService,
+        child: AlcanceMisLugares(notifier: misLugares, child: child!),
+      ),
       routes: {
         AppRoutes.login: (_) => LoginPage(authService: authService),
         // Las tres secciones viven en un solo shell (ver ShellPrincipal):

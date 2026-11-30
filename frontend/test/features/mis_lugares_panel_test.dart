@@ -11,7 +11,14 @@ import 'package:piurago/data/models/lugar.dart';
 import '../data/mis_lugares_test.dart' show CuentaFalsa, anonimo, casaPos;
 import '../viaje/repositorio_prueba.dart';
 import 'planificar_viaje_test.dart'
-    show campoDesde, campoHasta, clic, elegir, esperarBusqueda, sugerencia, textoDe;
+    show
+        campoDesde,
+        campoHasta,
+        clic,
+        elegir,
+        esperarBusqueda,
+        sugerencia,
+        textoDe;
 
 const celular = Size(360, 800);
 const tableta = Size(768, 1024);
@@ -64,7 +71,10 @@ Future<void> abrirMapa(
 }
 
 /// Busca un viaje a la Clínica del Sur desde el Mercado Central.
-Future<void> viajarALaClinica(WidgetTester tester, BuscadorFalso buscador) async {
+Future<void> viajarALaClinica(
+  WidgetTester tester,
+  BuscadorFalso buscador,
+) async {
   await tester.enterText(campoHasta, 'clinica');
   await esperarBusqueda(tester);
   await clic(tester, sugerencia('Clínica del Sur'));
@@ -96,15 +106,13 @@ void main() {
   testWidgets(
     'Mis lugares va arriba de los destinos rápidos y lleva al destino',
     (tester) async {
-      final mis = await tester.runAsync(
-        () => misLugares(
-          guardados: [
-            ('Gimnasio', TipoLugarGuardado.otro),
-            ('Casa', TipoLugarGuardado.casa),
-          ],
-        ),
+      final mis = await misLugares(
+        guardados: [
+          ('Gimnasio', TipoLugarGuardado.otro),
+          ('Casa', TipoLugarGuardado.casa),
+        ],
       );
-      await abrirMapa(tester, mis!, tamano: tamanos.currentValue!);
+      await abrirMapa(tester, mis, tamano: tamanos.currentValue!);
 
       expect(tester.takeException(), isNull);
       expect(find.text('Mis lugares'), findsOneWidget);
@@ -127,8 +135,8 @@ void main() {
   );
 
   testWidgets('sin lugares guardados no aparece la sección', (tester) async {
-    final mis = await tester.runAsync(misLugares);
-    await abrirMapa(tester, mis!);
+    final mis = await misLugares();
+    await abrirMapa(tester, mis);
 
     expect(find.text('Mis lugares'), findsNothing);
     expect(find.text('Destinos rápidos'), findsOneWidget);
@@ -139,8 +147,8 @@ void main() {
       'el anónimo lo guarda en el dispositivo y se le invita a la cuenta',
       (tester) async {
         final buscador = buscadorConClinica();
-        final mis = await tester.runAsync(misLugares);
-        await abrirMapa(tester, mis!, buscador: buscador);
+        final mis = await misLugares();
+        await abrirMapa(tester, mis, buscador: buscador);
         await viajarALaClinica(tester, buscador);
 
         await guardarComo(tester, 'Casa');
@@ -150,7 +158,7 @@ void main() {
         expect(mis.lugares.single.posicion, const LatLng(-5.2185, -80.63));
         expect(find.text('Guardado en este dispositivo'), findsOneWidget);
 
-        await tester.tap(find.text('Guardar en mi cuenta'));
+        await tester.tap(find.text('Crear cuenta'));
         await tester.pumpAndSettle();
         expect(
           find.text(
@@ -163,8 +171,8 @@ void main() {
 
     testWidgets('con "Otro" se le pone nombre propio', (tester) async {
       final buscador = buscadorConClinica();
-      final mis = await tester.runAsync(misLugares);
-      await abrirMapa(tester, mis!, buscador: buscador, tamano: celular);
+      final mis = await misLugares();
+      await abrirMapa(tester, mis, buscador: buscador, tamano: celular);
       await viajarALaClinica(tester, buscador);
 
       await clic(tester, find.byKey(const ValueKey('guardar-destino')));
@@ -194,8 +202,8 @@ void main() {
       final auth = anonimo()
         ..establecerTokenManualmente('t', email: 'carla@correo.com');
       final buscador = buscadorConClinica();
-      final mis = await tester.runAsync(() => misLugares(auth: auth));
-      await abrirMapa(tester, mis!, auth: auth, buscador: buscador);
+      final mis = await misLugares(auth: auth);
+      await abrirMapa(tester, mis, auth: auth, buscador: buscador);
       await viajarALaClinica(tester, buscador);
 
       await guardarComo(tester, 'Estudio');
@@ -203,15 +211,13 @@ void main() {
       expect(mis.enCuenta, isTrue);
       expect(mis.lugares.single.tipo, TipoLugarGuardado.estudio);
       expect(find.text('Guardado en tu cuenta'), findsOneWidget);
-      expect(find.text('Guardar en mi cuenta'), findsNothing);
+      expect(find.text('Crear cuenta'), findsNothing);
     });
   });
 
   testWidgets('mantener presionado un lugar permite borrarlo', (tester) async {
-    final mis = await tester.runAsync(
-      () => misLugares(guardados: [('Casa', TipoLugarGuardado.casa)]),
-    );
-    await abrirMapa(tester, mis!);
+    final mis = await misLugares(guardados: [('Casa', TipoLugarGuardado.casa)]);
+    await abrirMapa(tester, mis);
 
     await tester.longPress(miLugar('Casa'));
     await tester.pumpAndSettle();

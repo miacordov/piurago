@@ -167,10 +167,9 @@ void main() {
       await pumpEventQueue();
 
       expect(mis.enCuenta, isTrue);
-      expect(
-        [for (final l in cuenta.lugares) l.nombre],
-        unorderedEquals(['Gimnasio', 'Casa']),
-      );
+      expect([
+        for (final l in cuenta.lugares) l.nombre,
+      ], unorderedEquals(['Gimnasio', 'Casa']));
       expect(nombres(mis), ['Casa', 'Gimnasio']);
       expect(await MisLugaresLocales(almacen).listar(), isEmpty);
       expect(avisos, greaterThan(0));
@@ -287,8 +286,7 @@ void main() {
         cliente: MockClient(
           (_) async => http.Response(
             jsonEncode({
-              'error':
-                  'Puedes guardar hasta 20 lugares. Borra uno para agregar otro.',
+              'error': 'Puedes guardar hasta 20 lugares. Borra uno para agregar otro.',
             }),
             400,
           ),

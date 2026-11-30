@@ -7,6 +7,7 @@ import '../../core/theme/app_text.dart';
 import '../../data/lugares/buscador_lugares.dart';
 import '../map/buses_en_vivo.dart';
 import 'busqueda_viaje.dart';
+import 'mis_lugares_ui.dart';
 import 'opcion_viaje_card.dart';
 import 'planificador_viaje.dart';
 import 'sugerencias_lugares.dart';
@@ -240,6 +241,10 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             onCambiar: () => setState(() => _editando = true),
             onIntercambiar: _intercambiar,
             onLimpiar: _limpiar,
+            onGuardar: switch (AlcanceMisLugares.of(context)) {
+              final mis? => () => guardarEnMisLugares(context, mis, destino),
+              null => null,
+            },
           ),
           ..._resultados(),
         ],
@@ -251,6 +256,12 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
         : 'Toca el mapa para fijar tu origen.';
     final mostrarFrecuentes =
         _p.frecuentes.isNotEmpty &&
+        _lugar(activo) == null &&
+        _controlador(activo).text.isEmpty;
+    final misLugares = AlcanceMisLugares.of(context);
+    final mostrarMisLugares =
+        misLugares != null &&
+        misLugares.lugares.isNotEmpty &&
         _lugar(activo) == null &&
         _controlador(activo).text.isEmpty;
     return Column(
@@ -307,6 +318,13 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             ),
           ],
         ),
+        if (mostrarMisLugares) ...[
+          const SizedBox(height: 18),
+          FilaMisLugares(
+            misLugares: misLugares,
+            onElegir: (lugar) => _elegirLugar(activo, lugar),
+          ),
+        ],
         if (mostrarFrecuentes) ...[
           const SizedBox(height: 18),
           const Text(
@@ -451,6 +469,7 @@ class _ResumenViaje extends StatelessWidget {
     required this.onCambiar,
     required this.onIntercambiar,
     required this.onLimpiar,
+    this.onGuardar,
   });
 
   final Lugar origen;
@@ -458,6 +477,9 @@ class _ResumenViaje extends StatelessWidget {
   final VoidCallback onCambiar;
   final VoidCallback onIntercambiar;
   final VoidCallback onLimpiar;
+
+  /// Guarda el destino en "Mis lugares". Null: la app no tiene la función.
+  final VoidCallback? onGuardar;
 
   @override
   Widget build(BuildContext context) {
@@ -497,6 +519,16 @@ class _ResumenViaje extends StatelessWidget {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (onGuardar != null)
+                    IconButton(
+                      key: const ValueKey('guardar-destino'),
+                      tooltip: 'Guardar en Mis lugares',
+                      onPressed: onGuardar,
+                      icon: const Icon(
+                        Icons.star_border_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   IconButton(
                     tooltip: 'Intercambiar origen y destino',
                     onPressed: onIntercambiar,

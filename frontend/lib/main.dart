@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app.dart';
@@ -7,6 +9,7 @@ import 'data/api/http_rutas_repository.dart';
 import 'data/lugares/buscador_lugares.dart';
 import 'data/lugares/buscador_lugares_prueba.dart';
 import 'data/lugares/lugares_piura.dart';
+import 'data/lugares/mis_lugares.dart';
 import 'data/lugares/photon_buscador_lugares.dart';
 import 'data/rutas_repository.dart';
 
@@ -47,6 +50,20 @@ Future<void> main() async {
           fallback: const FakeRutasRepository(),
         );
 
+  // "Mis lugares": en el dispositivo para el anónimo, en la cuenta para el
+  // registrado (en modo demostración, solo en el dispositivo).
+  final misLugares = MisLugares(
+    local: MisLugaresLocales(AlmacenSesionSegura()),
+    cuenta: _datosPrueba
+        ? null
+        : MisLugaresEnCuenta(
+            baseUrl: Uri.parse(_urlApi),
+            authService: authService,
+          ),
+    authService: _datosPrueba ? null : authService,
+  );
+  unawaited(misLugares.cargar());
+
   runApp(
     PiuraGoApp(
       rutasRepository: rutasRepo,
@@ -54,6 +71,7 @@ Future<void> main() async {
       buscadorLugares: buscador,
       lugaresConocidos: lugaresPiura,
       almacen: AlmacenSesionSegura(),
+      misLugares: misLugares,
     ),
   );
 }
