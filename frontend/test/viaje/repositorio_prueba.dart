@@ -130,7 +130,15 @@ class RepositorioConEta extends RepositorioPrueba implements FuenteEta {
 /// Repositorio de prueba que además recibe los reportes GPS colaborativos,
 /// como el que llama al backend. Anota cada reporte para comprobarlos.
 class RepositorioConGps extends RepositorioPrueba implements FuenteReportesGps {
+  /// Con [respaldo] en true simula el repositorio HTTP cuando el backend no
+  /// respondió y usa los datos locales (sus ids no son los del backend).
+  RepositorioConGps({this.respaldo = false});
+
+  final bool respaldo;
   final reportes = <({int idRuta, double lat, double lng})>[];
+
+  @override
+  bool get esDemostracion => respaldo;
 
   /// Lo que responde el backend a cada reporte (por defecto, lo acepta).
   ResultadoReporteGps respuesta = const ResultadoReporteGps.enviado();

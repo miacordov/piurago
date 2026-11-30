@@ -53,6 +53,16 @@ void main() {
     expect(repo.reportes.single.lat, closeTo(posicion.latitude, 1e-9));
   });
 
+  test('con los datos locales de respaldo no envía nada (ids distintos al backend)', () async {
+    final repo = RepositorioConGps(respaldo: true);
+    final p = await aBordo(repo);
+
+    p.activarCompartir(true);
+    p.usarUbicacionActual(posicion);
+
+    expect(repo.reportes, isEmpty);
+  });
+
   test('se detiene al bajar ("Ya bajé")', () async {
     final repo = RepositorioConGps();
     var ahora = DateTime(2026, 11, 29, 12);
