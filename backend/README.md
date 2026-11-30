@@ -120,6 +120,7 @@ Base de "Mi trayecto", las insignias y "Tu mes en PiuraGo". La app registra cada
 | Método | Ruta | Qué hace |
 |---|---|---|
 | POST | `/api/viajes` | Registra un viaje que terminó **ahora**. Cuerpo: `idRuta` y `minutos` (1 a 240) obligatorios; opcionales `idParaderoSubida` e `idParaderoBajada` (deben ser de la línea), `partidaNombre`/`partidaLatitud`/`partidaLongitud` y lo mismo para `llegada` (latitud y longitud juntas, dentro de Perú). El servidor fija `fin` = ahora (Lima) e `inicio` = `fin` − minutos, redondea la partida y la llegada a 3 decimales (unos 100 m), recorta los nombres a 80 caracteres y cuenta los reportes GPS que el usuario compartió en esa línea durante el viaje. Hasta 30 viajes por día. Responde `201` con `idViaje`, `inicio`, `fin` y `compartioGps`. |
+| GET | `/api/viajes/aporte` | "Mis insignias": `puntos` (10 por viaje compartido, es decir, con 3 reportes GPS o más), `viajes`, `viajesCompartidos` e `insignias` con `codigo`, `nombre`, `descripcion`, `obtenida`, `progreso` y `meta`: `PRIMER_APORTE` (1 viaje compartido), `GUIA_DE_LINEA` ("Guía de la RD-10": 10 compartidos en su mejor línea), `MADRUGADOR` (5 compartidos que empiezan antes de las 7:00), `CONSTANTE` (compartir en 7 días distintos) y `EXPLORADOR` (5 líneas distintas, compartiendo o no). Sin ranking: cada uno ve solo lo suyo. Se calcula con el historial, sin tabla nueva. |
 | DELETE | `/api/viajes` | "Borrar mi historial": borra todos sus viajes. Responde `{"borrados": N}`. |
 
 ## Cómo se calcula el ETA
