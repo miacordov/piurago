@@ -15,6 +15,8 @@ public interface ViajeRepository extends JpaRepository<Viaje, Long> {
 
     List<Viaje> findByUsuarioIdUsuarioOrderByInicioAsc(Long idUsuario);
 
+    List<Viaje> findByUsuarioIdUsuarioAndInicioGreaterThanEqualOrderByInicioAsc(Long idUsuario, LocalDateTime desde);
+
     long countByUsuarioIdUsuarioAndInicioGreaterThanEqual(Long idUsuario, LocalDateTime desde);
 
     /** "Borrar mi historial": borra todos los viajes del usuario y devuelve cuántos. */

@@ -45,6 +45,7 @@ class ViajeControllerTest {
     @Autowired private MockMvc mvc;
 
     @MockitoBean private ViajeService viajeService;
+    @MockitoBean private com.piuragopiura.piuragopiura_backend.service.MiTrayectoService miTrayectoService;
     @MockitoBean private JwtUtil jwtUtil;
     @MockitoBean private UserDetailsService userDetailsService;
 
@@ -122,6 +123,29 @@ class ViajeControllerTest {
                 .andExpect(jsonPath("$.insignias[0].codigo").value("PRIMER_APORTE"))
                 .andExpect(jsonPath("$.insignias[0].obtenida").value(true));
         mvc.perform(get("/api/viajes/aporte").header("Authorization", "Bearer " + ANONIMO))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void miTrayectoDevuelveElHabitualOSinContenido() throws Exception {
+        var dto = new com.piuragopiura.piuragopiura_backend.dto.MiTrayectoDTO(
+                "Casa", new java.math.BigDecimal("-5.194"), new java.math.BigDecimal("-80.633"),
+                "UTP", new java.math.BigDecimal("-5.179"), new java.math.BigDecimal("-80.654"),
+                4, java.time.LocalTime.of(7, 15), java.time.LocalTime.of(7, 10), 18L,
+                "Sal a las 7:10", List.of());
+        when(miTrayectoService.deAhora(7L)).thenReturn(java.util.Optional.of(dto));
+
+        mvc.perform(get("/api/viajes/mi-trayecto").header("Authorization", "Bearer " + REGISTRADO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.llegadaNombre").value("UTP"))
+                .andExpect(jsonPath("$.horaHabitual").value("07:15:00"))
+                .andExpect(jsonPath("$.salidaSugerida").value("07:10:00"))
+                .andExpect(jsonPath("$.idRutaRecomendada").value(18));
+
+        when(miTrayectoService.deAhora(7L)).thenReturn(java.util.Optional.empty());
+        mvc.perform(get("/api/viajes/mi-trayecto").header("Authorization", "Bearer " + REGISTRADO))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/viajes/mi-trayecto").header("Authorization", "Bearer " + ANONIMO))
                 .andExpect(status().isForbidden());
     }
 }
