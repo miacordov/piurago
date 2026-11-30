@@ -1,0 +1,9 @@
+OSV-Scanner (ghcr.io/google/osv-scanner:latest) - 2026-11-29 12:05
+Backend: SBOM CycloneDX generado con cyclonedx-maven-plugin 2.9.1 (dependencias de ejecución, con transitivas)
+
+Starting filesystem walk for root: /
+Scanned /src/backend/target/bom.json file and found 135 packages
+Scanned /src/frontend/pubspec.lock file and found 100 packages
+End status: 0 dirs visited, 2 inodes visited, 2 Extract calls, 653.546634ms elapsed, 653.547734ms wall time
+
+No issues found
