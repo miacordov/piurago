@@ -91,7 +91,23 @@ class HistorialViajes {
   }
 
   /// Puntos e insignias del registrado; null sin cuenta o si falla.
-  Future<Aporte?> aporte() async => null;
+  Future<Aporte?> aporte() async {
+    if (!authService.esRegistrado) return null;
+    try {
+      final r = await cliente
+          .get(
+            _url.replace(path: '/api/viajes/aporte'),
+            headers: await _cabeceras(),
+          )
+          .timeout(_espera);
+      if (r.statusCode != 200) return null;
+      return Aporte.fromJson(
+        jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// "Borrar mi historial": cuántos viajes borró, o null si no se pudo.
   Future<int?> borrar() async {

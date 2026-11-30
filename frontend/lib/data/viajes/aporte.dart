@@ -7,8 +7,15 @@ class Aporte {
     required this.insignias,
   });
 
-  factory Aporte.fromJson(Map<String, dynamic> json) =>
-      throw UnimplementedError();
+  factory Aporte.fromJson(Map<String, dynamic> json) => Aporte(
+    puntos: (json['puntos'] as num?)?.toInt() ?? 0,
+    viajes: (json['viajes'] as num?)?.toInt() ?? 0,
+    viajesCompartidos: (json['viajesCompartidos'] as num?)?.toInt() ?? 0,
+    insignias: [
+      for (final i in (json['insignias'] as List? ?? const []))
+        Insignia.fromJson(i as Map<String, dynamic>),
+    ],
+  );
 
   final int puntos;
   final int viajes;
@@ -26,6 +33,15 @@ class Insignia {
     required this.progreso,
     required this.meta,
   });
+
+  factory Insignia.fromJson(Map<String, dynamic> json) => Insignia(
+    codigo: json['codigo'] as String,
+    nombre: json['nombre'] as String,
+    descripcion: json['descripcion'] as String? ?? '',
+    obtenida: json['obtenida'] as bool? ?? false,
+    progreso: (json['progreso'] as num?)?.toInt() ?? 0,
+    meta: (json['meta'] as num?)?.toInt() ?? 1,
+  );
 
   final String codigo;
   final String nombre;
