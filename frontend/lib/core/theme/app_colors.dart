@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const primary = Color(0xFF342EC1);
+  static const primary = Color(0xFF3B5BDB);
   static const primarySoft = Color(0xFFCEE1FC);
 
   /// Índigo más oscuro, para el toque y los enlaces.
-  static const primaryDark = Color(0xFF221D8F);
+  static const primaryDark = Color(0xFF2B44AE);
 
-  /// Tinte lila para baldosas de íconos índigo.
-  static const indigoTile = Color(0xFFE4E2FA);
+  /// Tinte celeste para baldosas de íconos índigo.
+  static const indigoTile = Color(0xFFE3E9FC);
 
   /// Ámbar Piura: complementario dividido del índigo. Va poco y con texto
   /// oscuro encima (el blanco no llega al contraste mínimo).

@@ -219,7 +219,7 @@ class _BotonPlanificar extends StatelessWidget {
         key: const ValueKey('seccion-Mapa'),
         color: AppColors.primary,
         elevation: 8,
-        shadowColor: const Color(0x66342EC1),
+        shadowColor: const Color(0x663B5BDB),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: activo
