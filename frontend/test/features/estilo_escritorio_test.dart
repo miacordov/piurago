@@ -40,52 +40,55 @@ void main() {
   testWidgets('en escritorio la barra lateral es azul noche y la superior '
       'índigo', (tester) async {
     await abrir(tester, escritorio);
-    await ir(tester, 'Líneas');
+    await ir(tester, 'Mapa');
 
     expect(tester.takeException(), isNull);
     expect(fondo(tester, find.byType(SideNav)), AppColors.night);
     expect(fondo(tester, find.byType(TopBar)), AppColors.primary);
   });
 
-  testWidgets('Líneas y Congestión abren con el mismo panel de mapa que Inicio', (tester) async {
-    await abrir(tester, escritorio);
+  testWidgets(
+    'Líneas y Congestión abren con el mismo panel de mapa que Inicio',
+    (tester) async {
+      await abrir(tester, escritorio);
 
-    for (final (seccion, titulo) in [
-      ('Líneas', 'Líneas de transporte'),
-      ('Congestión', 'Congestión en Piura'),
-    ]) {
-      await ir(tester, seccion);
-      final banda = find.byKey(const ValueKey('banda-encabezado'));
-      expect(banda, findsOneWidget, reason: seccion);
-      // El mismo fondo que la cabecera de Inicio y del Login.
-      final mapa = find.descendant(
-        of: banda,
-        matching: find.byType(FondoCabecera),
-      );
-      expect(mapa, findsOneWidget, reason: seccion);
-      final f = tester.widget<FondoCabecera>(mapa);
-      expect(f.mostrarTeselas, isFalse, reason: 'sigue a mostrarMapaBase');
-      expect(f.veloSobreRuta, isTrue);
-      expect(
-        find.descendant(
+      for (final (seccion, titulo) in [
+        ('Líneas', 'Líneas de transporte'),
+        ('Congestión', 'Congestión en Piura'),
+      ]) {
+        await ir(tester, seccion);
+        final banda = find.byKey(const ValueKey('banda-encabezado'));
+        expect(banda, findsOneWidget, reason: seccion);
+        // El mismo fondo que la cabecera de Inicio y del Login.
+        final mapa = find.descendant(
           of: banda,
-          matching: find.byKey(const ValueKey('atribucion-osm')),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: banda, matching: find.text(titulo)),
-        findsOneWidget,
-      );
-    }
-    expect(tester.takeException(), isNull);
-  });
+          matching: find.byType(FondoCabecera),
+        );
+        expect(mapa, findsOneWidget, reason: seccion);
+        final f = tester.widget<FondoCabecera>(mapa);
+        expect(f.mostrarTeselas, isFalse, reason: 'sigue a mostrarMapaBase');
+        expect(f.veloSobreRuta, isTrue);
+        expect(
+          find.descendant(
+            of: banda,
+            matching: find.byKey(const ValueKey('atribucion-osm')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: banda, matching: find.text(titulo)),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('en el celular la barra de arriba también es índigo', (
     tester,
   ) async {
     await abrir(tester, celular);
-    await ir(tester, 'Líneas');
+    await ir(tester, 'Mapa');
 
     final barra = tester.widget<AppBar>(find.byType(AppBar));
     expect(barra.backgroundColor, AppColors.primary);
@@ -99,4 +102,29 @@ void main() {
     final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip).first);
     expect(chip.labelStyle!.fontFamily, 'PlusJakartaSans');
   });
+
+  for (final (nombre, tamano) in [
+    ('celular', celular),
+    ('escritorio', escritorio),
+  ]) {
+    testWidgets('en $nombre Líneas y Congestión no tienen la barra de arriba: '
+        'la cuenta va encima del panel, como en Inicio', (tester) async {
+      await abrir(tester, tamano);
+      for (final seccion in ['Líneas', 'Congestión']) {
+        await ir(tester, seccion);
+        expect(find.byType(TopBar), findsNothing, reason: seccion);
+        expect(find.byType(AppBar), findsNothing, reason: seccion);
+        expect(find.text('Piura, Perú'), findsNothing, reason: seccion);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('banda-encabezado')),
+            matching: find.byType(UserAvatar),
+          ),
+          findsOneWidget,
+          reason: seccion,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
