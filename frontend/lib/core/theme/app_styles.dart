@@ -10,12 +10,13 @@ InputDecoration appInputDecoration({
   required String hint,
   required IconData icon,
   Color fill = AppColors.field,
+  Color iconColor = AppColors.textMuted,
   Widget? suffix,
 }) {
   return InputDecoration(
     hintText: hint,
     hintStyle: const TextStyle(fontSize: 14, color: AppColors.textMuted),
-    prefixIcon: Icon(icon, size: 20, color: AppColors.textMuted),
+    prefixIcon: Icon(icon, size: 20, color: iconColor),
     suffixIcon: suffix,
     filled: true,
     fillColor: fill,

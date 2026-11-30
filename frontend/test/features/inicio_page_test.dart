@@ -208,6 +208,7 @@ void main() {
   group('estilo con la paleta índigo y ámbar', () {
     final paleta = <Color>{
       AppColors.primary,
+      AppColors.primaryDark,
       AppColors.indigoTile,
       AppColors.night,
       AppColors.accent,

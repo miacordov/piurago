@@ -502,15 +502,15 @@ class _Accesos extends StatelessWidget {
       _Acceso(
         'Líneas',
         Icons.directions_bus_rounded,
-        AppColors.indigoTile,
-        AppColors.primary,
+        AppColors.primaryDark,
+        Colors.white,
         (c) => irASeccion(c, SeccionApp.rutas),
       ),
       _Acceso(
         'Congestión',
         Icons.traffic_rounded,
-        AppColors.accentTile,
-        AppColors.accentText,
+        AppColors.accent,
+        AppColors.onAccent,
         (c) => irASeccion(c, SeccionApp.congestion),
       ),
       _Acceso(

@@ -295,54 +295,97 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
       children: [
         const _Titulo(),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        // Destino y origen en una tarjeta, unidos por la marca del recorrido.
+        Container(
+          key: const ValueKey('tarjeta-campos'),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.border),
+            boxShadow: sombraTarjeta,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _campo(CampoViaje.hasta),
+                    const _MarcaRecorrido(),
+                    _campo(CampoViaje.desde),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _campo(CampoViaje.hasta),
+                  IconButton(
+                    tooltip: 'Intercambiar origen y destino',
+                    onPressed: _intercambiar,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.indigoTile,
+                      minimumSize: const Size(44, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.swap_vert_rounded,
+                      color: AppColors.primary,
+                    ),
+                  ),
                   const SizedBox(height: 10),
-                  _campo(CampoViaje.desde),
+                  IconButton(
+                    tooltip: 'Limpiar',
+                    onPressed: _limpiar,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.field,
+                      minimumSize: const Size(44, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 4),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Intercambiar origen y destino',
-                  onPressed: _intercambiar,
-                  icon: const Icon(Icons.swap_vert, color: AppColors.text),
-                ),
-                IconButton(
-                  tooltip: 'Limpiar',
-                  onPressed: _limpiar,
-                  icon: const Icon(Icons.close, color: AppColors.textMuted),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            const Icon(
-              Icons.touch_app_outlined,
-              size: 16,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                indicacion,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.small,
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.accentTile,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.touch_app_rounded,
+                size: 16,
+                color: AppColors.accentText,
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  indicacion,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentText,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         if (_p.origen == null && _p.destino == null && !_escribiendo) ...[
           const SizedBox(height: 18),
@@ -357,15 +400,28 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
         ],
         if (mostrarFrecuentes) ...[
           const SizedBox(height: 18),
-          const Text(
-            'Destinos rápidos',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: AppColors.text,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: AppColors.accent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Destinos rápidos',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -411,7 +467,8 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             hint: esDesde
                 ? 'Escribe el punto de partida…'
                 : 'Escribe tu destino…',
-            icon: esDesde ? Icons.trip_origin : Icons.place_outlined,
+            icon: esDesde ? Icons.trip_origin_rounded : Icons.place_rounded,
+            iconColor: esDesde ? AppColors.primary : AppColors.accentText,
           ),
         ),
         if (_sugerenciasVisibles(campo))
@@ -639,6 +696,40 @@ class _LineaResumen extends StatelessWidget {
   }
 }
 
+/// Puntos entre el destino y el origen, alineados con sus íconos.
+class _MarcaRecorrido extends StatelessWidget {
+  const _MarcaRecorrido();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const ValueKey('marca-recorrido'),
+      height: 14,
+      child: Row(
+        children: [
+          const SizedBox(width: 22.5),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Container(
+                  width: 3,
+                  height: 3,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 18),
+          const Expanded(child: Divider(height: 1, color: AppColors.border)),
+        ],
+      ),
+    );
+  }
+}
+
 class _Titulo extends StatelessWidget {
   const _Titulo();
 
@@ -652,8 +743,9 @@ class _Titulo extends StatelessWidget {
         Text(
           '¿A dónde vas?',
           style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
             color: AppColors.text,
           ),
         ),
@@ -838,28 +930,40 @@ class _Ficha extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 260),
       child: Material(
-        color: AppColors.field,
+        color: AppColors.surface,
         shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.place_outlined,
-                  size: 14,
-                  color: AppColors.primary,
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: const BoxDecoration(
+                    color: AppColors.accentTile,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.place_rounded,
+                    size: 14,
+                    color: AppColors.accentText,
+                  ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     texto,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: AppColors.text),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
                   ),
                 ),
               ],

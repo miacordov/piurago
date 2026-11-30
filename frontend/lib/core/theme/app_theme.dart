@@ -59,6 +59,7 @@ class AppTheme {
         shape: StadiumBorder(side: BorderSide(color: AppColors.border)),
         backgroundColor: AppColors.surface,
         labelStyle: TextStyle(
+          fontFamily: fuenteApp,
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.text,

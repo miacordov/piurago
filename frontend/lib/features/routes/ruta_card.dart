@@ -178,20 +178,8 @@ class ColoresDeTono {
   final Color fondo;
   final Color icono;
 
-  static ColoresDeTono de(RutaTono tono) {
-    return switch (tono) {
-      RutaTono.azul => const ColoresDeTono(
-        AppColors.indigoTile,
-        AppColors.primary,
-      ),
-      RutaTono.verde => const ColoresDeTono(
-        AppColors.accentTile,
-        AppColors.accentText,
-      ),
-      RutaTono.naranja => const ColoresDeTono(
-        AppColors.night,
-        AppColors.accent,
-      ),
-    };
-  }
+  /// Todas las líneas con el mismo estilo índigo: el tono ya no las
+  /// distingue (lo hacen el código y la empresa).
+  static ColoresDeTono de(RutaTono tono) =>
+      const ColoresDeTono(AppColors.indigoTile, AppColors.primary);
 }

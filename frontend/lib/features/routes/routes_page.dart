@@ -382,6 +382,7 @@ class _FiltroTipo extends StatelessWidget {
       onSelected: (_) => onTap(),
       showCheckmark: false,
       labelStyle: TextStyle(
+        fontFamily: fuenteApp,
         fontSize: 13,
         fontWeight: elegido ? FontWeight.w600 : FontWeight.w400,
         color: elegido ? AppColors.primary : AppColors.text,
