@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../api/auth_service.dart';
 import '../models/lugar.dart';
 import 'aporte.dart';
+import 'mi_trayecto.dart';
 
 /// Un tramo en bus que terminó: la app lo registra al bajarse (solo con
 /// cuenta). La partida y la llegada son las del viaje completo; el backend
@@ -108,6 +109,10 @@ class HistorialViajes {
       return null;
     }
   }
+
+  /// El trayecto habitual a esta hora; null sin cuenta, si todavía no lo
+  /// aprendió (204) o si falla.
+  Future<MiTrayecto?> miTrayecto() async => null;
 
   /// "Borrar mi historial": cuántos viajes borró, o null si no se pudo.
   Future<int?> borrar() async {

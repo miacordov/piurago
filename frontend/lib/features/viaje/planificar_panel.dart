@@ -8,6 +8,7 @@ import '../../data/lugares/buscador_lugares.dart';
 import '../map/buses_en_vivo.dart';
 import 'busqueda_viaje.dart';
 import 'mis_lugares_ui.dart';
+import 'tarjeta_mi_trayecto.dart';
 import 'opcion_viaje_card.dart';
 import 'planificador_viaje.dart';
 import 'sugerencias_lugares.dart';
@@ -152,6 +153,11 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
   }
 
   /// Fija el lugar y pasa al campo que falta; con los dos, cierra el teclado.
+  bool get _escribiendo => _desde.text.isNotEmpty || _hasta.text.isNotEmpty;
+
+  /// "Ir ahora" de Mi trayecto: llena partida y destino de una vez.
+  void _usarMiTrayecto(Lugar partida, Lugar llegada) {}
+
   void _elegirLugar(CampoViaje campo, Lugar lugar) {
     _sugerencias.limpiar();
     _controlador(campo).text = lugar.nombre;
@@ -318,6 +324,10 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             ),
           ],
         ),
+        if (_p.origen == null && _p.destino == null && !_escribiendo) ...[
+          const SizedBox(height: 18),
+          TarjetaMiTrayecto(onUsar: _usarMiTrayecto),
+        ],
         if (mostrarMisLugares) ...[
           const SizedBox(height: 18),
           FilaMisLugares(
