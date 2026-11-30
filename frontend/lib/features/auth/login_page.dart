@@ -210,7 +210,12 @@ class _LoginPageState extends State<LoginPage> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(_registrando ? 'Crear cuenta' : 'Iniciar sesión'),
+                        Flexible(
+                          child: Text(
+                            _registrando ? 'Crear cuenta' : 'Iniciar sesión',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         const Icon(Icons.chevron_right, size: 18),
                       ],
@@ -246,12 +251,14 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
             const SizedBox(height: 12),
-            Center(
-              child: TextButton.icon(
-                onPressed: _enviando ? null : _continuarComoAnonimo,
-                style: TextButton.styleFrom(foregroundColor: AppColors.text),
-                icon: const Icon(Icons.person_outline, size: 18),
-                label: const Text('Continuar como pasajero anónimo'),
+            OutlinedButton.icon(
+              onPressed: _enviando ? null : _continuarComoAnonimo,
+              style: appOutlinedButtonStyle(),
+              icon: const Icon(Icons.person_outline_rounded, size: 20),
+              // Con letra grande el texto baja de línea en vez de desbordarse.
+              label: const Text(
+                'Continuar como pasajero anónimo',
+                textAlign: TextAlign.center,
               ),
             ),
           ],

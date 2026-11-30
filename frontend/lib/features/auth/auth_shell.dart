@@ -52,20 +52,36 @@ class AuthShell extends StatelessWidget {
               ],
             );
           }
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                const _Hero(compacto: true),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: child,
+          // Celular: encabezado índigo y el formulario en un panel blanco
+          // redondeado que sube sobre él, como en las apps de viaje.
+          return ColoredBox(
+            color: AppColors.surface,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const _Hero(compacto: true),
+                  ColoredBox(
+                    color: AppColors.primary,
+                    child: Container(
+                      key: const ValueKey('panel-acceso'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(22, 28, 22, 40),
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(30),
+                        ),
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: child,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -85,10 +101,26 @@ class _Hero extends StatelessWidget {
       return Container(
         width: double.infinity,
         color: AppColors.primary,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [_Marca(), SizedBox(height: 20), _Titular(tamano: 26)],
+        child: CustomPaint(
+          painter: const _TrazoAmbar(),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              MediaQuery.paddingOf(context).top + 32,
+              24,
+              36,
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Marca(),
+                SizedBox(height: 56),
+                _Titular(tamano: 28),
+                SizedBox(height: 8),
+                _Bajada(),
+              ],
+            ),
+          ),
         ),
       );
     }
@@ -101,7 +133,13 @@ class _Hero extends StatelessWidget {
           const textos = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
-            children: [_Marca(), SizedBox(height: 28), _Titular(tamano: 40)],
+            children: [
+              _Marca(),
+              SizedBox(height: 28),
+              _Titular(tamano: 40),
+              SizedBox(height: 10),
+              _Bajada(),
+            ],
           );
           // Si la ventana es muy baja, se omite la ilustración.
           if (area.maxHeight < 460) {
@@ -152,16 +190,17 @@ class _Marca extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 40,
-          height: 40,
+          key: const ValueKey('marca-piurago'),
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
+            color: AppColors.accent,
+            borderRadius: BorderRadius.circular(13),
           ),
           child: const Icon(
-            Icons.directions_bus_outlined,
-            color: Colors.white,
-            size: 20,
+            Icons.directions_bus_rounded,
+            color: AppColors.onAccent,
+            size: 24,
           ),
         ),
         const SizedBox(width: 12),
@@ -169,13 +208,69 @@ class _Marca extends StatelessWidget {
           'PiuraGo',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ],
     );
   }
+}
+
+/// Bajada del titular.
+class _Bajada extends StatelessWidget {
+  const _Bajada();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text(
+      'Rutas, buses en vivo y congestión de Piura y Castilla.',
+      style: TextStyle(color: AppColors.primarySoft, fontSize: 15, height: 1.4),
+    );
+  }
+}
+
+/// Trazo de ruta ámbar con su parada, de fondo en el encabezado del celular.
+class _TrazoAmbar extends CustomPainter {
+  const _TrazoAmbar();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final punteado = Paint()
+      ..color = Colors.white.withValues(alpha: 0.22)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    for (var x = 0.0; x < w; x += 13) {
+      final y = h * 0.78 - math.sin(x / w * math.pi * 1.6) * h * 0.12;
+      canvas.drawLine(Offset(x, y), Offset(x + 2, y), punteado);
+    }
+    final ambar = Paint()
+      ..color = AppColors.accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    final camino = Path()
+      ..moveTo(-10, h * 0.48)
+      ..cubicTo(w * 0.2, h * 0.58, w * 0.42, h * 0.22, w * 0.64, h * 0.34)
+      ..cubicTo(w * 0.82, h * 0.44, w * 0.92, h * 0.6, w + 10, h * 0.56);
+    canvas.drawPath(camino, ambar);
+    final parada = Offset(w * 0.64, h * 0.34);
+    canvas.drawCircle(parada, 9, Paint()..color = AppColors.accent);
+    canvas.drawCircle(
+      parada,
+      20,
+      Paint()
+        ..color = AppColors.accent.withValues(alpha: 0.5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Ilustración de la ruta. Se reduce sola para caber en el espacio disponible.
@@ -226,7 +321,7 @@ class _RutaPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final trazo = Paint()
-      ..color = Colors.white
+      ..color = AppColors.accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.055
       ..strokeCap = StrokeCap.round;
