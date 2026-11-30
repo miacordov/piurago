@@ -221,7 +221,8 @@ class _Beneficios extends StatelessWidget {
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.10),
+                // Opaco: el trazo de fondo no cruza el texto.
+                color: Color.lerp(AppColors.primary, Colors.white, 0.10),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
               ),
