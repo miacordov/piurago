@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:piurago/app.dart';
+import 'package:piurago/features/shell/app_shell.dart';
 import 'package:piurago/core/theme/app_colors.dart';
 import 'package:piurago/core/theme/app_styles.dart';
 import 'package:piurago/data/api/almacen_sesion.dart';
@@ -194,15 +195,33 @@ void main() {
     expect(enResumen('UTP'), findsOneWidget);
   });
 
-  testWidgets('en escritorio Inicio no repite la barra ni el avatar', (
-    tester,
-  ) async {
+  testWidgets('en escritorio Inicio no tiene la barra larga y la cuenta va '
+      'en la cabecera', (tester) async {
     await abrir(tester, tamano: escritorio);
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('inicio')), findsOneWidget);
-    expect(find.byKey(const ValueKey('avatar-cuenta')), findsOneWidget);
+    expect(find.byType(TopBar), findsNothing);
+    expect(find.text('Piura, Perú'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cabecera-mapa')),
+        matching: find.byKey(const ValueKey('avatar-cuenta')),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('seccion-Cuenta')), findsNothing);
+  });
+
+  testWidgets('en escritorio las demás secciones conservan la barra', (
+    tester,
+  ) async {
+    await abrir(tester, tamano: escritorio);
+    await tester.tap(find.byKey(const ValueKey('seccion-Líneas')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopBar), findsOneWidget);
+    expect(find.text('Piura, Perú'), findsOneWidget);
   });
 
   group('estilo con la paleta índigo y ámbar', () {
