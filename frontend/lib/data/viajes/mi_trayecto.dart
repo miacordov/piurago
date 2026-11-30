@@ -15,8 +15,21 @@ class MiTrayecto {
     required this.consejo,
   });
 
-  factory MiTrayecto.fromJson(Map<String, dynamic> json) =>
-      throw UnimplementedError();
+  factory MiTrayecto.fromJson(Map<String, dynamic> json) => MiTrayecto(
+    partida: Lugar(
+      json['partidaNombre'] as String? ?? 'Partida',
+      _pos(json['partidaLatitud'], json['partidaLongitud']),
+    ),
+    llegada: Lugar(
+      json['llegadaNombre'] as String? ?? 'Llegada',
+      _pos(json['llegadaLatitud'], json['llegadaLongitud']),
+    ),
+    viajes: (json['viajes'] as num?)?.toInt() ?? 0,
+    horaHabitual: json['horaHabitual'] as String? ?? '',
+    salidaSugerida: json['salidaSugerida'] as String? ?? '',
+    idRutaRecomendada: (json['idRutaRecomendada'] as num?)?.toInt(),
+    consejo: json['consejo'] as String? ?? '',
+  );
 
   final Lugar partida;
   final Lugar llegada;

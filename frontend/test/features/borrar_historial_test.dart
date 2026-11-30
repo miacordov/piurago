@@ -37,7 +37,8 @@ Future<List<http.Request>> abrir(
       historialViajes: HistorialViajes(
         authService: auth,
         cliente: MockClient((r) async {
-          pedidos.add(r);
+          // Solo cuentan los borrados (el mapa también pide "Mi trayecto").
+          if (r.method == 'DELETE') pedidos.add(r);
           return respuesta ?? http.Response('{"borrados":3}', 200);
         }),
       ),

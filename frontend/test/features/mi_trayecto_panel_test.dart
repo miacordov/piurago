@@ -42,9 +42,7 @@ Future<void> abrirMapa(
       reloj: () => DateTime(2026, 12, 1, 6, 50),
       historialViajes: HistorialViajes(
         authService: auth,
-        cliente: MockClient(
-          (_) async => (respuesta ?? respuestaTrayecto)(),
-        ),
+        cliente: MockClient((_) async => (respuesta ?? respuestaTrayecto)()),
       ),
     ),
   );
@@ -56,37 +54,38 @@ Future<void> abrirMapa(
 }
 
 void main() {
-  testWidgets(
-    'el registrado ve su trayecto de siempre con el consejo',
-    (tester) async {
-      await abrirMapa(
-        tester,
-        sesion(email: 'carla@correo.com'),
-        tamano: tamanos.currentValue!,
-      );
+  testWidgets('el registrado ve su trayecto de siempre con el consejo', (
+    tester,
+  ) async {
+    await abrirMapa(
+      tester,
+      sesion(email: 'carla@correo.com'),
+      tamano: tamanos.currentValue!,
+    );
 
-      expect(tester.takeException(), isNull);
-      expect(tarjeta, findsOneWidget);
-      expect(
-        find.descendant(of: tarjeta, matching: find.text('Tu trayecto de siempre')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: tarjeta, matching: find.text('Casa → UTP')),
-        findsOneWidget,
-      );
-      expect(
-        find.text(
-          'A esta hora la RD-10 suele ir lenta. Sal a las 7:10 y toma la '
-          'I-18: llegas 6 min antes.',
-        ),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(irAhora);
-      expect(tester.getSize(irAhora).height, greaterThanOrEqualTo(44));
-    },
-    variant: tamanos,
-  );
+    expect(tester.takeException(), isNull);
+    expect(tarjeta, findsOneWidget);
+    expect(
+      find.descendant(
+        of: tarjeta,
+        matching: find.text('Tu trayecto de siempre'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tarjeta, matching: find.text('Casa → UTP')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'A esta hora la RD-10 suele ir lenta. Sal a las 7:10 y toma la '
+        'I-18: llegas 6 min antes.',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(irAhora);
+    expect(tester.getSize(irAhora).height, greaterThanOrEqualTo(44));
+  }, variant: tamanos);
 
   testWidgets('"Ir ahora" llena la partida y el destino', (tester) async {
     await abrirMapa(tester, sesion(email: 'carla@correo.com'));

@@ -18,8 +18,11 @@ const cuerpoTrayecto = '''
  "consejo":"A esta hora la RD-10 suele ir lenta. Sal a las 7:10 y toma la I-18: llegas 6 min antes.",
  "lineas":[]}''';
 
-http.Response respuestaTrayecto() => http.Response(cuerpoTrayecto, 200,
-    headers: {'content-type': 'application/json; charset=utf-8'});
+http.Response respuestaTrayecto() => http.Response(
+  cuerpoTrayecto,
+  200,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
 
 void main() {
   test('con cuenta trae el trayecto habitual', () async {

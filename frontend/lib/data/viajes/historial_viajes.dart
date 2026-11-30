@@ -112,7 +112,23 @@ class HistorialViajes {
 
   /// El trayecto habitual a esta hora; null sin cuenta, si todavía no lo
   /// aprendió (204) o si falla.
-  Future<MiTrayecto?> miTrayecto() async => null;
+  Future<MiTrayecto?> miTrayecto() async {
+    if (!authService.esRegistrado) return null;
+    try {
+      final r = await cliente
+          .get(
+            _url.replace(path: '/api/viajes/mi-trayecto'),
+            headers: await _cabeceras(),
+          )
+          .timeout(_espera);
+      if (r.statusCode != 200) return null;
+      return MiTrayecto.fromJson(
+        jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// "Borrar mi historial": cuántos viajes borró, o null si no se pudo.
   Future<int?> borrar() async {

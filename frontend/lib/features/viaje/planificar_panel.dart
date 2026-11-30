@@ -156,7 +156,16 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
   bool get _escribiendo => _desde.text.isNotEmpty || _hasta.text.isNotEmpty;
 
   /// "Ir ahora" de Mi trayecto: llena partida y destino de una vez.
-  void _usarMiTrayecto(Lugar partida, Lugar llegada) {}
+  void _usarMiTrayecto(Lugar partida, Lugar llegada) {
+    _sugerencias.limpiar();
+    _hasta.text = llegada.nombre;
+    _desde.text = partida.nombre;
+    _p
+      ..fijarDestino(llegada)
+      ..fijarOrigen(partida);
+    FocusScope.of(context).unfocus();
+    setState(() => _editando = false);
+  }
 
   void _elegirLugar(CampoViaje campo, Lugar lugar) {
     _sugerencias.limpiar();
