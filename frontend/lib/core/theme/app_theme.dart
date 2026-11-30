@@ -21,6 +21,8 @@ class AppTheme {
     );
     const radio16 = BorderRadius.all(Radius.circular(16));
     return ThemeData(
+      // Moderna y cálida: geométrica, con curvas suaves (ver guia-visual.md).
+      fontFamily: 'PlusJakartaSans',
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       filledButtonTheme: FilledButtonThemeData(style: appFilledButtonStyle()),

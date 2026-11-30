@@ -87,11 +87,11 @@ Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, O
 - Tarjetas: radio 22–24 px, blancas con sombra suave (`sombraTarjeta`); la opción elegida lleva borde índigo de 2 px.
 - Celular: barra inferior flotante (Inicio, Líneas, botón central Mapa, Congestión, Cuenta). La app abre en **Inicio**: saludo, buscador "¿A dónde vas?", Mi trayecto, accesos rápidos, Tu mes e insignias (cada bloque solo con datos reales; sin cuenta, una invitación).
 - Login en el celular: encabezado índigo con trazo ámbar y el formulario en un panel blanco con esquinas de 30 px.
-- Fuente: se mantiene la de Flutter por defecto (el prototipo usa Plus Jakarta Sans; cambiarla es una decisión aparte).
+- Fuente: **Plus Jakarta Sans** (Regular, Medium, SemiBold, Bold y ExtraBold), geométrica y moderna pero con curvas suaves que la hacen cálida. Va dentro de la app en `frontend/assets/fonts/` (licencia SIL OFL en `OFL.txt`) y se aplica desde `AppTheme.light` (`fontFamily`), así que todos los textos la heredan.
 
 ## Tipografía y tamaños
 
-- Fuente del prototipo: tipo Arial/Helvetica. En Flutter se usa la fuente por defecto (Roboto).
+- Fuente del prototipo de Lovable: tipo Arial/Helvetica. Desde el rediseño 2026-11 la app usa Plus Jakarta Sans (ver arriba).
 - Botones y campos (prototipo de Lovable, ya reemplazado por el rediseño 2026-11): unos 48 px de alto, radio de unos 6 px.
 - Formulario del login: 440 px de ancho. Panel izquierdo del login: aprox. 45 % del ancho.
 - Barra superior: unos 77 px. Barra lateral: unos 220 px. Panel derecho del mapa: unos 359 px. Modales: unos 440 px de ancho.
