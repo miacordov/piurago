@@ -1052,12 +1052,16 @@ class _GuiaViaje extends StatelessWidget {
                   if (i > 0) const SizedBox(width: 4),
                   Expanded(
                     child: Container(
-                      height: 6,
+                      height: 8,
                       decoration: BoxDecoration(
                         color: i < numero
-                            ? (llegaste ? AppColors.success : AppColors.primary)
+                            ? (llegaste
+                                  ? AppColors.success
+                                  : i == numero - 1
+                                  ? AppColors.accent
+                                  : AppColors.primary)
                             : AppColors.track,
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
                   ),
@@ -1068,24 +1072,30 @@ class _GuiaViaje extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Container(
+          key: const ValueKey('paso-en-curso'),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: llegaste
                 ? AppColors.greenTile
                 : paso == PasoViaje.aBordo && aviso != null
-                ? AppColors.orangeTile
-                : AppColors.etaBox,
-            borderRadius: BorderRadius.circular(8),
+                ? AppColors.accentTile
+                : AppColors.indigoTile,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                icono,
-                size: 26,
-                color: llegaste ? AppColors.success : AppColors.primary,
+              BaldosaIcono(
+                icono: icono,
+                fondo: AppColors.surface,
+                color: llegaste
+                    ? AppColors.success
+                    : paso == PasoViaje.aBordo && aviso != null
+                    ? const Color(0xFF9A5B00)
+                    : AppColors.primary,
+                tamano: 48,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1095,8 +1105,8 @@ class _GuiaViaje extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.text,
                       ),
                     ),

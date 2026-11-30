@@ -249,19 +249,22 @@ class OpcionViajeCard extends StatelessWidget {
     final tramoLento = textoTramoLento(opcion);
     final transbordo = textoTransbordo(opcion);
     final caminataLarga = textoCaminataLarga(opcion);
+    // Elegida: borde índigo y sombra teñida; las demás, sombra suave.
     return Material(
-      color: elegida ? AppColors.background : AppColors.surface,
+      color: AppColors.surface,
+      elevation: elegida ? 8 : 2,
+      shadowColor: elegida ? const Color(0x40342EC1) : const Color(0x22121B2D),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(22),
         side: elegida
             ? const BorderSide(color: AppColors.primary, width: 2)
-            : const BorderSide(color: AppColors.border),
+            : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -299,35 +302,43 @@ class OpcionViajeCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          children: [
+                  // El tiempo se achica antes de empujar el nombre fuera.
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text.rich(
                             TextSpan(
-                              text: '≈ ${opcion.minutosTotales} min',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.text,
-                              ),
+                              children: [
+                                TextSpan(
+                                  text: '≈ ${opcion.minutosTotales} min',
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.3,
+                                    color: AppColors.text,
+                                  ),
+                                ),
+                                const TextSpan(
+                                  text: '  aprox.',
+                                  style: AppText.small,
+                                ),
+                              ],
                             ),
-                            const TextSpan(
-                              text: '  aprox.',
-                              style: AppText.small,
-                            ),
-                          ],
+                            maxLines: 1,
+                          ),
                         ),
-                        maxLines: 1,
-                      ),
-                      if (opcion.pasaje != null)
-                        Text(
-                          'S/ ${opcion.pasaje!.toStringAsFixed(2)}',
-                          style: AppText.label,
-                        ),
-                      if (hayBusesEnVivo(opcion)) const _EnVivo(),
-                    ],
+                        if (opcion.pasaje != null)
+                          Text(
+                            'S/ ${opcion.pasaje!.toStringAsFixed(2)}',
+                            style: AppText.label,
+                          ),
+                        if (hayBusesEnVivo(opcion)) const _EnVivo(),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -509,21 +520,21 @@ class _ChipLinea extends StatelessWidget {
   Widget build(BuildContext context) {
     final colores = ColoresDeTono.de(ruta.tono);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
         color: colores.fondo,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.directions_bus, size: 15, color: colores.icono),
+          Icon(Icons.directions_bus_rounded, size: 15, color: colores.icono),
           const SizedBox(width: 4),
           Text(
             ruta.codigo ?? '—',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: colores.icono,
             ),
           ),
@@ -645,21 +656,29 @@ class _EnVivo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: 'En vivo',
-      child: const ExcludeSemantics(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.sensors, size: 14, color: AppColors.success),
-            SizedBox(width: 4),
-            Text(
-              'En vivo',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.success,
+      child: ExcludeSemantics(
+        child: Container(
+          margin: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.greenTile,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(radius: 3.5, backgroundColor: AppColors.success),
+              SizedBox(width: 5),
+              Text(
+                'En vivo',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF00592E),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -675,29 +694,32 @@ class _Destacada extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final caminata = texto == 'Menos caminata';
+    // "Menos caminata" en verde suave con texto oscuro (el blanco sobre el
+    // verde no llega al contraste mínimo con letra chica).
+    final tinta = caminata ? const Color(0xFF00592E) : Colors.white;
     return Container(
       key: const ValueKey('opcion-destacada'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
-        color: caminata ? AppColors.success : AppColors.primary,
+        color: caminata ? AppColors.greenTile : AppColors.primary,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            caminata ? Icons.directions_walk : Icons.bolt,
+            caminata ? Icons.directions_walk_rounded : Icons.bolt_rounded,
             size: 16,
-            color: Colors.white,
+            color: tinta,
           ),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               texto,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: tinta,
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
