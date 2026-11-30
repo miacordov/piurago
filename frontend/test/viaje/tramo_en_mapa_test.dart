@@ -125,6 +125,7 @@ void main() {
     await tester.pump();
 
     final mapa = tester.widget<RutaMap>(find.byType(RutaMap));
+    expect(mapa.estiloTrazo, EstiloTrazo.viaje);
     expect(mapa.trazado, isNotEmpty);
     for (final punto in mapa.trazado) {
       expect(punto.latitude, inInclusiveRange(-5.21901, -5.20099));
