@@ -516,15 +516,37 @@ class HistoricoCongestionServiceImplTest {
         assertThat(resumen.porFranja()).hasSize(4).allMatch(f -> f.nivel() == null);
     }
 
+    /** Martes 1 de diciembre de 2026, 7:30 en Lima (12:30 UTC): mañana pico. */
+    private HistoricoCongestionServiceImpl servicioAlMartesALas730() {
+        Clock reloj = Clock.fixed(LocalDateTime.of(2026, 12, 1, 7, 30)
+                .atZone(ZoneId.of("America/Lima")).toInstant(), ZoneId.of("UTC"));
+        return new HistoricoCongestionServiceImpl(historicoRepository, reporteGpsRepository, rutaRepository,
+                paraderoRepository, reloj);
+    }
+
     @Test
-    void sinFranjaNiDiaElResumenUsaLaHoraActual() {
-        LocalDateTime ahora = LocalDateTime.now();
-        when(historicoRepository.findByDiaSemana(FranjaHoraria.diaDe(ahora))).thenReturn(List.of());
+    void sinFranjaNiDiaElResumenUsaLaHoraDeLima() {
+        // El servidor corre en UTC: a las 12:30 UTC en Lima son las 7:30.
+        service = servicioAlMartesALas730();
+        when(historicoRepository.findByDiaSemana("MAR")).thenReturn(List.of());
 
         ResumenCongestionDTO resumen = service.resumenCiudad(null, null);
 
-        assertThat(resumen.diaSemana()).isEqualTo(FranjaHoraria.diaDe(ahora));
-        assertThat(resumen.franjaHoraria()).isEqualTo(FranjaHoraria.franjaDe(ahora));
+        assertThat(resumen.diaSemana()).isEqualTo("MAR");
+        assertThat(resumen.franjaHoraria()).isEqualTo("MANANA_PICO");
+    }
+
+    @Test
+    void soloLaFranjaYElDiaDeAhoraSonDeAhora() {
+        service = servicioAlMartesALas730();
+
+        assertThat(service.esDeAhora(null, null)).isTrue();
+        assertThat(service.esDeAhora("", " ")).isTrue();
+        assertThat(service.esDeAhora("MANANA_PICO", null)).isTrue();
+        assertThat(service.esDeAhora("manana_pico", "mar")).isTrue();
+        assertThat(service.esDeAhora("TARDE_PICO", null)).isFalse();
+        assertThat(service.esDeAhora(null, "LUN")).isFalse();
+        assertThat(service.esDeAhora("MANANA_PICO", "VIE")).isFalse();
     }
 
     @Test

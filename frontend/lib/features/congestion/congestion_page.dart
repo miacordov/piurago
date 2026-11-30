@@ -125,6 +125,7 @@ class CongestionPage extends StatefulWidget {
     this.repository,
     this.guardador,
     this.reloj = DateTime.now,
+    this.esRegistrado,
   });
 
   /// Si implementa [FuenteCongestion] (el repositorio del backend), de ahí
@@ -137,6 +138,10 @@ class CongestionPage extends StatefulWidget {
 
   /// Hora actual: marca la franja de ahora y la antigüedad de los datos.
   final DateTime Function() reloj;
+
+  /// Fuerza la sesión (pruebas). Null: la lee de [AlcanceCuenta]; sin
+  /// cuenta, es un anónimo.
+  final bool? esRegistrado;
 
   @override
   State<CongestionPage> createState() => _CongestionPageState();

@@ -122,7 +122,11 @@ Future<void> abrir(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: CongestionPage(repository: repo, guardador: guardador),
+      home: CongestionPage(
+        repository: repo,
+        guardador: guardador,
+        esRegistrado: true,
+      ),
       onGenerateRoute: (settings) {
         if (settings.name == AppRoutes.mapa) {
           argumentosMapa?.add(settings.arguments);
