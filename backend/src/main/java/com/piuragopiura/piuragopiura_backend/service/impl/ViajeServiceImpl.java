@@ -24,6 +24,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Duration;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -201,8 +204,53 @@ public class ViajeServiceImpl implements ViajeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public MiMesDTO miMes(Long idUsuario, String mes) {
-        throw new UnsupportedOperationException("pendiente");
+        YearMonth actual = YearMonth.now(reloj);
+        YearMonth pedido;
+        try {
+            pedido = mes == null || mes.isBlank() ? actual : YearMonth.parse(mes.strip());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("El mes va como 2026-11");
+        }
+        if (pedido.isAfter(actual)) throw new IllegalArgumentException("Ese mes todavía no llega");
+
+        LocalDateTime desde = pedido.minusMonths(1).atDay(1).atStartOfDay();
+        List<Viaje> viajes = viajeRepository
+                .findByUsuarioIdUsuarioAndInicioGreaterThanEqualOrderByInicioAsc(idUsuario, desde);
+        List<Viaje> delMes = viajes.stream().filter(v -> YearMonth.from(v.getInicio()).equals(pedido)).toList();
+        int anterior = (int) viajes.stream()
+                .filter(v -> YearMonth.from(v.getInicio()).equals(pedido.minusMonths(1))).count();
+
+        int minutos = delMes.stream()
+                .mapToInt(v -> (int) Duration.between(v.getInicio(), v.getFin()).toMinutes()).sum();
+        int dias = (int) delMes.stream().map(v -> v.getInicio().toLocalDate()).distinct().count();
+        int lineas = (int) delMes.stream().filter(v -> v.getRuta() != null)
+                .map(v -> v.getRuta().getIdRuta()).distinct().count();
+        int compartidos = (int) delMes.stream().filter(ViajeServiceImpl::compartio).count();
+        String lineaFavorita = masRepetido(delMes.stream()
+                .filter(v -> v.getRuta() != null).map(v -> nombreDeLinea(v.getRuta())).toList());
+        String destinoFavorito = masRepetido(delMes.stream()
+                .map(Viaje::getLlegadaNombre).filter(n -> n != null && !n.isBlank()).toList());
+
+        return new MiMesDTO(pedido.toString(), delMes.size(), minutos, dias, lineas, lineaFavorita,
+                destinoFavorito, compartidos, compartidos * PUNTOS_POR_VIAJE_COMPARTIDO, anterior);
+    }
+
+    /** El valor que más se repite; a igual cantidad, el que apareció primero. */
+    private static String masRepetido(List<String> valores) {
+        Map<String, Long> cuenta = new LinkedHashMap<>();
+        for (String v : valores) cuenta.merge(v, 1L, Long::sum);
+        return cuenta.entrySet().stream()
+                .max(Map.Entry.<String, Long>comparingByValue())
+                .map(Map.Entry::getKey)
+                .orElse(null);
+    }
+
+    private static String nombreDeLinea(Ruta ruta) {
+        if (ruta.getCodigo() != null && !ruta.getCodigo().isBlank()) return ruta.getCodigo();
+        if (ruta.getNombre() != null && !ruta.getNombre().isBlank()) return ruta.getNombre();
+        return "línea " + ruta.getIdRuta();
     }
 
     @Override

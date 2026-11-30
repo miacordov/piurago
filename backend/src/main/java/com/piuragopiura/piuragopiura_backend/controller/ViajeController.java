@@ -55,7 +55,7 @@ public class ViajeController {
     @GetMapping("/mi-mes")
     public MiMesDTO miMes(@AuthenticationPrincipal UsuarioAutenticado usuario,
                           @RequestParam(required = false) String mes) {
-        return null;
+        return viajeService.miMes(usuario.getIdUsuario(), mes);
     }
 
     /** "Borrar mi historial". */

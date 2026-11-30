@@ -1611,6 +1611,53 @@
           }
         },
         {
+          "name": "Tu mes en PiuraGo (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae el mes', () => pm.expect(pm.response.json().mes).to.match(/^\\\\d{4}-\\\\d{2}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/viajes/mi-mes?mes=2026-11",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "viajes",
+                "mi-mes"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "2026-11"
+                }
+              ]
+            },
+            "description": "Viajes del mes, minutos a bordo, días con viaje, líneas distintas, línea y destino favoritos, viajes compartidos, puntos del mes y viajes del mes anterior. Sin ?mes: el mes actual de Lima. 400 si el mes está mal escrito o es futuro."
+          }
+        },
+        {
           "name": "Registrar un viaje como anónimo: 403",
           "event": [
             {
