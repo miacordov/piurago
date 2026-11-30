@@ -1,6 +1,8 @@
 package com.piuragopiura.piuragopiura_backend.controller;
 
+import com.piuragopiura.piuragopiura_backend.exception.LimiteFrecuenciaException;
 import com.piuragopiura.piuragopiura_backend.monitoreo.DatosSensibles;
+import com.piuragopiura.piuragopiura_backend.service.IntentosLoginService;
 import com.piuragopiura.piuragopiura_backend.monitoreo.MetricasPiuraGo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,15 +29,18 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
     private final MetricasPiuraGo metricas;
+    private final IntentosLoginService intentosLogin;
 
     public AuthController(UsuarioService usuarioService,
                            AuthenticationManager authenticationManager,
                            JwtUtil jwtUtil,
-                           MetricasPiuraGo metricas) {
+                           MetricasPiuraGo metricas,
+                           IntentosLoginService intentosLogin) {
         this.usuarioService = usuarioService;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.metricas = metricas;
+        this.intentosLogin = intentosLogin;
     }
 
     @PostMapping("/registro")
@@ -51,6 +56,13 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponseDTO login(@Valid @RequestBody LoginRequestDTO request) {
         try {
+            intentosLogin.verificar(request.getEmail());
+        } catch (LimiteFrecuenciaException e) {
+            log.warn("Login bloqueado por exceso de intentos para {}",
+                    DatosSensibles.enmascararCorreo(request.getEmail()));
+            throw e;
+        }
+        try {
             authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
             );
@@ -58,10 +70,12 @@ public class AuthController {
             // Muchos seguidos pueden ser un ataque de fuerza bruta: se cuentan y se
             // registran sin el correo completo ni la contraseña.
             metricas.login(false);
+            intentosLogin.registrarFallo(request.getEmail());
             log.warn("Login fallido para {}", DatosSensibles.enmascararCorreo(request.getEmail()));
             throw e;
         }
         metricas.login(true);
+        intentosLogin.registrarExito(request.getEmail());
 
         UsuarioRegistrado usuario = usuarioService.buscarPorEmail(request.getEmail());
 
