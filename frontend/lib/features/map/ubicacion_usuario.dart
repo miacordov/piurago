@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../data/ubicacion/servicio_ubicacion.dart';
+import '../../data/ubicacion/zona_piura.dart';
 
 /// Recuerda, mientras la app está abierta (en memoria), si ya se pidió el
 /// permiso de ubicación automáticamente. Así el cuadro de Chrome o el
@@ -41,6 +42,7 @@ class UbicacionUsuario extends ChangeNotifier {
   PosicionUsuario? _posicion;
   LatLng? _centroPendiente;
   bool _mostrarAviso = false;
+  bool _fueraDePiura = false;
   bool _centrarAlLlegar = false;
   bool _descartado = false;
   StreamSubscription<PosicionUsuario>? _suscripcion;
@@ -53,7 +55,7 @@ class UbicacionUsuario extends ChangeNotifier {
   PosicionUsuario? get posicion => _posicion;
 
   /// true si la última posición recibida cayó fuera de Piura.
-  bool get fueraDePiura => false;
+  bool get fueraDePiura => _fueraDePiura;
 
   /// true si hay que mostrar el aviso "Activar ubicación".
   bool get mostrarAviso => _mostrarAviso;
@@ -73,7 +75,16 @@ class UbicacionUsuario extends ChangeNotifier {
       !(_servicio.esWeb &&
           _estado == EstadoPermisoUbicacion.denegadoParaSiempre);
 
-  String get mensajeAviso => switch (_estado) {
+  String get mensajeAviso => _fueraDePiura
+      ? _servicio.esWeb
+            ? 'Tu ubicación aparece fuera de Piura. En una computadora el '
+                  'navegador la calcula por la red y puede equivocarse; en el '
+                  'celular se usa el GPS.'
+            : 'Tu ubicación aparece fuera de Piura. PiuraGo funciona en Piura '
+                  'y Castilla.'
+      : _mensajePermiso;
+
+  String get _mensajePermiso => switch (_estado) {
     EstadoPermisoUbicacion.servicioDesactivado =>
       'El GPS de tu equipo está apagado.',
     EstadoPermisoUbicacion.denegadoParaSiempre when _servicio.esWeb =>
@@ -172,6 +183,21 @@ class UbicacionUsuario extends ChangeNotifier {
         .posiciones(distanceFilter: distanceFilter)
         .listen(
           (posicion) {
+            // Fuera de Piura (por ejemplo, la estimación por red de un
+            // navegador): no se usa ni para el mapa, ni como origen, ni para
+            // compartir el GPS.
+            if (!estaEnPiura(posicion.punto)) {
+              _fueraDePiura = true;
+              _mostrarAviso = true;
+              _posicion = null;
+              _centroPendiente = null;
+              _notificar();
+              return;
+            }
+            if (_fueraDePiura) {
+              _fueraDePiura = false;
+              _mostrarAviso = false;
+            }
             _posicion = posicion;
             if (_centrarAlLlegar) {
               _centrarAlLlegar = false;
