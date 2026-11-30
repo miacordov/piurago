@@ -669,7 +669,7 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 
 #### `ViajeController` (`/api/viajes`)
 
-Historial de viajes del registrado: `POST` al bajarse del bus (el servidor fija el horario y redondea la partida y la llegada a unos 100 m; no se guardan los puntos GPS del trayecto) `GET /mi-trayecto` para "Mi trayecto" (`MiTrayectoService`: viaje habitual, línea más rápida según el histórico de congestión y hora de salida), `GET /aporte` para "Mis insignias" (puntos e insignias personales, sin ranking) y `DELETE` para "Borrar mi historial". Solo registrados. Detalle en `backend/README.md`. Necesita la migración `005_viaje.sql` aplicada antes de desplegar.
+Historial de viajes del registrado: `POST` al bajarse del bus (el servidor fija el horario y redondea la partida y la llegada a unos 100 m; no se guardan los puntos GPS del trayecto) `GET /mi-trayecto` para "Mi trayecto" (`MiTrayectoService`: viaje habitual, línea más rápida según el histórico de congestión y hora de salida), `GET /mi-mes` para "Tu mes en PiuraGo", `GET /aporte` para "Mis insignias" (puntos e insignias personales, sin ranking) y `DELETE` para "Borrar mi historial". Solo registrados. Detalle en `backend/README.md`. Necesita la migración `005_viaje.sql` aplicada antes de desplegar.
 
 #### `ViajeCompartidoController` y `ViajeCompartidoPublicoController`
 
@@ -784,7 +784,7 @@ Todo usuario necesita un token. La única forma de obtener uno es registrarse, h
 | `GET /api/historico-congestion/resumen` (otra franja u otro día) | 401 | **403** | ✅ |
 | `GET /api/historico-congestion/exportar` | 401 | **403** | ✅ |
 | `GET`, `POST /api/lugares-guardados`, `DELETE /api/lugares-guardados/{id}` | 401 | **403** | ✅ |
-| `POST /api/viajes`, `GET /api/viajes/aporte`, `GET /api/viajes/mi-trayecto`, `DELETE /api/viajes` | 401 | **403** | ✅ |
+| `POST /api/viajes`, `GET /api/viajes/aporte`, `GET /api/viajes/mi-trayecto`, `GET /api/viajes/mi-mes`, `DELETE /api/viajes` | 401 | **403** | ✅ |
 | `POST /api/viajes-compartidos`, `PUT /api/viajes-compartidos/{token}/posicion`, `DELETE /api/viajes-compartidos/{token}` | 401 | **403** | ✅ (solo la dueña: si no, 404) |
 | `GET /v/{token}`, `GET /api/publico/viajes-compartidos/{token}` | ✅ | ✅ | ✅ (públicos, sin datos personales, con límite por IP) |
 | `POST /api/historico-congestion/recalcular` | 401 | **403** | ✅ |
