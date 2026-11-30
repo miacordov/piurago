@@ -111,6 +111,8 @@ public class SecurityConfig {
                                 "/api/historico-congestion/recalcular-todas").hasRole("REGISTRADO")
                         // El Excel de la congestión es para quien tiene cuenta (congestión con adelanto).
                         .requestMatchers(HttpMethod.GET, "/api/historico-congestion/exportar").hasRole("REGISTRADO")
+                        // "Mis lugares" en la cuenta: el anónimo los guarda en su dispositivo.
+                        .requestMatchers("/api/lugares-guardados", "/api/lugares-guardados/**").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);

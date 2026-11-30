@@ -3,7 +3,9 @@ package com.piuragopiura.piuragopiura_backend;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,9 +30,17 @@ class ColeccionPostmanTest {
 
     private static final Path COLECCION = Path.of("postman/PiuraGo.postman_collection.json");
     private static final String PAQUETE_CONTROLLERS = "com.piuragopiura.piuragopiura_backend.controller.";
-    private static final List<String> CONTROLLERS = List.of(
-            "AuthController", "UsuarioController", "RutaController",
-            "ReporteGpsController", "HistoricoCongestionController");
+    /** Todos los @RestController del paquete: uno nuevo entra solo, sin tocar esta prueba. */
+    private static List<Class<?>> controllers() throws ClassNotFoundException {
+        var escaner = new ClassPathScanningCandidateComponentProvider(false);
+        escaner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
+        List<Class<?>> clases = new ArrayList<>();
+        for (var candidato : escaner.findCandidateComponents(PAQUETE_CONTROLLERS.replaceAll("\\.$", ""))) {
+            clases.add(Class.forName(candidato.getBeanClassName()));
+        }
+        assertThat(clases).isNotEmpty();
+        return clases;
+    }
 
     private static String json;
 
@@ -58,8 +68,7 @@ class ColeccionPostmanTest {
 
     private static Set<String> endpointsDeLosControllers() throws ClassNotFoundException {
         Set<String> endpoints = new TreeSet<>();
-        for (String nombre : CONTROLLERS) {
-            Class<?> clase = Class.forName(PAQUETE_CONTROLLERS + nombre);
+        for (Class<?> clase : controllers()) {
             assertThat(clase.isAnnotationPresent(RestController.class)).isTrue();
             String prefijo = clase.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : clase.getDeclaredMethods()) {

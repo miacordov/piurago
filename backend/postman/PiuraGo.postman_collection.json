@@ -66,6 +66,11 @@
       "key": "idParadero",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "idLugarGuardado",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -1245,6 +1250,220 @@
                 "info"
               ]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Mis lugares",
+      "item": [
+        {
+          "name": "Guardar un lugar (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('idLugarGuardado', pm.response.json().idLugarGuardado);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lugares-guardados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lugares-guardados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Casa\",\n  \"tipo\": \"CASA\",\n  \"latitud\": -5.1945,\n  \"longitud\": -80.6328\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Guarda un lugar de \"Mis lugares\". Tipos: CASA, ESTUDIO, TRABAJO, PARADERO, OTRO. Otra CASA (o ESTUDIO o TRABAJO) o el mismo nombre reemplaza al anterior. Hasta 20 lugares; nombre de 1 a 40 caracteres."
+          }
+        },
+        {
+          "name": "Mis lugares (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Casa va primero', () => pm.expect(pm.response.json()[0].tipo).to.eql('CASA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lugares-guardados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lugares-guardados"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mis lugares como anónimo: 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lugares-guardados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lugares-guardados"
+              ]
+            },
+            "description": "El anónimo guarda sus lugares solo en el dispositivo."
+          }
+        },
+        {
+          "name": "Borrar un lugar (registrado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lugares-guardados/{{idLugarGuardado}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lugares-guardados",
+                "{{idLugarGuardado}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRegistrado}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Reportes de la comunidad",
+      "item": [
+        {
+          "name": "Reportar un cambio de ruta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes-comunidad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes-comunidad"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"RUTA_CAMBIO\",\n  \"idRuta\": {{idRuta}},\n  \"descripcion\": \"La línea ya no entra por la Av. Grau\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Botón \"Reportar\" de la app. Tipos: RUTA_CAMBIO, PARADERO_NUEVO, PARADERO_NO_EXISTE, OTRO."
           }
         }
       ]

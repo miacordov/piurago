@@ -102,6 +102,20 @@ CREATE TABLE reporte_comunidad (
 CREATE INDEX idx_reporte_comunidad_estado_fecha
     ON reporte_comunidad (estado, fecha_hora DESC);
 
+-- "Mis lugares" del usuario registrado. Ver db/migraciones/004.
+CREATE TABLE lugar_guardado (
+    id_lugar_guardado BIGSERIAL PRIMARY KEY,
+    id_usuario        BIGINT NOT NULL
+                      REFERENCES usuario (id_usuario) ON DELETE CASCADE,
+    nombre            VARCHAR(40) NOT NULL,
+    tipo              VARCHAR(10) NOT NULL
+                      CHECK (tipo IN ('CASA', 'ESTUDIO', 'TRABAJO', 'PARADERO', 'OTRO')),
+    latitud           DECIMAL(9,6) NOT NULL,
+    longitud          DECIMAL(9,6) NOT NULL,
+    fecha_creacion    TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_lugar_guardado_nombre UNIQUE (id_usuario, nombre)
+);
+
 CREATE TABLE historico_congestion (
     id_historico             BIGSERIAL PRIMARY KEY,
     id_ruta                  BIGINT NOT NULL
