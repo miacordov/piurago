@@ -33,20 +33,141 @@ class ComparteMiViaje extends ChangeNotifier {
   final Duration intervalo;
   final DateTime Function() _reloj;
 
-  EstadoComparto get estado => EstadoComparto.inactivo;
+  static const _espera = Duration(seconds: 15);
+
+  EstadoComparto _estado = EstadoComparto.inactivo;
+  String? _token;
+  String? _enlace;
+  PlanificadorViaje? _planificador;
+  DateTime? _ultimoEnvio;
+
+  EstadoComparto get estado => _estado;
 
   /// El enlace para compartir, mientras está activo.
-  String? get enlace => null;
+  String? get enlace => _enlace;
+
+  Future<Map<String, String>> _cabeceras() async {
+    final token = await authService.obtenerToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  Uri _url([String sufijo = '']) =>
+      baseUrl.replace(path: '/api/viajes-compartidos$sufijo');
 
   /// Crea el enlace y empieza a seguir la guía de [planificador]. Devuelve
   /// el enlace, o null sin cuenta o si falla.
-  Future<String?> empezar(PlanificadorViaje planificador) async => null;
+  Future<String?> empezar(PlanificadorViaje planificador) async {
+    if (!authService.esRegistrado || _estado == EstadoComparto.creando) {
+      return null;
+    }
+    _estado = EstadoComparto.creando;
+    notifyListeners();
+    try {
+      final r = await cliente
+          .post(
+            _url(),
+            headers: await _cabeceras(),
+            body: jsonEncode({
+              'destinoNombre': planificador.destino?.nombre ?? 'mi destino',
+              'idRuta': ?planificador.tramoEnCurso?.ruta.idRuta,
+            }),
+          )
+          .timeout(_espera);
+      if (r.statusCode != 201) throw StateError('HTTP ${r.statusCode}');
+      final datos =
+          jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      _token = datos['token'] as String;
+      _enlace = baseUrl.replace(path: datos['ruta'] as String).toString();
+    } catch (_) {
+      _estado = EstadoComparto.inactivo;
+      notifyListeners();
+      return null;
+    }
+    _soltarPlanificador();
+    _planificador = planificador..addListener(_alCambiarLaGuia);
+    _ultimoEnvio = null;
+    _estado = EstadoComparto.activo;
+    notifyListeners();
+    return _enlace;
+  }
+
+  /// Al llegar o salir de la guía, deja de compartir solo.
+  void _alCambiarLaGuia() {
+    final paso = _planificador?.paso;
+    if (paso == null || paso == PasoViaje.llegaste) unawaited(terminar());
+  }
 
   /// Nueva posición del GPS (la pasa el mapa).
-  void alMoverse(LatLng punto) {}
+  void alMoverse(LatLng punto) {
+    final token = _token;
+    if (_estado != EstadoComparto.activo || token == null) return;
+    final ahora = _reloj();
+    final ultimo = _ultimoEnvio;
+    if (ultimo != null && ahora.difference(ultimo) < intervalo) return;
+    _ultimoEnvio = ahora;
+    final p = _planificador;
+    unawaited(
+      _enviar(token, {
+        'latitud': punto.latitude,
+        'longitud': punto.longitude,
+        'etapa': ?etapaCompartida(p?.paso),
+        if (p?.paso == PasoViaje.aBordo)
+          'paraderosRestantes': ?p?.paraderosRestantes,
+      }),
+    );
+  }
+
+  Future<void> _enviar(String token, Map<String, Object?> cuerpo) async {
+    try {
+      final r = await cliente
+          .put(
+            _url('/$token/posicion'),
+            headers: await _cabeceras(),
+            body: jsonEncode(cuerpo),
+          )
+          .timeout(_espera);
+      // Venció o lo terminó desde otro lado: se apaga sin avisar al servidor.
+      if (r.statusCode == 404 && token == _token) _apagar();
+    } catch (_) {
+      // Sin red: se reintenta con la próxima posición.
+    }
+  }
 
   /// "Dejar de compartir": termina el enlace y borra la posición.
-  Future<void> terminar() async {}
+  Future<void> terminar() async {
+    final token = _token;
+    if (token == null) return;
+    _apagar();
+    try {
+      await cliente
+          .delete(_url('/$token'), headers: await _cabeceras())
+          .timeout(_espera);
+    } catch (_) {
+      // Si no llega, el enlace vence solo a las 3 horas.
+    }
+  }
+
+  void _apagar() {
+    _soltarPlanificador();
+    _token = null;
+    _enlace = null;
+    _estado = EstadoComparto.inactivo;
+    notifyListeners();
+  }
+
+  void _soltarPlanificador() {
+    _planificador?.removeListener(_alCambiarLaGuia);
+    _planificador = null;
+  }
+
+  @override
+  void dispose() {
+    _soltarPlanificador();
+    super.dispose();
+  }
 }
 
 /// Da [ComparteMiViaje] a la app (se pone en MaterialApp.builder).
@@ -72,4 +193,11 @@ class AlcanceComparteMiViaje extends InheritedNotifier<ComparteMiViaje> {
 }
 
 /// Etapa que ve el contacto: CAMINANDO, ESPERANDO o A_BORDO.
-String? etapaCompartida(PasoViaje? paso) => null;
+String? etapaCompartida(PasoViaje? paso) => switch (paso) {
+  PasoViaje.esperarBus => 'ESPERANDO',
+  PasoViaje.aBordo => 'A_BORDO',
+  PasoViaje.caminarAlParadero ||
+  PasoViaje.caminarAlTransbordo ||
+  PasoViaje.caminarAlDestino => 'CAMINANDO',
+  _ => null,
+};

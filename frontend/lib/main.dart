@@ -12,6 +12,7 @@ import 'data/lugares/lugares_piura.dart';
 import 'data/lugares/mis_lugares.dart';
 import 'data/lugares/photon_buscador_lugares.dart';
 import 'data/rutas_repository.dart';
+import 'data/viajes/comparto_mi_viaje.dart';
 import 'data/viajes/historial_viajes.dart';
 import 'features/viaje/avisame.dart';
 
@@ -74,6 +75,11 @@ Future<void> main() async {
       ? Avisame(fuente: rutasRepo as FuenteEta, avisador: avisarEnElDispositivo)
       : null;
 
+  // "Comparto mi viaje": el enlace abre una página que sirve el backend.
+  final comparteMiViaje = _datosPrueba
+      ? null
+      : ComparteMiViaje(baseUrl: Uri.parse(_urlApi), authService: authService);
+
   runApp(
     PiuraGoApp(
       rutasRepository: rutasRepo,
@@ -84,6 +90,7 @@ Future<void> main() async {
       misLugares: misLugares,
       historialViajes: historialViajes,
       avisame: avisame,
+      comparteMiViaje: comparteMiViaje,
     ),
   );
 }
