@@ -4,11 +4,17 @@ import 'package:piurago/features/viaje/busqueda_viaje.dart';
 import 'package:piurago/features/viaje/planificador_viaje.dart';
 
 import 'package:piurago/data/models/eta.dart';
+import 'package:piurago/data/models/resumen_congestion.dart';
+import 'package:piurago/data/models/velocidades_congestion.dart';
 
 import 'repositorio_prueba.dart';
 
 Lugar lugar(PlanificadorViaje p, String nombre) =>
     p.catalogo.firstWhere((l) => l.nombre == nombre);
+
+/// Un punto a más de 1200 m de toda línea: no hay ni transbordo ni
+/// caminata larga.
+const lejos = Lugar('Lejos', LatLng(-5.40, -80.80));
 
 Future<PlanificadorViaje> cargado([RepositorioPrueba? repositorio]) async {
   final planificador = PlanificadorViaje(repositorio ?? RepositorioPrueba());
@@ -79,7 +85,7 @@ void main() {
   test('sin resultados', () async {
     final planificador = await cargado();
     planificador
-      ..fijarDestino(lugar(planificador, 'Estadio Lejano'))
+      ..fijarDestino(lejos)
       ..fijarOrigen(lugar(planificador, 'Plaza Norte'));
 
     expect(planificador.estado, EstadoViaje.sinResultados);
@@ -100,7 +106,7 @@ void main() {
   test('cambiar el origen repite la búsqueda; borrarlo la quita', () async {
     final planificador = await conResultados();
 
-    planificador.fijarOrigen(lugar(planificador, 'Estadio Lejano'));
+    planificador.fijarOrigen(lejos);
     expect(planificador.estado, EstadoViaje.sinResultados);
 
     planificador.fijarOrigen(null);
@@ -418,9 +424,9 @@ void main() {
   test(
     'al llegar los ETA reordena por tiempo sin cambiar la elegida',
     () async {
-      // La Línea B pasa justo ahora: queda más rápida que la A.
+      // La próxima unidad de la A tarda 20 min: queda más lenta que la B.
       final repositorio = RepositorioConEta({
-        2: const Eta(minutos: 0, simulado: false),
+        1: const Eta(minutos: 20, simulado: false),
       });
       final p = await cargado(repositorio);
       p
@@ -507,6 +513,51 @@ void main() {
 
       expect(p.elegida, same(elegida));
       expect(p.paso, PasoViaje.aBordo);
+    });
+  });
+
+  group('congestión en la búsqueda', () {
+    VelocidadesCongestion lentas() => VelocidadesCongestion(
+      franjaHoraria: 'TARDE_PICO',
+      diaSemana: 'VIE',
+      lineas: [
+        for (final r in rutasPrueba)
+          VelocidadLinea(
+            idRuta: r.idRuta,
+            codigoRuta: r.codigo,
+            velocidadKmh: 9,
+            nivel: NivelCongestion.alta,
+            muestras: 1,
+          ),
+      ],
+    );
+
+    test(
+      'pide las velocidades una sola vez y las usa en cada búsqueda',
+      () async {
+        final repo = RepositorioConCongestion(lentas());
+        final planificador = await cargado(repo);
+        planificador
+          ..fijarDestino(lugar(planificador, 'Hospital Sur'))
+          ..fijarOrigen(lugar(planificador, 'Mercado Central'));
+        planificador.fijarOrigen(lugar(planificador, 'Mercado Central'));
+
+        expect(repo.pedidosVelocidades, 1);
+        expect(planificador.opciones, isNotEmpty);
+        expect(planificador.opciones.first.velocidadKmh, 9);
+        expect(planificador.opciones.first.tiempoEnBusEstimado, isFalse);
+      },
+    );
+
+    test('si no llegan las velocidades busca igual con 18 km/h', () async {
+      final repo = RepositorioConCongestion(null);
+      final planificador = await cargado(repo);
+      planificador
+        ..fijarDestino(lugar(planificador, 'Hospital Sur'))
+        ..fijarOrigen(lugar(planificador, 'Mercado Central'));
+
+      expect(planificador.estado, EstadoViaje.conResultados);
+      expect(planificador.opciones.first.tiempoEnBusEstimado, isTrue);
     });
   });
 }

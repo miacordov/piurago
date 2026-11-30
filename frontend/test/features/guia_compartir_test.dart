@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/core/theme/app_theme.dart';
 import 'package:piurago/data/models/lugar.dart';
+import 'package:piurago/data/rutas_repository.dart';
 import 'package:piurago/features/viaje/planificador_viaje.dart';
 import 'package:piurago/features/viaje/planificar_panel.dart';
 
@@ -37,16 +38,17 @@ Future<void> montar(WidgetTester tester, PlanificadorViaje p) async {
 }
 
 void main() {
-  testWidgets('a bordo aparece el interruptor de compartir, apagado por defecto', (
-    tester,
-  ) async {
-    final p = await planificadorABordo(RepositorioConGps());
-    await montar(tester, p);
+  testWidgets(
+    'a bordo aparece el interruptor de compartir, apagado por defecto',
+    (tester) async {
+      final p = await planificadorABordo(RepositorioConGps());
+      await montar(tester, p);
 
-    expect(find.textContaining('compartir mi ubicación'), findsOneWidget);
-    expect(find.text('Compartiendo tu ubicación'), findsNothing);
-    expect(p.compartiendo, isFalse);
-  });
+      expect(find.textContaining('compartir mi ubicación'), findsOneWidget);
+      expect(find.text('Compartiendo tu ubicación'), findsNothing);
+      expect(p.compartiendo, isFalse);
+    },
+  );
 
   testWidgets('al encender el interruptor se comparte y se ve el indicador', (
     tester,
@@ -73,4 +75,36 @@ void main() {
     expect(p.agradecerCompartir, isTrue);
     expect(find.textContaining('Gracias por compartir'), findsOneWidget);
   });
+
+  testWidgets(
+    'si el backend rechaza 3 reportes seguidos (422), pregunta si cambió de línea',
+    (tester) async {
+      final repo = RepositorioConGps()
+        ..respuesta = const ResultadoReporteGps.implausible();
+      var ahora = DateTime(2026, 11, 29, 12);
+      final p = PlanificadorViaje(repo, reloj: () => ahora);
+      await p.cargar();
+      p
+        ..fijarDestino(lugar(p, 'Hospital Sur'))
+        ..fijarOrigen(lugar(p, 'Mercado Central'))
+        ..iniciarViaje()
+        ..avanzarPaso()
+        ..avanzarPaso()
+        ..activarCompartir(true);
+
+      for (var i = 0; i < 3; i++) {
+        p.usarUbicacionActual(LatLng(-5.2100 + i * 0.0001, -80.63));
+        await tester.pump(); // deja terminar el envío asíncrono
+        ahora = ahora.add(const Duration(seconds: 8));
+      }
+      await montar(tester, p);
+
+      expect(p.pareceOtraLinea, isTrue);
+      expect(
+        find.text('Parece que no vas en esta línea. ¿Cambiaste de línea?'),
+        findsOneWidget,
+      );
+      expect(repo.reportes.length, 3);
+    },
+  );
 }

@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/paradero.dart';
 import '../viaje/busqueda_viaje.dart';
+import 'buses_en_vivo.dart';
 import 'ubicacion_usuario.dart';
 
 /// Mapa de OpenStreetMap con el recorrido y los paraderos de una ruta.
@@ -15,8 +16,20 @@ import 'ubicacion_usuario.dart';
 /// Usa las teselas públicas de OpenStreetMap, que tienen una política de uso:
 /// hay que identificar la aplicación (`userAgentPackageName`), mostrar la
 /// atribución y no abusar del servicio. Ver docs/diseno/mapa-osm.md.
+/// Cómo se dibuja el recorrido.
+enum EstiloTrazo {
+  /// La línea entera (Líneas): roja, gruesa y con borde blanco, para que se
+  /// note por dónde pasa.
+  linea,
+
+  /// El camino de un viaje (Planificar): índigo y delgada, con los
+  /// paraderos del camino como puntos chicos.
+  viaje,
+}
+
 class RutaMap extends StatefulWidget {
   const RutaMap({
+    this.estiloTrazo = EstiloTrazo.linea,
     super.key,
     required this.paraderos,
     this.trazado = const [],
@@ -28,15 +41,46 @@ class RutaMap extends StatefulWidget {
     this.alTocar,
     this.mostrarTeselas = true,
     this.ubicacion,
+    this.buses,
+    this.colorBuses = AppColors.primary,
+    this.omitirBusCercaDe,
+    this.reloj = DateTime.now,
   });
 
   /// false en las pruebas, que no tienen internet: el mapa se dibuja sin las
   /// teselas de OpenStreetMap.
   final bool mostrarTeselas;
 
+  /// Estilo del recorrido (ver [EstiloTrazo]).
+  final EstiloTrazo estiloTrazo;
+
+  /// Línea de un tramo de viaje: índigo, delgada y continua, con un filo
+  /// blanco para separarla de las calles.
+  static Polyline lineaDeViaje(List<LatLng> puntos) => Polyline(
+    points: puntos,
+    strokeWidth: 5,
+    color: AppColors.primary,
+    borderStrokeWidth: 1.5,
+    borderColor: Colors.white,
+    strokeCap: StrokeCap.round,
+    strokeJoin: StrokeJoin.round,
+  );
+
   /// Si se indica, muestra el botón "Mi ubicación", el marcador azul con su
   /// círculo de precisión y el aviso cuando falta el permiso.
   final UbicacionUsuario? ubicacion;
+
+  /// Buses en vivo de la línea, si se siguen (ver [SeguidorBuses]).
+  final SeguidorBuses? buses;
+
+  /// Color de la línea para los buses.
+  final Color colorBuses;
+
+  /// Mi GPS cuando comparto a bordo: mi propio bus no se dibuja.
+  final LatLng? omitirBusCercaDe;
+
+  /// Hora actual, para la edad de cada bus.
+  final DateTime Function() reloj;
 
   /// Paraderos de la ruta: con dos o más se dibuja el recorrido.
   final List<Paradero> paraderos;
@@ -201,23 +245,59 @@ class _RutaMapState extends State<RutaMap> {
             if (puntos.length >= 2)
               PolylineLayer(
                 polylines: [
-                  Polyline(
-                    points: puntos,
-                    strokeWidth: 14,
-                    color: Colors.white,
-                  ),
-                  Polyline(
-                    points: puntos,
-                    strokeWidth: 6,
-                    color: AppColors.primary,
-                    pattern: StrokePattern.dashed(segments: const [16, 10]),
-                  ),
+                  if (widget.estiloTrazo == EstiloTrazo.viaje)
+                    RutaMap.lineaDeViaje(puntos)
+                  else ...[
+                    // Borde blanco ancho y línea roja continua encima: el
+                    // recorrido resalta sobre las calles del mapa.
+                    Polyline(
+                      points: puntos,
+                      strokeWidth: 15,
+                      color: Colors.white,
+                      strokeCap: StrokeCap.round,
+                      strokeJoin: StrokeJoin.round,
+                    ),
+                    Polyline(
+                      points: puntos,
+                      strokeWidth: 9,
+                      color: AppColors.trazoRuta,
+                      borderStrokeWidth: 1.5,
+                      borderColor: const Color(0xFF8A0010),
+                      strokeCap: StrokeCap.round,
+                      strokeJoin: StrokeJoin.round,
+                    ),
+                  ],
                 ],
               ),
             if (widget.lineasExtra.isNotEmpty)
               PolylineLayer(polylines: widget.lineasExtra),
             MarkerLayer(
               markers: [
+                // En un viaje, los paraderos del camino van como puntos
+                // chicos; la subida y la bajada, destacadas encima.
+                if (widget.estiloTrazo == EstiloTrazo.viaje &&
+                    destacados != null)
+                  for (final p in widget.paraderos)
+                    if (!destacados.any((d) => d.idParadero == p.idParadero))
+                      Marker(
+                        point: posicionDe(p),
+                        width: 12,
+                        height: 12,
+                        child: Tooltip(
+                          key: const ValueKey('paradero-intermedio'),
+                          message: p.nombre,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.primary,
+                                width: 2.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                 for (final (i, p) in marcados.indexed)
                   Marker(
                     point: posicionDe(p),
@@ -232,6 +312,13 @@ class _RutaMapState extends State<RutaMap> {
                 ...widget.marcadoresExtra,
               ],
             ),
+            if (widget.buses case final buses?)
+              CapaBuses(
+                seguidor: buses,
+                color: widget.colorBuses,
+                omitirCercaDe: widget.omitirBusCercaDe,
+                reloj: widget.reloj,
+              ),
             if (widget.ubicacion case final ubicacion?)
               _CapaMiUbicacion(ubicacion: ubicacion),
             const RichAttributionWidget(
@@ -427,7 +514,7 @@ class _AvisoUbicacion extends StatelessWidget {
                                 padding: EdgeInsets.zero,
                                 visualDensity: VisualDensity.compact,
                               ),
-                              child: const Text('Activar ubicación'),
+                              child: Text(ubicacion.textoBotonAviso),
                             ),
                         ],
                       ),

@@ -11,6 +11,12 @@ class _PlataformaFalsa extends GeolocatorPlatform
   bool servicioActivo = true;
   LocationPermission permiso = LocationPermission.denied;
   LocationPermission respuestaDialogo = LocationPermission.whileInUse;
+
+  /// Permiso que queda guardado tras el diálogo. Si es null, el mismo que
+  /// [respuestaDialogo]. En web el plugin responde deniedForever ante
+  /// cualquier error al pedir la posición, aunque el permiso siga sin
+  /// decidirse.
+  LocationPermission? permisoTrasDialogo;
   int dialogosMostrados = 0;
   int ajustesAppAbiertos = 0;
   int ajustesUbicacionAbiertos = 0;
@@ -26,8 +32,8 @@ class _PlataformaFalsa extends GeolocatorPlatform
   @override
   Future<LocationPermission> requestPermission() async {
     dialogosMostrados++;
-    permiso = respuestaDialogo;
-    return permiso;
+    permiso = permisoTrasDialogo ?? respuestaDialogo;
+    return respuestaDialogo;
   }
 
   @override
@@ -186,6 +192,42 @@ void main() {
 
       expect(plataforma.ajustesAppAbiertos, 1);
       expect(plataforma.ajustesUbicacionAbiertos, 1);
+    });
+
+    test('en web, si el pedido falla pero el permiso sigue sin decidirse, '
+        'queda denegado (no bloqueado) para poder volver a pedir', () async {
+      plataforma
+        ..respuestaDialogo = LocationPermission.deniedForever
+        ..permisoTrasDialogo = LocationPermission.denied;
+
+      expect(
+        await const GeolocatorServicioUbicacion(esWeb: true).solicitar(),
+        EstadoPermisoUbicacion.denegado,
+      );
+    });
+
+    test(
+      'en web, si el navegador lo bloqueó de verdad, queda bloqueado',
+      () async {
+        plataforma.respuestaDialogo = LocationPermission.deniedForever;
+
+        expect(
+          await const GeolocatorServicioUbicacion(esWeb: true).solicitar(),
+          EstadoPermisoUbicacion.denegadoParaSiempre,
+        );
+      },
+    );
+
+    test('en web, si el permiso quedó concedido aunque la posición falló, '
+        'queda concedido', () async {
+      plataforma
+        ..respuestaDialogo = LocationPermission.deniedForever
+        ..permisoTrasDialogo = LocationPermission.whileInUse;
+
+      expect(
+        await const GeolocatorServicioUbicacion(esWeb: true).solicitar(),
+        EstadoPermisoUbicacion.concedido,
+      );
     });
 
     test('indica si corre en el navegador', () {

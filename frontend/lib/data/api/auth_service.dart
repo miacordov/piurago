@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'almacen_sesion.dart';
@@ -12,7 +13,9 @@ import 'almacen_sesion.dart';
 /// La sesión (token, correo e identificador del dispositivo) se guarda en un
 /// [AlmacenSesion]: al volver a abrir la app, [restaurarSesion] la recupera y
 /// no se crea un usuario anónimo nuevo en cada apertura.
-class AuthService {
+///
+/// Avisa a sus oyentes (el avatar de la cuenta) cada vez que cambia la sesión.
+class AuthService extends ChangeNotifier {
   AuthService({
     http.Client? cliente,
     Uri? baseUrl,
@@ -158,6 +161,7 @@ class AuthService {
   Future<void> _guardarSesion(String? token, String? email) async {
     _token = token;
     _email = email;
+    notifyListeners();
     if (token == null) return;
     await _almacen.guardar(_claveToken, token);
     if (email != null) {
@@ -175,6 +179,7 @@ class AuthService {
     // Al salir, el token anónimo vuelve a ser necesario: se reinicia la espera
     // tras un fallo para no dejar a la app sin token hasta que esta venza.
     _reintentarDesde = null;
+    notifyListeners();
     await _almacen.borrar(_claveToken);
     await _almacen.borrar(_claveEmail);
   }
@@ -188,6 +193,7 @@ class AuthService {
   void establecerTokenManualmente(String token, {String? email}) {
     _token = token;
     _email = email;
+    notifyListeners();
   }
 
   static String _generarDeviceUuid() {

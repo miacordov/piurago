@@ -4,7 +4,6 @@ import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/ui.dart';
 import '../../data/api/auth_service.dart';
 import 'auth_shell.dart';
 
@@ -12,9 +11,13 @@ import 'auth_shell.dart';
 /// (AuthService), o entra como pasajero anónimo. Sin [authService] (pruebas
 /// y modo demo) solo comprueba el formato de los campos y avanza.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.authService});
+  const LoginPage({super.key, this.authService, this.mostrarMapa = true});
 
   final AuthService? authService;
+
+  /// false en las pruebas: el bloque morado se dibuja sin teselas ni
+  /// movimiento.
+  final bool mostrarMapa;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -29,6 +32,9 @@ class _LoginPageState extends State<LoginPage> {
   /// true: formulario de registro; false: inicio de sesión.
   bool _registrando = false;
   bool _enviando = false;
+
+  /// La contraseña se ve en claro (el ojo del campo).
+  bool _verContrasena = false;
   String? _error;
 
   @override
@@ -39,16 +45,16 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  /// Después del acceso se va a "¿A dónde vas?": quien no conoce el
-  /// transporte solo escribe su destino. Si se llegó desde el avatar, vuelve
-  /// al mapa de antes en lugar de apilar otro. El permiso de ubicación lo
+  /// Después del acceso se va a Inicio, donde está "¿A dónde vas?" y lo que
+  /// la cuenta guarda. Si se llegó desde el avatar o desde Inicio, vuelve a
+  /// la pantalla de antes en lugar de apilar otra. El permiso de ubicación lo
   /// pide el sistema desde el mapa.
   void _avanzar() {
     final navegador = Navigator.of(context);
     if (navegador.canPop()) {
       navegador.pop();
     } else {
-      navegador.pushReplacementNamed(AppRoutes.mapa);
+      navegador.pushReplacementNamed(AppRoutes.inicio);
     }
   }
 
@@ -98,21 +104,29 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
+      mostrarMapa: widget.mostrarMapa,
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('BIENVENIDO A PIURAGO', style: AppText.eyebrow),
-            const SizedBox(height: 14),
-            Text(
-              _registrando ? 'Crea tu cuenta' : 'Inicia sesión',
-              style: AppText.title,
+            // Encabezado centrado: el título y la frase.
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                _registrando ? 'Crea tu cuenta' : 'Inicia sesión',
+                style: AppText.title,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Consulta cómo llegar y cuándo pasará tu próxima combi.',
-              style: AppText.body,
+            const SizedBox(
+              width: double.infinity,
+              child: Text(
+                'Consulta cómo llegar y cuándo pasará tu próxima combi.',
+                style: AppText.body,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 28),
             if (_registrando) ...[
@@ -155,10 +169,24 @@ class _LoginPageState extends State<LoginPage> {
             TextFormField(
               key: const ValueKey('campo-contrasena'),
               controller: _contrasena,
-              obscureText: true,
+              obscureText: !_verContrasena,
               decoration: appInputDecoration(
                 hint: '••••••••',
                 icon: Icons.lock_outline,
+                suffix: IconButton(
+                  key: const ValueKey('ver-contrasena'),
+                  tooltip: _verContrasena
+                      ? 'Ocultar contraseña'
+                      : 'Mostrar contraseña',
+                  onPressed: () =>
+                      setState(() => _verContrasena = !_verContrasena),
+                  icon: Icon(
+                    _verContrasena
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: AppColors.textMuted,
+                  ),
+                ),
               ),
               validator: (valor) {
                 if ((valor ?? '').isEmpty) return 'Ingresa tu contraseña';
@@ -211,22 +239,57 @@ class _LoginPageState extends State<LoginPage> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(_registrando ? 'Crear cuenta' : 'Iniciar sesión'),
-                        const SizedBox(width: 8),
-                        const Icon(Icons.chevron_right, size: 18),
+                        Flexible(
+                          child: Text(
+                            _registrando ? 'Crear cuenta' : 'Iniciar sesión',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        // La flecha en un círculo, como en las apps de viaje.
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                          ),
+                        ),
                       ],
                     ),
             ),
-            const SizedBox(height: 22),
-            const _SeparadorConTexto(texto: 'o inicia sesión con:'),
-            const SizedBox(height: 14),
-            _AccesoAlternativo(
-              onCorreoInstitucional: () => mostrarProximamente(
-                context,
-                'El acceso con correo institucional',
+            const SizedBox(height: 18),
+            const Row(
+              children: [
+                Expanded(child: Divider(color: AppColors.border)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'o',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+                Expanded(child: Divider(color: AppColors.border)),
+              ],
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: _enviando ? null : _continuarComoAnonimo,
+              style: appOutlinedButtonStyle(),
+              icon: const Icon(Icons.person_outline_rounded, size: 20),
+              // Con letra grande el texto baja de línea en vez de desbordarse.
+              label: const Text(
+                'Continuar como pasajero anónimo',
+                textAlign: TextAlign.center,
               ),
-              onGoogle: () =>
-                  mostrarProximamente(context, 'El acceso con Google'),
             ),
             const SizedBox(height: 20),
             Center(
@@ -257,114 +320,8 @@ class _LoginPageState extends State<LoginPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Center(
-              child: TextButton.icon(
-                onPressed: _enviando ? null : _continuarComoAnonimo,
-                style: TextButton.styleFrom(foregroundColor: AppColors.text),
-                icon: const Icon(Icons.person_outline, size: 18),
-                label: const Text('Continuar como pasajero anónimo'),
-              ),
-            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SeparadorConTexto extends StatelessWidget {
-  const _SeparadorConTexto({required this.texto});
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: Divider(color: AppColors.border)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(texto, style: AppText.small),
-        ),
-        const Expanded(child: Divider(color: AppColors.border)),
-      ],
-    );
-  }
-}
-
-class _AccesoAlternativo extends StatelessWidget {
-  const _AccesoAlternativo({
-    required this.onCorreoInstitucional,
-    required this.onGoogle,
-  });
-
-  final VoidCallback onCorreoInstitucional;
-  final VoidCallback onGoogle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 46,
-      decoration: BoxDecoration(
-        color: AppColors.field,
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(23),
-              onTap: onCorreoInstitucional,
-              child: const Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.mail_outline, size: 16, color: AppColors.text),
-                    SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Correo institucional',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: AppColors.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(23),
-              onTap: onGoogle,
-              child: const Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'G',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Cuenta de Google',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: AppColors.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -3,14 +3,20 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_styles.dart';
+import '../map/cabecera_mapa.dart';
 
 /// Marco común del inicio de sesión y de la activación de ubicación:
 /// panel de color a la izquierda y contenido a la derecha. En pantallas
 /// angostas el panel pasa a ser una franja arriba.
 class AuthShell extends StatelessWidget {
-  const AuthShell({super.key, required this.child});
+  const AuthShell({super.key, required this.child, this.mostrarMapa = true});
 
   final Widget child;
+
+  /// false en las pruebas: el mapa del bloque morado va sin teselas ni
+  /// movimiento.
+  final bool mostrarMapa;
 
   static const double _anchoMinimoDosColumnas = 760;
 
@@ -22,7 +28,10 @@ class AuthShell extends StatelessWidget {
           if (constraints.maxWidth >= _anchoMinimoDosColumnas) {
             return Row(
               children: [
-                const Expanded(flex: 9, child: _Hero(compacto: false)),
+                Expanded(
+                  flex: 9,
+                  child: _Hero(compacto: false, mostrarMapa: mostrarMapa),
+                ),
                 Expanded(
                   flex: 11,
                   child: Container(
@@ -38,9 +47,24 @@ class AuthShell extends StatelessWidget {
                             child: Center(
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
-                                  maxWidth: 440,
+                                  maxWidth: 480,
                                 ),
-                                child: child,
+                                // El formulario flota en una tarjeta blanca.
+                                child: Container(
+                                  key: const ValueKey('tarjeta-acceso'),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    36,
+                                    36,
+                                    36,
+                                    32,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(28),
+                                    boxShadow: sombraFlotante,
+                                  ),
+                                  child: child,
+                                ),
                               ),
                             ),
                           ),
@@ -52,20 +76,35 @@ class AuthShell extends StatelessWidget {
               ],
             );
           }
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                const _Hero(compacto: true),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: child,
+          // Celular: encabezado índigo y el formulario en un panel blanco
+          // redondeado que sube sobre él, como en las apps de viaje.
+          return ColoredBox(
+            color: AppColors.surface,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  _Hero(compacto: true, mostrarMapa: mostrarMapa),
+                  // Sin fondo propio: por las esquinas de la curva se ve el
+                  // mapa del bloque morado, que baja por detrás.
+                  Container(
+                    key: const ValueKey('panel-acceso'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(22, 28, 22, 40),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(30),
+                      ),
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: child,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -75,47 +114,191 @@ class AuthShell extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.compacto});
+  const _Hero({required this.compacto, required this.mostrarMapa});
 
   final bool compacto;
+  final bool mostrarMapa;
+
+  /// Lo que el mapa baja por detrás de la curva de la hoja blanca (celular).
+  static const _bajoHoja = 30.0;
 
   @override
   Widget build(BuildContext context) {
+    // El mismo fondo que la cabecera de Inicio, fijo en Piura (sin pedir la
+    // ubicación) y sin gestos.
+    // El texto ocupa casi todo el bloque: la ruta va corrida a la derecha
+    // y se apaga detrás del texto (velo encima) para que se lea.
+    final fondo = FondoCabecera(
+      mostrarTeselas: mostrarMapa,
+      animar: mostrarMapa,
+      corrimientoCamara: compacto ? 0.009 : 0.014,
+      veloSobreRuta: true,
+    );
+    final atribucion = Positioned(
+      right: 12,
+      bottom: 6,
+      child: AtribucionOsm(recogerSola: mostrarMapa),
+    );
     if (compacto) {
-      return Container(
-        width: double.infinity,
-        color: AppColors.primary,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [_Marca(), SizedBox(height: 20), _Titular(tamano: 26)],
-        ),
+      return Stack(
+        key: const ValueKey('login-cabecera'),
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: -_bajoHoja,
+            child: fondo,
+          ),
+          atribucion,
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              MediaQuery.paddingOf(context).top + 32,
+              24,
+              36,
+            ),
+            child: const SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Marca(),
+                  SizedBox(height: 56),
+                  _Titular(tamano: 28),
+                  SizedBox(height: 8),
+                  _Bajada(),
+                ],
+              ),
+            ),
+          ),
+        ],
       );
     }
-    return Container(
-      width: double.infinity,
-      color: AppColors.primary,
-      padding: const EdgeInsets.all(64),
-      child: LayoutBuilder(
-        builder: (context, area) {
-          const textos = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [_Marca(), SizedBox(height: 28), _Titular(tamano: 40)],
-          );
-          // Si la ventana es muy baja, se omite la ilustración.
-          if (area.maxHeight < 460) {
-            return const SingleChildScrollView(child: textos);
-          }
-          return const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              textos,
-              SizedBox(height: 24),
-              Expanded(child: _Ilustracion()),
-            ],
-          );
-        },
+    return Stack(
+      key: const ValueKey('login-cabecera'),
+      fit: StackFit.expand,
+      children: [
+        fondo,
+        atribucion,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(64, 48, 64, 48),
+          child: LayoutBuilder(
+            builder: (context, area) {
+              const textos = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _Marca(),
+                  SizedBox(height: 28),
+                  _Titular(tamano: 40),
+                  SizedBox(height: 10),
+                  _Bajada(),
+                ],
+              );
+              // Los beneficios van abajo; si la ventana es baja, todo se
+              // desplaza en vez de desbordarse.
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: area.maxHeight),
+                  // spaceBetween empuja los beneficios abajo sin medir
+                  // alturas intrínsecas (que fallan con texto envuelto).
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      textos,
+                      Padding(
+                        padding: EdgeInsets.only(top: 28),
+                        child: _Beneficios(),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lo que ofrece la app, en tarjetas translúcidas sobre el índigo.
+class _Beneficios extends StatelessWidget {
+  const _Beneficios();
+
+  @override
+  Widget build(BuildContext context) {
+    const beneficios = [
+      (
+        Icons.sensors_rounded,
+        'Buses en vivo',
+        'Mira por dónde va tu combi, con el GPS que comparten los pasajeros.',
+      ),
+      (
+        Icons.near_me_rounded,
+        'La ruta más rápida',
+        'Te decimos qué línea tomar, dónde subir y dónde bajar.',
+      ),
+      (
+        Icons.traffic_rounded,
+        'Congestión por hora',
+        'Evita las horas calientes del tránsito.',
+      ),
+    ];
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: Column(
+        children: [
+          for (final (icono, titulo, detalle) in beneficios)
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                // Opaco: el trazo de fondo no cruza el texto.
+                color: Color.lerp(AppColors.primary, Colors.white, 0.10),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+              ),
+              child: Row(
+                children: [
+                  BaldosaIcono(
+                    icono: icono,
+                    fondo: AppColors.primarySoft,
+                    color: AppColors.primary,
+                    tamano: 44,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          titulo,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          detalle,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.35,
+                            color: AppColors.primarySoft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -152,16 +335,17 @@ class _Marca extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 40,
-          height: 40,
+          key: const ValueKey('marca-piurago'),
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(13),
           ),
           child: const Icon(
-            Icons.directions_bus_outlined,
-            color: Colors.white,
-            size: 20,
+            Icons.directions_bus_rounded,
+            color: AppColors.primary,
+            size: 24,
           ),
         ),
         const SizedBox(width: 12),
@@ -169,8 +353,8 @@ class _Marca extends StatelessWidget {
           'PiuraGo',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ],
@@ -178,75 +362,15 @@ class _Marca extends StatelessWidget {
   }
 }
 
-/// Ilustración de la ruta. Se reduce sola para caber en el espacio disponible.
-class _Ilustracion extends StatelessWidget {
-  const _Ilustracion();
+/// Bajada del titular.
+class _Bajada extends StatelessWidget {
+  const _Bajada();
 
   @override
   Widget build(BuildContext context) {
-    return const Align(
-      alignment: Alignment.topLeft,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.topLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 240,
-              height: 260,
-              child: CustomPaint(painter: _RutaPainter()),
-            ),
-            SizedBox(width: 16),
-            SizedBox(
-              width: 110,
-              child: Text(
-                'Rutas en tiempo real',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return const Text(
+      'Rutas, buses en vivo y congestión, en un solo lugar.',
+      style: TextStyle(color: AppColors.primarySoft, fontSize: 15, height: 1.4),
     );
   }
-}
-
-/// Dibuja la ruta en forma de S con un círculo en cada extremo. Deja un
-/// margen para que el trazo no quede pegado al borde.
-class _RutaPainter extends CustomPainter {
-  const _RutaPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final trazo = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.055
-      ..strokeCap = StrokeCap.round;
-    final radio = w * 0.14;
-    final arriba = Offset(w * 0.80, h * 0.16);
-    final abajo = Offset(w * 0.17, h * 0.84);
-
-    final camino = Path()
-      ..moveTo(arriba.dx - radio, arriba.dy)
-      ..lineTo(w * 0.32, arriba.dy)
-      ..cubicTo(w * 0.04, arriba.dy, w * 0.04, h * 0.50, w * 0.32, h * 0.50)
-      ..lineTo(w * 0.66, h * 0.50)
-      ..cubicTo(w * 0.98, h * 0.50, w * 0.98, abajo.dy, w * 0.66, abajo.dy)
-      ..lineTo(abajo.dx + radio, abajo.dy);
-
-    canvas.drawPath(camino, trazo);
-    canvas.drawCircle(arriba, radio, trazo);
-    canvas.drawCircle(abajo, radio, trazo);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

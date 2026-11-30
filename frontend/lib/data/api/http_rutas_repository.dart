@@ -6,8 +6,10 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/eta.dart';
 import '../models/paradero.dart';
+import '../models/posicion_bus.dart';
 import '../models/resumen_congestion.dart';
 import '../models/ruta.dart';
+import '../models/velocidades_congestion.dart';
 import '../rutas_repository.dart';
 import 'auth_service.dart';
 
@@ -25,7 +27,8 @@ class HttpRutasRepository
         FuenteEta,
         FuenteCongestion,
         FuenteReportes,
-        FuenteReportesGps {
+        FuenteReportesGps,
+        FuentePosiciones {
   HttpRutasRepository({
     http.Client? cliente,
     Uri? baseUrl,
@@ -175,7 +178,7 @@ class HttpRutasRepository
 
   /// Envía un reporte GPS al backend durante el viaje en vivo.
   @override
-  Future<bool> reportarGps({
+  Future<ResultadoReporteGps> reportarGps({
     required int idRuta,
     required double latitud,
     required double longitud,
@@ -197,19 +200,41 @@ class HttpRutasRepository
         }),
       );
 
-      return respuesta.statusCode == 200 || respuesta.statusCode == 201;
+      switch (respuesta.statusCode) {
+        case 200 || 201:
+          return const ResultadoReporteGps.enviado();
+        case 429:
+          final segundos = int.tryParse(respuesta.headers['retry-after'] ?? '');
+          return ResultadoReporteGps.demasiadoPronto(
+            Duration(seconds: segundos ?? _esperaPorDefectoSegundos),
+          );
+        case 422:
+          return const ResultadoReporteGps.implausible();
+        default:
+          return const ResultadoReporteGps.fallo();
+      }
     } catch (_) {
-      return false;
+      return const ResultadoReporteGps.fallo();
     }
   }
 
-  /// ETA de la próxima unidad según el backend: minutos y si es una
-  /// estimación (origen SIMULADO, sin pasajeros compartiendo el GPS).
+  /// Espera ante un 429 que no trae Retry-After.
+  static const _esperaPorDefectoSegundos = 10;
+
+  /// ETA según el backend: minutos y si es una estimación (origen SIMULADO, sin
+  /// pasajeros compartiendo el GPS). Con [idParadero] consulta el ETA hacia ese
+  /// paradero (`GET /api/rutas/{id}/eta?paradero=`); sin él, el ETA al próximo
+  /// paradero del bus (`GET /api/reportes-gps/eta/{idRuta}`).
   @override
-  Future<Eta?> eta(int idRuta) async {
+  Future<Eta?> eta(int idRuta, {int? idParadero}) async {
     try {
       final token = await authService.obtenerToken();
-      final url = _baseUrl.replace(path: '/api/reportes-gps/eta/$idRuta');
+      final url = idParadero == null
+          ? _baseUrl.replace(path: '/api/reportes-gps/eta/$idRuta')
+          : _baseUrl.replace(
+              path: '/api/rutas/$idRuta/eta',
+              queryParameters: {'paradero': '$idParadero'},
+            );
 
       final respuesta = await _cliente.get(
         url,
@@ -221,6 +246,30 @@ class HttpRutasRepository
 
       if (respuesta.statusCode == 200) {
         return Eta.fromJson(jsonDecode(respuesta.body) as Map<String, dynamic>);
+      }
+    } catch (_) {
+      // Error de red o respuesta inesperada.
+    }
+    return null;
+  }
+
+  /// Buses en vivo de la línea (`GET /api/rutas/{id}/posiciones`).
+  @override
+  Future<PosicionesRuta?> posiciones(int idRuta) async {
+    try {
+      final token = await authService.obtenerToken();
+      final url = _baseUrl.replace(path: '/api/rutas/$idRuta/posiciones');
+      final respuesta = await _cliente.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      );
+      if (respuesta.statusCode == 200) {
+        return PosicionesRuta.fromJson(
+          jsonDecode(respuesta.body) as Map<String, dynamic>,
+        );
       }
     } catch (_) {
       // Error de red o respuesta inesperada.
@@ -248,6 +297,41 @@ class HttpRutasRepository
 
       if (respuesta.statusCode == 200) {
         return ResumenCongestion.fromJson(
+          jsonDecode(utf8.decode(respuesta.bodyBytes)) as Map<String, dynamic>,
+        );
+      }
+    } catch (_) {
+      // Error de red o respuesta inesperada.
+    }
+    return null;
+  }
+
+  /// Velocidades de congestión de todas las líneas en un solo pedido.
+  @override
+  Future<VelocidadesCongestion?> velocidadesCongestion({
+    String? franjaHoraria,
+    String? diaSemana,
+  }) async {
+    try {
+      final token = await authService.obtenerToken();
+      final url = _baseUrl.replace(
+        path: '/api/historico-congestion/velocidades',
+        queryParameters: {
+          'franjaHoraria': ?franjaHoraria,
+          'diaSemana': ?diaSemana,
+        },
+      );
+
+      final respuesta = await _cliente.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (respuesta.statusCode == 200) {
+        return VelocidadesCongestion.fromJson(
           jsonDecode(utf8.decode(respuesta.bodyBytes)) as Map<String, dynamic>,
         );
       }

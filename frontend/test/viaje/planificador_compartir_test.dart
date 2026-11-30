@@ -113,19 +113,22 @@ void main() {
     expect(p.elegida!.baja, paraderos.last);
   });
 
-  test('a bordo de la línea elegida, compartir reporta con ese idRuta', () async {
-    final repo = RepositorioConGps();
-    final p = PlanificadorViaje(repo);
-    await p.cargar();
-    final paraderos = p.paraderosDe(1);
+  test(
+    'a bordo de la línea elegida, compartir reporta con ese idRuta',
+    () async {
+      final repo = RepositorioConGps();
+      final p = PlanificadorViaje(repo);
+      await p.cargar();
+      final paraderos = p.paraderosDe(1);
 
-    p
-      ..iniciarABordoDeLinea(rutasPrueba[0], paraderos)
-      ..activarCompartir(true)
-      ..usarUbicacionActual(const LatLng(-5.2100, -80.63));
+      p
+        ..iniciarABordoDeLinea(rutasPrueba[0], paraderos)
+        ..activarCompartir(true)
+        ..usarUbicacionActual(const LatLng(-5.2100, -80.63));
 
-    expect(repo.reportes.single.idRuta, 1);
-  });
+      expect(repo.reportes.single.idRuta, 1);
+    },
+  );
 
   test('la elección de compartir se recuerda entre aperturas', () async {
     final almacen = AlmacenSesionMemoria();

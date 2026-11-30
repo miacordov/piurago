@@ -73,6 +73,10 @@ Prueba rapida con la API corriendo (`http://localhost:8080`):
 - `db/migraciones/`: cambios posteriores al esquema, un archivo por cambio.
   - `001_ruta_datos_servicio.sql`: agrega a `ruta` el tipo de servicio, horario y pasaje.
   - `002_reporte_comunidad.sql`: crea `reporte_comunidad` para el botón "Reportar un cambio" de la app. **Aplicarla antes de desplegar** el backend que la usa: con `ddl-auto=validate`, sin esta tabla el backend no arranca. El perfil `carga` la ejecuta.
+  - `003_indice_reporte_gps_fecha.sql`: índice por fecha de `reporte_gps` para la limpieza diaria.
+  - `006_viaje_compartido.sql`: crea `viaje_compartido` para "Comparto mi viaje" (token aleatorio, destino, línea, vencimiento y **solo la última posición**, que se borra al terminar o al vencer). **Aplicarla en Neon antes de desplegar.** El perfil `carga` la ejecuta.
+  - `005_viaje.sql`: crea `viaje`, el historial de viajes del registrado (línea, paraderos, partida y llegada redondeadas a unos 100 m, inicio, fin y cuántos reportes GPS compartió). **No guarda los puntos GPS del trayecto.** **Aplicarla en Neon antes de desplegar.** El perfil `carga` la ejecuta.
+  - `004_lugar_guardado.sql`: crea `lugar_guardado` para "Mis lugares" del usuario registrado. **Aplicarla en Neon antes de desplegar** el backend que la usa (con `ddl-auto=validate`, sin la tabla no arranca). Se puede ejecutar más de una vez. El perfil `carga` la ejecuta.
 - `db/seeds/`: datos iniciales.
   - `001_rutas_paraderos_piuratransporta.sql`: las 20 líneas de https://piuratransporta.com/rutas y 170 paraderos **propuestos** con coordenadas de OpenStreetMap (ver `docs/datos/paraderos-propuestos.md`). Se generó a partir de `docs/datos/*.json`.
 
@@ -89,7 +93,8 @@ El perfil `carga` ejecuta la migración y los seeds antes de que Hibernate valid
 | Seed | Qué hace |
 |---|---|
 | `db/seeds/001_rutas_paraderos_piuratransporta.sql` | Las 20 líneas de piuratransporta.com con paraderos propuestos. Actualiza las rutas por código, inserta las que falten y solo agrega paraderos a las rutas que no tienen. No borra nada. |
-| `db/seeds/002_rutas_plan_regulador.sql` | Datos de la Municipalidad (Plan Regulador, O.M. 092-02-CMPP): agrega RD-07, RD-12, RD-13 y RD-17. En las 10 rutas con recorrido oficial guarda ese recorrido y **reemplaza sus paraderos** por los del recorrido oficial (solo si todavía no los tiene). Antes borra el histórico de congestión de los paraderos que se quitan; ese histórico se rehace solo en el siguiente recálculo automático (ver "Cómo se calcula la congestión"). Ver `docs/datos/rutas-plan-regulador.md`. |
+| `db/seeds/002_rutas_plan_regulador.sql` | Datos de la Municipalidad (Plan Regulador, O.M. 092-02-CMPP). Ya no agrega RD-07, RD-12, RD-13 ni RD-17 (ver 003). En las 8 rutas con recorrido oficial guarda ese recorrido y **reemplaza sus paraderos** por los del recorrido oficial (solo si todavía no los tiene). Antes borra el histórico de congestión de los paraderos que se quitan; ese histórico se rehace solo en el siguiente recálculo automático (ver "Cómo se calcula la congestión"). Ver `docs/datos/rutas-plan-regulador.md`. |
+| `db/seeds/003_lineas_como_piuratransporta.sql` | Deja activas exactamente las 20 líneas de piuratransporta.com (revisado el 30/11/2026): desactiva RD-07, RD-12, RD-13 (3W Tours) y RD-17, y activa RD-18 y RD-19, que hoy están en servicio. No borra filas: solo cambia `activa`, así se conservan los viajes y reportes que las referencian. |
 - `postman/`: coleccion de pruebas de punta a punta (pendiente de agregar).
 
 ## Reportes de la comunidad
@@ -99,6 +104,42 @@ Los pasajeros avisan desde la app que una ruta cambió o que un paradero es nuev
 | Método | Ruta | Quién | Qué hace |
 |---|---|---|---|
 | POST | `/api/reportes-comunidad` | cualquier usuario con token | Guarda un reporte. Cuerpo: `tipo` (`RUTA_CAMBIO`, `PARADERO_NUEVO`, `PARADERO_NO_EXISTE` u `OTRO`), `descripcion` (obligatoria, hasta 500 caracteres) y, opcionales, `idRuta`, `latitud` y `longitud` (las dos o ninguna, dentro de Perú). Responde `201`. |
+
+### Mis lugares (`/api/lugares-guardados`, solo registrados)
+
+Los lugares que el pasajero guarda (Casa, Estudio, Trabajo, paraderos o nombres propios), para verlos en cualquier dispositivo donde inicie sesión. El anónimo recibe **403**: la app los guarda en su dispositivo y los sube a la cuenta cuando inicia sesión.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/lugares-guardados` | Lista sus lugares: Casa, Estudio y Trabajo primero, después el resto por fecha. |
+| POST | `/api/lugares-guardados` | Guarda uno. Cuerpo: `nombre` (1 a 40 caracteres), `tipo` (`CASA`, `ESTUDIO`, `TRABAJO`, `PARADERO`, `OTRO`), `latitud` y `longitud` (dentro de Perú). Otra `CASA`, `ESTUDIO` o `TRABAJO`, o el mismo nombre sin importar mayúsculas, **reemplaza** al anterior. Hasta 20 lugares: el 21.º responde 400 "Puedes guardar hasta 20 lugares. Borra uno para agregar otro.". Responde `201`. |
+| DELETE | `/api/lugares-guardados/{id}` | Borra uno propio (`204`). El de otro usuario responde 404, como si no existiera. |
+
+### Historial de viajes (`/api/viajes`, solo registrados)
+
+Base de "Mi trayecto", las insignias y "Tu mes en PiuraGo". La app registra cada tramo en bus al bajarse.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| POST | `/api/viajes` | Registra un viaje que terminó **ahora**. Cuerpo: `idRuta` y `minutos` (1 a 240) obligatorios; opcionales `idParaderoSubida` e `idParaderoBajada` (deben ser de la línea), `partidaNombre`/`partidaLatitud`/`partidaLongitud` y lo mismo para `llegada` (latitud y longitud juntas, dentro de Perú). El servidor fija `fin` = ahora (Lima) e `inicio` = `fin` − minutos, redondea la partida y la llegada a 3 decimales (unos 100 m), recorta los nombres a 80 caracteres y cuenta los reportes GPS que el usuario compartió en esa línea durante el viaje. Hasta 30 viajes por día. Responde `201` con `idViaje`, `inicio`, `fin` y `compartioGps`. |
+| GET | `/api/viajes/aporte` | "Mis insignias": `puntos` (10 por viaje compartido, es decir, con 3 reportes GPS o más), `viajes`, `viajesCompartidos` e `insignias` con `codigo`, `nombre`, `descripcion`, `obtenida`, `progreso` y `meta`: `PRIMER_APORTE` (1 viaje compartido), `GUIA_DE_LINEA` ("Guía de la RD-10": 10 compartidos en su mejor línea), `MADRUGADOR` (5 compartidos que empiezan antes de las 7:00), `CONSTANTE` (compartir en 7 días distintos) y `EXPLORADOR` (5 líneas distintas, compartiendo o no). Sin ranking: cada uno ve solo lo suyo. Se calcula con el historial, sin tabla nueva. |
+| GET | `/api/viajes/mi-trayecto` | "Mi trayecto": el trayecto (misma partida y llegada) que más repitió en los últimos 60 días, a esta hora (±90 min) y en el mismo tipo de día (hábil o fin de semana). Hacen falta 3 viajes iguales; si no, `204`. Devuelve partida, llegada, `viajes`, `horaHabitual` (mediana, redondeada a 5 min), `lineas` (las que usó, con su duración habitual y la congestión típica de esa franja y ese día) y la recomendación: `idRutaRecomendada` (la de mayor velocidad en el histórico; sin datos, la que más usa), `salidaSugerida` (la hora habitual menos la demora típica de esa línea) y `consejo`, por ejemplo "A esta hora la RD-10 suele ir lenta. Sal a las 7:10 y toma la I-18: llegas 6 min antes." Si la línea no tiene código, usa su nombre. |
+| GET | `/api/viajes/mi-mes` | "Tu mes en PiuraGo": `?mes=2026-11` (sin parámetro, el mes actual de Lima). Devuelve `viajes`, `minutosABordo`, `dias` con viaje, `lineas` distintas, `lineaFavorita`, `destinoFavorito`, `viajesCompartidos`, `puntos` del mes y `viajesMesAnterior`. `400` con "El mes va como 2026-11" o "Ese mes todavía no llega". |
+| DELETE | `/api/viajes` | "Borrar mi historial": borra todos sus viajes. Responde `{"borrados": N}`. |
+
+### Comparto mi viaje (`/api/viajes-compartidos`, solo registrados; página pública)
+
+El registrado crea un enlace temporal para que un contacto vea por dónde va. El contacto no necesita la app ni cuenta: el enlace abre una página que sirve el mismo backend.
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| POST | `/api/viajes-compartidos` | registrado | Cuerpo `destinoNombre` (obligatorio, se recorta a 80) e `idRuta` (opcional). Crea un token de 43 caracteres (32 bytes de `SecureRandom`), vence a las **3 horas** y termina el enlace que tuviera abierto. Responde `201` con `token`, `ruta` (`/v/<token>`) y `venceEn`. |
+| PUT | `/api/viajes-compartidos/{token}/posicion` | la dueña | `latitud`, `longitud` (dentro de Perú), `etapa` (`CAMINANDO`, `ESPERANDO` o `A_BORDO`) y `paraderosRestantes`. Reemplaza la anterior: **no se guarda el recorrido**. `404` si no es suyo, terminó o venció. |
+| DELETE | `/api/viajes-compartidos/{token}` | la dueña | Lo termina y borra la posición. |
+| GET | `/api/publico/viajes-compartidos/{token}` | cualquiera | `estado` (`EN_CAMINO`, `TERMINADO`, `VENCIDO`), `destinoNombre`, `linea`, y solo en camino `latitud`, `longitud`, `actualizadoEn`, `etapa` y `paraderosRestantes`. **Sin nombre ni correo.** `Cache-Control: no-store`; límite de 60 consultas por minuto por IP (`piurago.seguridad.limite-ip-viaje-compartido-por-minuto`), luego `429` con `Retry-After`. |
+| GET | `/v/{token}` | cualquiera | Página HTML (`src/main/resources/publico/viaje-compartido.html`) que consulta los datos cada 15 s y muestra "Va a UTP en la RD-10", la etapa, los paraderos que faltan y "Ver en el mapa" (OpenStreetMap). Con `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` y una política de contenido que no permite scripts de afuera. |
+
+Un token con caracteres que no son de Base64 para URL ni se consulta (`404`). La tarea `CierreViajesCompartidosProgramado` cierra cada 10 minutos (`piurago.viaje-compartido.cierre-ms`) los enlaces vencidos que nadie terminó y borra su posición.
 
 ## Cómo se calcula el ETA
 

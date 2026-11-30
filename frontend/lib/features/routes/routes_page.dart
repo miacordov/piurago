@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
+import '../../core/theme/banda_encabezado.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/ruta.dart';
 import '../../data/rutas_repository.dart';
 import '../shell/app_shell.dart';
+import '../shell/navegacion_app.dart';
 import '../shell/shell_scaffold.dart';
 import 'filtro_rutas.dart';
 import 'ruta_card.dart';
@@ -18,7 +19,14 @@ import 'ruta_card.dart';
 /// acceso a Planificar
 /// viaje para quien no sabe qué línea tomar.
 class RoutesPage extends StatefulWidget {
-  const RoutesPage({super.key, required this.repository});
+  const RoutesPage({
+    super.key,
+    required this.repository,
+    this.mostrarMapa = false,
+  });
+
+  /// Si el panel de arriba carga las teselas del mapa.
+  final bool mostrarMapa;
 
   final RutasRepository repository;
 
@@ -111,8 +119,16 @@ class _RoutesPageState extends State<RoutesPage> {
 
         return CustomScrollView(
           slivers: [
+            SliverToBoxAdapter(
+              child: BandaEncabezado(
+                antetitulo: 'TRANSPORTE URBANO',
+                titulo: 'Líneas de transporte',
+                relleno: horizontal,
+                mostrarMapa: widget.mostrarMapa,
+              ),
+            ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(horizontal, 28, horizontal, 0),
+              padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 0),
               sliver: SliverToBoxAdapter(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 880),
@@ -247,10 +263,6 @@ class _Encabezado extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('TRANSPORTE URBANO', style: AppText.eyebrow),
-        const SizedBox(height: 6),
-        const Text('Empresas de transporte', style: AppText.heading),
-        const SizedBox(height: 16),
         const _AccesoPlanificar(),
         const SizedBox(height: 16),
         ValueListenableBuilder(
@@ -314,8 +326,7 @@ class _AccesoPlanificar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final boton = FilledButton.icon(
-      onPressed: () =>
-          Navigator.of(context).pushReplacementNamed(AppRoutes.mapa),
+      onPressed: () => abrirMapa(context),
       style: appCompactButtonStyle(),
       icon: const Icon(Icons.alt_route, size: 16),
       label: const Text('Planificar viaje'),
@@ -379,6 +390,7 @@ class _FiltroTipo extends StatelessWidget {
       onSelected: (_) => onTap(),
       showCheckmark: false,
       labelStyle: TextStyle(
+        fontFamily: fuenteApp,
         fontSize: 13,
         fontWeight: elegido ? FontWeight.w600 : FontWeight.w400,
         color: elegido ? AppColors.primary : AppColors.text,

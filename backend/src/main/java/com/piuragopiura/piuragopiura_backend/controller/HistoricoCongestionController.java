@@ -2,12 +2,16 @@ package com.piuragopiura.piuragopiura_backend.controller;
 
 import com.piuragopiura.piuragopiura_backend.dto.HistoricoCongestionResponseDTO;
 import com.piuragopiura.piuragopiura_backend.dto.ResumenCongestionDTO;
+import com.piuragopiura.piuragopiura_backend.dto.VelocidadesCongestionDTO;
+import com.piuragopiura.piuragopiura_backend.exception.SoloRegistradosException;
 import com.piuragopiura.piuragopiura_backend.service.ExportacionCongestionService;
 import com.piuragopiura.piuragopiura_backend.service.HistoricoCongestionService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -49,9 +53,27 @@ public class HistoricoCongestionController {
     /** Congestión de toda la ciudad; sin parámetros usa la franja y el día de ahora. */
     @GetMapping("/resumen")
     public ResumenCongestionDTO resumen(
+            @AuthenticationPrincipal UserDetails usuario,
             @RequestParam(required = false) String franjaHoraria,
             @RequestParam(required = false) String diaSemana) {
+        // Congestión con adelanto: el anónimo ve la de ahora; otra franja u otro día piden cuenta.
+        if (!esRegistrado(usuario) && !historicoCongestionService.esDeAhora(franjaHoraria, diaSemana)) {
+            throw new SoloRegistradosException("Crea tu cuenta gratis para ver cómo estará más tarde");
+        }
         return historicoCongestionService.resumenCiudad(franjaHoraria, diaSemana);
+    }
+
+    private static boolean esRegistrado(UserDetails usuario) {
+        return usuario != null && usuario.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_REGISTRADO".equals(a.getAuthority()));
+    }
+
+    /** Velocidad de todas las líneas y sus tramos en la franja y el día (por defecto, los de ahora en Lima). */
+    @GetMapping("/velocidades")
+    public VelocidadesCongestionDTO velocidades(
+            @RequestParam(required = false) String franjaHoraria,
+            @RequestParam(required = false) String diaSemana) {
+        return historicoCongestionService.velocidades(franjaHoraria, diaSemana);
     }
 
     @PostMapping("/recalcular-todas")

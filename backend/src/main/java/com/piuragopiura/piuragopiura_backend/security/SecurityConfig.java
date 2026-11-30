@@ -29,9 +29,11 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final LimiteIpFilter limiteIpFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, LimiteIpFilter limiteIpFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.limiteIpFilter = limiteIpFilter;
     }
 
     /**
@@ -44,6 +46,14 @@ public class SecurityConfig {
     @Bean
     public FilterRegistrationBean<JwtAuthFilter> registroJwtAuthFilter(JwtAuthFilter filtro) {
         FilterRegistrationBean<JwtAuthFilter> registro = new FilterRegistrationBean<>(filtro);
+        registro.setEnabled(false);
+        return registro;
+    }
+
+    @Bean
+    public FilterRegistrationBean<LimiteIpFilter> registroLimiteIpFilter(LimiteIpFilter filtro) {
+        // Solo debe correr dentro de la cadena de seguridad, no como filtro de servlet global.
+        FilterRegistrationBean<LimiteIpFilter> registro = new FilterRegistrationBean<>(filtro);
         registro.setEnabled(false);
         return registro;
     }
@@ -96,11 +106,23 @@ public class SecurityConfig {
                         // /actuator/info y cualquier otro endpoint siguen pidiendo token.
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**")
                         .permitAll()
+                        // "Comparto mi viaje": el contacto abre el enlace sin cuenta. Solo lectura,
+                        // con límite por IP y sin datos personales.
+                        .requestMatchers(HttpMethod.GET, "/v/*", "/api/publico/viajes-compartidos/*")
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/historico-congestion/recalcular",
                                 "/api/historico-congestion/recalcular-todas").hasRole("REGISTRADO")
+                        // El Excel de la congestión es para quien tiene cuenta (congestión con adelanto).
+                        .requestMatchers(HttpMethod.GET, "/api/historico-congestion/exportar").hasRole("REGISTRADO")
+                        // "Mis lugares" en la cuenta: el anónimo los guarda en su dispositivo.
+                        .requestMatchers("/api/lugares-guardados", "/api/lugares-guardados/**").hasRole("REGISTRADO")
+                        // Historial de viajes: solo de quien tiene cuenta.
+                        .requestMatchers("/api/viajes", "/api/viajes/**").hasRole("REGISTRADO")
+                        .requestMatchers("/api/viajes-compartidos", "/api/viajes-compartidos/**").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);
 
         return http.build();
     }

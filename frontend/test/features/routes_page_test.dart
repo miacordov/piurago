@@ -68,7 +68,7 @@ class _RepositorioConEta implements RutasRepository, FuenteEta {
   Future<List<LatLng>> trazado(int idRuta) async => const [];
 
   @override
-  Future<Eta?> eta(int idRuta) async {
+  Future<Eta?> eta(int idRuta, {int? idParadero}) async {
     pedidos.add(idRuta);
     return switch (idRuta) {
       1 => const Eta(minutos: 3, simulado: false),
@@ -92,7 +92,7 @@ void main() {
     fijarPantalla(tester, const Size(1366, 2400));
     await abrir(tester, const FakeRutasRepository());
 
-    expect(find.text('Empresas de transporte'), findsOneWidget);
+    expect(find.text('Líneas de transporte'), findsOneWidget);
     expect(find.text('I-18'), findsOneWidget);
     expect(
       find.text('Terminal Satélite (Piura) - Terminal La Unión'),
@@ -102,7 +102,7 @@ void main() {
     expect(find.text('Interurbana'), findsWidgets);
     expect(find.text('S/ 3.00'), findsWidgets);
     expect(find.text('cada ~10 min'), findsWidgets);
-    expect(find.text('24 líneas'), findsOneWidget);
+    expect(find.text('20 líneas'), findsOneWidget);
     expect(find.text('Modo demostración'), findsOneWidget);
     // Cada línea es una fila baja: caben varias en la pantalla.
     expect(
@@ -120,8 +120,8 @@ void main() {
     // Una sola cabecera por empresa, encima de todas sus líneas.
     expect(find.text('6M Buss SAA'), findsOneWidget);
     final cabecera = tester.getTopLeft(find.text('6M Buss SAA')).dy;
-    final siguiente = tester.getTopLeft(find.text('Autogas')).dy;
-    for (final codigo in ['I-19', 'RD-07', 'RD-08', 'RD-21']) {
+    final siguiente = tester.getTopLeft(find.text('Bolognesi 6C SA')).dy;
+    for (final codigo in ['I-19', 'RD-08', 'RD-21']) {
       final y = tester.getTopLeft(find.text(codigo)).dy;
       expect(y, greaterThan(cabecera), reason: codigo);
       expect(y, lessThan(siguiente), reason: codigo);
@@ -136,9 +136,9 @@ void main() {
     fijarPantalla(tester, escritorio);
     await abrir(tester, const FakeRutasRepository());
 
-    expect(find.text('Todas (24)'), findsOneWidget);
+    expect(find.text('Todas (20)'), findsOneWidget);
     expect(find.text('Urbanas (4)'), findsOneWidget);
-    expect(find.text('Reguladas (17)'), findsOneWidget);
+    expect(find.text('Reguladas (13)'), findsOneWidget);
     expect(find.text('Interurbanas (3)'), findsOneWidget);
 
     await tester.tap(find.text('Interurbanas (3)'));
@@ -148,9 +148,9 @@ void main() {
     expect(find.text('I-18'), findsOneWidget);
     expect(find.text('RD-01'), findsNothing);
 
-    await tester.tap(find.text('Todas (24)'));
+    await tester.tap(find.text('Todas (20)'));
     await tester.pumpAndSettle();
-    expect(find.text('24 líneas'), findsOneWidget);
+    expect(find.text('20 líneas'), findsOneWidget);
   });
 
   testWidgets('el buscador filtra por código, zona o empresa', (tester) async {
@@ -164,10 +164,10 @@ void main() {
     expect(find.text('I-18'), findsNothing);
     expect(find.text('1 línea'), findsOneWidget);
 
-    // I-19, RD-08 y RD-21 (piuratransporta) y RD-07 (plan regulador).
+    // I-19, RD-08 y RD-21.
     await tester.enterText(find.byType(TextField), '6M Buss');
     await tester.pumpAndSettle();
-    expect(find.text('4 líneas'), findsOneWidget);
+    expect(find.text('3 líneas'), findsOneWidget);
 
     // El código vale sin guion.
     await tester.enterText(find.byType(TextField), 'rd01');
@@ -254,7 +254,7 @@ void main() {
     expect(find.text('No encontramos rutas'), findsOneWidget);
     await tester.tap(find.text('Limpiar búsqueda'));
     await tester.pumpAndSettle();
-    expect(find.text('24 líneas'), findsOneWidget);
+    expect(find.text('20 líneas'), findsOneWidget);
   });
 
   testWidgets('muestra un error con opción de reintentar', (tester) async {
@@ -265,18 +265,15 @@ void main() {
     expect(find.text('Reintentar'), findsOneWidget);
   });
 
-  testWidgets('en el celular se navega con el menú desplegable', (
-    tester,
-  ) async {
+  testWidgets('en el celular se navega con la barra inferior', (tester) async {
     fijarPantalla(tester, celular);
     await abrir(tester, const FakeRutasRepository());
 
-    expect(find.text('Empresas de transporte'), findsOneWidget);
+    expect(find.text('Líneas de transporte'), findsOneWidget);
     expect(find.text('Modo demostración'), findsNothing);
+    expect(find.byTooltip('Open navigation menu'), findsNothing);
 
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Congestión'));
+    await tester.tap(find.byKey(const ValueKey('seccion-Congestión')));
     await tester.pumpAndSettle();
 
     expect(find.text('Congestión en Piura'), findsOneWidget);
@@ -321,7 +318,13 @@ void main() {
     fijarPantalla(tester, celular);
     await abrir(tester, _RepositorioConEta());
 
+    await tester.scrollUntilVisible(
+      find.text('~7 min'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('~7 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   group('aviso "Modo demostración"', () {
@@ -348,7 +351,7 @@ void main() {
         await abrir(tester, repo);
 
         // La primera empresa de los datos de prueba, por orden alfabético.
-        expect(find.text('3W Tours'), findsOneWidget);
+        expect(find.text('6M Buss SAA'), findsOneWidget);
         expect(find.text('Modo demostración'), findsOneWidget);
       },
     );

@@ -85,6 +85,7 @@ class PosicionesServiceImplTest {
         assertThat(respuesta.ventanaMinutos()).isEqualTo(2);
         assertThat(respuesta.colaboradoresActivos()).isZero();
         assertThat(respuesta.posiciones()).isEmpty();
+        assertThat(respuesta.confianza()).isEqualTo("BAJA");
     }
 
     @Test
@@ -127,6 +128,7 @@ class PosicionesServiceImplTest {
 
         assertThat(respuesta.colaboradoresActivos()).isEqualTo(2);
         assertThat(respuesta.posiciones()).hasSize(2);
+        assertThat(respuesta.confianza()).isEqualTo("ALTA");
     }
 
     @Test
@@ -136,7 +138,7 @@ class PosicionesServiceImplTest {
                 .containsExactly("latitud", "longitud", "fechaHora");
         assertThat(Arrays.stream(PosicionesRutaResponseDTO.class.getRecordComponents())
                 .map(c -> c.getName()))
-                .containsExactly("idRuta", "ventanaMinutos", "colaboradoresActivos", "posiciones");
+                .containsExactly("idRuta", "ventanaMinutos", "colaboradoresActivos", "confianza", "posiciones");
     }
 
     @Test

@@ -8,6 +8,7 @@ class Paradero {
     required this.longitud,
     required this.ordenSecuencial,
     this.etaMinutos,
+    this.esPuntoDelRecorrido = false,
   });
 
   factory Paradero.fromJson(Map<String, dynamic> json) {
@@ -25,6 +26,13 @@ class Paradero {
   final double latitud;
   final double longitud;
   final int ordenSecuencial;
+
+  /// true si no es un paradero del backend sino un punto del recorrido
+  /// donde se puede tomar la combi (ver busqueda_viaje.dart).
+  final bool esPuntoDelRecorrido;
+
+  /// Id para el backend: un punto del recorrido no existe allí.
+  int? get idEnElBackend => esPuntoDelRecorrido ? null : idParadero;
 
   /// Minutos hasta que llega la unidad a este paradero. El backend todavía no
   /// lo entrega por paradero, así que hoy solo viene en los datos de prueba.

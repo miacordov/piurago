@@ -1,6 +1,7 @@
 package com.piuragopiura.piuragopiura_backend.service.impl;
 
 import com.piuragopiura.piuragopiura_backend.dto.ResumenCongestionDTO;
+import com.piuragopiura.piuragopiura_backend.dto.VelocidadesCongestionDTO;
 import com.piuragopiura.piuragopiura_backend.model.HistoricoCongestion;
 import com.piuragopiura.piuragopiura_backend.model.Paradero;
 import com.piuragopiura.piuragopiura_backend.model.ReporteGps;
@@ -11,13 +12,16 @@ import com.piuragopiura.piuragopiura_backend.repository.ReporteGpsRepository;
 import com.piuragopiura.piuragopiura_backend.repository.RutaRepository;
 import com.piuragopiura.piuragopiura_backend.service.HistoricoCongestionService;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -51,15 +55,33 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
     private final ReporteGpsRepository reporteGpsRepository;
     private final RutaRepository rutaRepository;
     private final ParaderoRepository paraderoRepository;
+    private final Clock reloj;
 
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
+
+    /** Hora (Lima) del último recálculo completo; en memoria: se pierde al reiniciar el servidor. */
+    private volatile LocalDateTime ultimoRecalculo;
+
+    @Autowired
     public HistoricoCongestionServiceImpl(HistoricoCongestionRepository historicoRepository,
                                           ReporteGpsRepository reporteGpsRepository,
                                           RutaRepository rutaRepository,
                                           ParaderoRepository paraderoRepository) {
+        this(historicoRepository, reporteGpsRepository, rutaRepository, paraderoRepository,
+                Clock.system(ZONA_LIMA));
+    }
+
+    /** Para los tests: el reloj define la franja y el día "de ahora". */
+    HistoricoCongestionServiceImpl(HistoricoCongestionRepository historicoRepository,
+                                   ReporteGpsRepository reporteGpsRepository,
+                                   RutaRepository rutaRepository,
+                                   ParaderoRepository paraderoRepository,
+                                   Clock reloj) {
         this.historicoRepository = historicoRepository;
         this.reporteGpsRepository = reporteGpsRepository;
         this.rutaRepository = rutaRepository;
         this.paraderoRepository = paraderoRepository;
+        this.reloj = reloj;
     }
 
     /** Desplazamiento entre dos reportes seguidos de un mismo pasajero. */
@@ -98,6 +120,7 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
 
     @Override
     public int recalcularTodas() {
+        ultimoRecalculo = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
         int guardados = 0;
         for (Ruta ruta : rutaRepository.findByActivaTrue()) {
             List<TramoGps> tramos = tramosValidos(ruta.getIdRuta());
@@ -127,8 +150,18 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
     }
 
     @Override
+    public boolean esDeAhora(String franjaHoraria, String diaSemana) {
+        LocalDateTime ahora = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
+        boolean franjaDeAhora = vacio(franjaHoraria)
+                || normalizar(franjaHoraria, FRANJAS, "franjaHoraria").equals(FranjaHoraria.franjaDe(ahora));
+        boolean diaDeAhora = vacio(diaSemana)
+                || normalizar(diaSemana, DIAS, "diaSemana").equals(FranjaHoraria.diaDe(ahora));
+        return franjaDeAhora && diaDeAhora;
+    }
+
+    @Override
     public ResumenCongestionDTO resumenCiudad(String franjaHoraria, String diaSemana) {
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
         String franja = vacio(franjaHoraria) ? FranjaHoraria.franjaDe(ahora)
                 : normalizar(franjaHoraria, FRANJAS, "franjaHoraria");
         String dia = vacio(diaSemana) ? FranjaHoraria.diaDe(ahora)
@@ -150,9 +183,12 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
 
         List<HistoricoCongestion> actuales = deRutas.stream().filter(h -> franja.equals(h.getFranjaHoraria())).toList();
         List<ResumenCongestionDTO.Tramo> tramosCriticos = tramosCriticos(delDia, franja);
+        long viajes = reporteGpsRepository.contarViajesDesde(
+                LocalDateTime.now(reloj.withZone(ZONA_LIMA)).minusDays(VENTANA_DIAS));
 
         if (actuales.isEmpty()) {
-            return new ResumenCongestionDTO(franja, dia, null, null, null, 0, 0, porFranja, tramosCriticos);
+            return new ResumenCongestionDTO(franja, dia, null, null, null, 0, 0, porFranja, tramosCriticos,
+                    viajes, ultimoRecalculo);
         }
 
         double velocidad = promedio(actuales, HistoricoCongestion::getVelocidadPromedio);
@@ -162,7 +198,53 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
                 .sum();
 
         return new ResumenCongestionDTO(franja, dia, clasificarNivel(velocidad), redondear(velocidad),
-                redondear(demora), actuales.size(), puntosCriticos, porFranja, tramosCriticos);
+                redondear(demora), actuales.size(), puntosCriticos, porFranja, tramosCriticos,
+                viajes, ultimoRecalculo);
+    }
+
+    @Override
+    public VelocidadesCongestionDTO velocidades(String franjaHoraria, String diaSemana) {
+        // La franja de "ahora" es la de Piura aunque el servidor corra en UTC.
+        LocalDateTime ahora = LocalDateTime.now(reloj.withZone(ZONA_LIMA));
+        String franja = vacio(franjaHoraria) ? FranjaHoraria.franjaDe(ahora)
+                : normalizar(franjaHoraria, FRANJAS, "franjaHoraria");
+        String dia = vacio(diaSemana) ? FranjaHoraria.diaDe(ahora)
+                : normalizar(diaSemana, DIAS, "diaSemana");
+
+        Map<Long, List<HistoricoCongestion>> porRuta = new LinkedHashMap<>();
+        for (HistoricoCongestion h : historicoRepository.findByFranjaHorariaAndDiaSemana(franja, dia)) {
+            porRuta.computeIfAbsent(h.getRuta().getIdRuta(), k -> new ArrayList<>()).add(h);
+        }
+
+        List<VelocidadesCongestionDTO.Linea> lineas = new ArrayList<>();
+        for (List<HistoricoCongestion> registros : porRuta.values()) {
+            HistoricoCongestion deLinea = registros.stream()
+                    .filter(h -> h.getParadero() == null).findFirst().orElse(null);
+            if (deLinea == null || deLinea.getVelocidadPromedio() == null) {
+                continue; // sin el promedio de la línea completa no hay velocidad que informar
+            }
+            List<HistoricoCongestion> deTramos = registros.stream()
+                    .filter(h -> h.getParadero() != null && h.getVelocidadPromedio() != null).toList();
+            List<Paradero> paraderos = deTramos.isEmpty() ? List.of()
+                    : paraderoRepository.findByRuta_IdRutaOrderByOrdenSecuencialAsc(deLinea.getRuta().getIdRuta());
+
+            List<VelocidadesCongestionDTO.Tramo> tramos = deTramos.stream()
+                    .map(h -> {
+                        Paradero desde = h.getParadero();
+                        Paradero hasta = siguiente(paraderos, desde);
+                        return new VelocidadesCongestionDTO.Tramo(desde.getIdParadero(),
+                                hasta == null ? null : hasta.getIdParadero(), desde.getNombre(),
+                                hasta == null ? null : hasta.getNombre(), h.getVelocidadPromedio(),
+                                h.getNivelCongestion(), h.getDemoraPromedio());
+                    })
+                    .toList();
+
+            Ruta ruta = deLinea.getRuta();
+            lineas.add(new VelocidadesCongestionDTO.Linea(ruta.getIdRuta(), ruta.getCodigo(),
+                    deLinea.getVelocidadPromedio(), deLinea.getNivelCongestion(), deLinea.getDemoraPromedio(),
+                    1 + tramos.size(), tramos));
+        }
+        return new VelocidadesCongestionDTO(franja, dia, lineas);
     }
 
     /** Los tramos más lentos de la franja (por debajo de congestión media), con los nombres de sus paraderos. */
@@ -188,7 +270,9 @@ public class HistoricoCongestionServiceImpl implements HistoricoCongestionServic
                     double demora = h.getDemoraPromedio() == null ? 0 : h.getDemoraPromedio().doubleValue();
                     double velocidad = h.getVelocidadPromedio().doubleValue();
 
-                    return new ResumenCongestionDTO.Tramo(ruta.getCodigo(), ruta.getNombre(), desde.getNombre(),
+                    return new ResumenCongestionDTO.Tramo(ruta.getIdRuta(), desde.getIdParadero(),
+                            hasta == null ? null : hasta.getIdParadero(), ruta.getCodigo(), ruta.getNombre(),
+                            desde.getNombre(),
                             hasta == null ? null : hasta.getNombre(), redondear(velocidad),
                             clasificarNivel(velocidad), Math.round(demora * km));
                 })

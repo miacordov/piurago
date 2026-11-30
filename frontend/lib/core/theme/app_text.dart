@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
+/// Fuente de la app (incluida en assets/fonts). Los estilos que no heredan
+/// del tema, como el texto de los botones, la nombran explícitamente.
+const fuenteApp = 'PlusJakartaSans';
+
 /// Estilos de texto reutilizables.
 class AppText {
   AppText._();
@@ -13,8 +17,9 @@ class AppText {
     color: AppColors.primary,
   );
   static const title = TextStyle(
-    fontSize: 34,
-    fontWeight: FontWeight.w500,
+    fontSize: 32,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.6,
     height: 1.15,
     color: AppColors.text,
   );

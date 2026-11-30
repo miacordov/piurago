@@ -3,14 +3,17 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../map/buses_en_vivo.dart';
 import '../map/ruta_map.dart';
+import '../routes/ruta_card.dart';
 import '../map/ubicacion_usuario.dart';
 import 'busqueda_viaje.dart';
 import 'planificador_viaje.dart';
 
 /// Mapa de Planificar viaje. Sin resultado elegido no dibuja ninguna línea:
-/// solo el origen y el destino. Con un resultado elegido dibuja esa ruta, el
-/// paradero donde se sube y el de bajada, y las caminatas punteadas.
+/// solo el origen y el destino. Con un resultado elegido dibuja solo el
+/// camino del viaje: el tramo de cada línea entre la subida y la bajada, sus
+/// paraderos y las caminatas punteadas (no la línea entera).
 class MapaViaje extends StatelessWidget {
   const MapaViaje({
     super.key,
@@ -18,7 +21,11 @@ class MapaViaje extends StatelessWidget {
     this.esDemostracion = false,
     this.mostrarTeselas = true,
     this.ubicacion,
+    this.buses,
   });
+
+  /// Buses en vivo de la línea en curso, si se siguen.
+  final SeguidorBuses? buses;
 
   final PlanificadorViaje planificador;
   final bool esDemostracion;
@@ -38,24 +45,62 @@ class MapaViaje extends StatelessWidget {
         final destino = planificador.destino?.posicion;
         final elegida = planificador.elegida;
         final sube = elegida == null ? null : posicionDe(elegida.sube);
-        final baja = elegida == null ? null : posicionDe(elegida.baja);
+        // Donde se baja al final (con transbordo, de la segunda línea).
+        final baja = elegida == null ? null : posicionDe(elegida.bajaFinal);
+        final segundo = elegida?.segundoTramo;
+        final bajaPrimera = segundo == null ? null : posicionDe(elegida!.baja);
+        final subeSegunda = segundo == null ? null : posicionDe(segundo.sube);
+        final trazadoSegunda = segundo == null
+            ? const <LatLng>[]
+            : planificador.recorridoDe(segundo);
+        final enCurso = planificador.tramoEnCurso;
+        // Si comparto a bordo, mi propio bus ya es mi punto azul.
+        final propia =
+            planificador.compartiendo && planificador.paso == PasoViaje.aBordo
+            ? ubicacion?.posicion?.punto
+            : null;
         return RutaMap(
+          estiloTrazo: EstiloTrazo.viaje,
+          buses: buses,
+          colorBuses: enCurso == null
+              ? AppColors.primary
+              : ColoresDeTono.de(enCurso.ruta.tono).icono,
+          omitirBusCercaDe: propia,
           paraderos: elegida == null
               ? const []
-              : planificador.paraderosDe(elegida.ruta.idRuta),
+              : [
+                  for (final t in elegida.tramos) ...[
+                    t.sube,
+                    ...t.paraderosIntermedios,
+                    t.baja,
+                  ],
+                ],
           trazado: elegida == null
               ? const []
-              : planificador.trazadoDe(elegida.ruta.idRuta),
+              : planificador.recorridoDe(elegida.primerTramo),
           paraderosDestacados: elegida == null
               ? const []
-              : [elegida.sube, elegida.baja],
+              : [
+                  for (final t in elegida.tramos) ...[t.sube, t.baja],
+                ],
           esDemostracion: esDemostracion,
           mostrarTeselas: mostrarTeselas,
           ubicacion: ubicacion,
           alTocar: planificador.fijarPunto,
-          encuadre: [?origen, ?sube, ?baja, ?destino],
+          encuadre: [
+            ?origen,
+            ?sube,
+            ?bajaPrimera,
+            ?subeSegunda,
+            ?baja,
+            ?destino,
+          ],
           lineasExtra: [
             if (origen != null && sube != null) _caminata(origen, sube),
+            if (bajaPrimera != null && subeSegunda != null)
+              _caminata(bajaPrimera, subeSegunda),
+            if (trazadoSegunda.length >= 2)
+              RutaMap.lineaDeViaje(trazadoSegunda),
             if (baja != null && destino != null) _caminata(baja, destino),
           ],
           marcadoresExtra: [

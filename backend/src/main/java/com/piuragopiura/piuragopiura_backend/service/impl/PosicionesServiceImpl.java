@@ -70,6 +70,7 @@ public class PosicionesServiceImpl implements PosicionesService {
                 .sorted(Comparator.comparing(ReporteGps::getFechaHora).reversed())
                 .map(r -> new PosicionColaboradorDTO(r.getLatitud(), r.getLongitud(), r.getFechaHora()))
                 .toList();
-        return new PosicionesRutaResponseDTO(idRuta, ventanaMinutos, posiciones.size(), posiciones);
+        String confianza = posiciones.size() >= 2 ? "ALTA" : "BAJA";
+        return new PosicionesRutaResponseDTO(idRuta, ventanaMinutos, posiciones.size(), confianza, posiciones);
     }
 }

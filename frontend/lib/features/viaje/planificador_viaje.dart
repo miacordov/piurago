@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../data/api/almacen_sesion.dart';
+import '../../data/viajes/historial_viajes.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
+import '../../data/models/velocidades_congestion.dart';
 import '../../data/rutas_repository.dart';
 import 'busqueda_viaje.dart';
 import 'reportador_gps.dart';
@@ -29,10 +31,15 @@ enum EstadoViaje {
 
 /// Pasos de la guía de viaje. El pasajero avanza cada paso a mano: no se usa
 /// el GPS ni se comparte la ubicación.
+///
+/// Con transbordo, después del primer "a bordo" viene [caminarAlTransbordo]
+/// ("Baja en X", "Camina a Y") y se repiten [esperarBus] ("Sube a la línea
+/// B") y [aBordo] con la segunda línea (ver [PlanificadorViaje.tramoEnCurso]).
 enum PasoViaje {
   caminarAlParadero,
   esperarBus,
   aBordo,
+  caminarAlTransbordo,
   caminarAlDestino,
   llegaste,
 }
@@ -88,6 +95,10 @@ class PlanificadorViaje extends ChangeNotifier {
   List<Ruta> _rutas = const [];
   Map<int, List<Paradero>> _paraderos = const {};
   Map<int, List<LatLng>> _trazados = const {};
+
+  /// Velocidades de congestión de la franja, pedidas una vez al cargar; null
+  /// si el repositorio no las da o el backend no respondió (se usa 18 km/h).
+  VelocidadesCongestion? _velocidades;
   List<Lugar> _catalogo = const [];
   IndiceLugares _indice = IndiceLugares(const []);
   List<Lugar> _frecuentes = const [];
@@ -134,10 +145,15 @@ class PlanificadorViaje extends ChangeNotifier {
 
   /// Se mostró/ debe mostrarse el agradecimiento al terminar de compartir.
   bool _agradecerCompartir = false;
+  bool _pareceOtraLinea = false;
 
   /// Se llama una vez cada vez que aparece un aviso nuevo para bajarse (el
   /// mapa lo usa para vibrar y sonar).
   void Function(AvisoBajada aviso)? alAvisar;
+
+  /// Se llama al bajarse de cada bus (un tramo por línea), para el historial
+  /// de viajes del registrado. No se llama si se sale del viaje a bordo.
+  void Function(TramoTerminado tramo)? alTerminarTramo;
 
   EstadoViaje get estado => _estado;
   Lugar? get origen => _origen;
@@ -157,6 +173,42 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Paso actual de la guía, o null si no hay un viaje iniciado.
   PasoViaje? get paso => _paso;
 
+  /// En qué línea va la guía: 0 la primera, 1 la segunda (con transbordo).
+  int _tramo = 0;
+  int get indiceTramo => _tramo;
+
+  /// La línea de la guía en curso (la que se espera o en la que se va), o
+  /// null si no hay línea elegida.
+  TramoBus? get tramoEnCurso => _elegida?.tramos[_tramo];
+
+  /// Pasos con número de la guía ("Llegaste" no cuenta): 4 en un viaje
+  /// directo y 7 con transbordo.
+  int get totalPasos => _elegida?.esTransbordo == true ? 7 : 4;
+
+  /// Número del paso actual (1 a [totalPasos]); null sin viaje iniciado.
+  int? get numeroPaso {
+    final paso = _paso;
+    if (paso == null) return null;
+    if (_elegida?.esTransbordo != true) {
+      return switch (paso) {
+        PasoViaje.caminarAlParadero => 1,
+        PasoViaje.esperarBus => 2,
+        PasoViaje.aBordo => 3,
+        PasoViaje.caminarAlTransbordo || PasoViaje.caminarAlDestino => 4,
+        PasoViaje.llegaste => 5,
+      };
+    }
+    final segundo = _tramo == 1 ? 3 : 0;
+    return switch (paso) {
+      PasoViaje.caminarAlParadero => 1,
+      PasoViaje.esperarBus => 2 + segundo,
+      PasoViaje.aBordo => 3 + segundo,
+      PasoViaje.caminarAlTransbordo => 4,
+      PasoViaje.caminarAlDestino => 7,
+      PasoViaje.llegaste => 8,
+    };
+  }
+
   /// A bordo y con GPS: paraderos que faltan hasta el de bajada. Null si no
   /// se va a bordo o no hay ubicación.
   int? get paraderosRestantes => _restantes;
@@ -170,11 +222,16 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Compartió durante el viaje y conviene agradecérselo al terminar.
   bool get agradecerCompartir => _agradecerCompartir;
 
+  /// true si el backend rechazó varios reportes seguidos por implausibles:
+  /// la guía le pregunta al pasajero si cambió de línea.
+  bool get pareceOtraLinea => _pareceOtraLinea;
+
   /// Enciende o apaga el compartir la ubicación (opt-in). Recuerda la elección
   /// en el almacenamiento. Si se apaga, deja de reportar; si se enciende a
   /// bordo y ya hay posición, reporta enseguida.
   void activarCompartir(bool valor) {
     _compartiendo = valor;
+    _pareceOtraLinea = false;
     _almacen.guardar(_claveCompartir, valor ? '1' : '0');
     if (!valor) {
       _detenerCompartir();
@@ -190,13 +247,18 @@ class PlanificadorViaje extends ChangeNotifier {
   void _asegurarReportador() {
     if (_reportador != null) return;
     final repo = _repository;
-    final o = _elegida;
-    if (!_compartiendo || o == null) return;
+    final tramo = tramoEnCurso;
+    if (!_compartiendo || tramo == null) return;
     if (repo is! FuenteReportesGps) return;
+    // Con transbordo se reporta con la línea en la que se va ahora.
     _reportador = ReportadorGpsColaborativo(
       repositorio: repo as FuenteReportesGps,
-      idRuta: o.ruta.idRuta,
+      idRuta: tramo.ruta.idRuta,
       reloj: _reloj,
+      alParecerOtraLinea: () {
+        _pareceOtraLinea = true;
+        notifyListeners();
+      },
     );
   }
 
@@ -208,6 +270,7 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Corta el reporte GPS. [agradecer] marca que hay que agradecer al pasajero
   /// (al bajar o llegar, no al apagar el interruptor ni al salir).
   void _detenerCompartir({bool agradecer = false}) {
+    _pareceOtraLinea = false;
     final teniaReportador = _reportador != null;
     _reportador?.detener();
     _reportador = null;
@@ -221,6 +284,15 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Recorrido por las calles de una ruta (vacío si no se conoce).
   List<LatLng> trazadoDe(int idRuta) => _trazados[idRuta] ?? const <LatLng>[];
 
+  /// Lo que la combi recorre en [tramo]: de la subida a la bajada por su
+  /// trazado o, si la línea no tiene trazado, en línea recta.
+  List<LatLng> recorridoDe(TramoBus tramo) {
+    final sube = posicionDe(tramo.sube);
+    final baja = posicionDe(tramo.baja);
+    final puntos = tramoDelTrazado(trazadoDe(tramo.ruta.idRuta), sube, baja);
+    return puntos.isEmpty ? [sube, baja] : puntos;
+  }
+
   List<Lugar> sugerencias(String consulta) => _indice.sugerir(consulta);
 
   /// Pide las rutas y los paraderos de todas ellas. Si ya se cargaron, no
@@ -231,11 +303,13 @@ class PlanificadorViaje extends ChangeNotifier {
     notifyListeners();
     try {
       final rutas = await _repository.listar();
-      final (listas, trazados) = await (
+      final (listas, trazados, velocidades) = await (
         Future.wait(rutas.map((r) => _repository.paraderos(r.idRuta))),
         Future.wait(rutas.map((r) => _repository.trazado(r.idRuta))),
+        _pedirVelocidades(),
       ).wait;
       _rutas = rutas;
+      _velocidades = velocidades;
       _paraderos = {
         for (final (i, ruta) in rutas.indexed) ruta.idRuta: listas[i],
       };
@@ -258,6 +332,8 @@ class PlanificadorViaje extends ChangeNotifier {
       // Recuerda si el pasajero ya había elegido compartir su ubicación.
       _compartiendo = await _almacen.leer(_claveCompartir) == '1';
       _estado = EstadoViaje.vacio;
+      // Un viaje pedido antes de terminar de cargar (ver [planificar]).
+      if (_origen != null && _destino != null) _actualizar();
     } catch (_) {
       _estado = EstadoViaje.error;
     }
@@ -294,6 +370,16 @@ class PlanificadorViaje extends ChangeNotifier {
     final origen = _origen;
     if (origen != null && origen.posicion == punto) return;
     _origen = Lugar(nombreUbicacionActual, punto);
+    _actualizar();
+  }
+
+  /// Busca el viaje de [origen] a [destino] de una vez (por ejemplo, "Ver
+  /// alternativas" a un tramo congestionado). Si los datos todavía se están
+  /// cargando, la búsqueda se hace al terminar.
+  void planificar(Lugar origen, Lugar destino) {
+    _origenManual = true;
+    _origen = origen;
+    _destino = destino;
     _actualizar();
   }
 
@@ -362,6 +448,7 @@ class PlanificadorViaje extends ChangeNotifier {
   void iniciarViaje() {
     if (_elegida == null) return;
     _paso = PasoViaje.caminarAlParadero;
+    _tramo = 0;
     _limpiarABordo();
     _agradecerCompartir = false;
     _inicioViaje = _reloj();
@@ -371,6 +458,27 @@ class PlanificadorViaje extends ChangeNotifier {
 
   /// Momento en que arrancó el viaje, para la duración real del resumen.
   DateTime? _inicioViaje;
+
+  /// Momento en que subió al bus del tramo en curso.
+  DateTime? _inicioABordo;
+
+  void _terminarTramo(TramoBus tramo) {
+    final inicio = _inicioABordo;
+    _inicioABordo = null;
+    final aviso = alTerminarTramo;
+    if (inicio == null || aviso == null) return;
+    final minutos = _reloj().difference(inicio).inMinutes;
+    aviso(
+      TramoTerminado(
+        idRuta: tramo.ruta.idRuta,
+        idParaderoSubida: tramo.sube.idEnElBackend,
+        idParaderoBajada: tramo.baja.idEnElBackend,
+        partida: _origen,
+        llegada: _destino,
+        minutos: minutos < 1 ? 1 : minutos,
+      ),
+    );
+  }
 
   /// Minutos transcurridos desde que arrancó el viaje (null si no hay viaje).
   int? get duracionMinutos {
@@ -410,8 +518,10 @@ class PlanificadorViaje extends ChangeNotifier {
     );
     _opciones = [_elegida!];
     _paso = PasoViaje.aBordo;
+    _tramo = 0;
     _agradecerCompartir = false;
     _inicioViaje = _reloj();
+    _inicioABordo = _inicioViaje;
     _limpiarABordo();
     _detenerCompartir();
     final aqui = _ubicacionActual;
@@ -425,11 +535,27 @@ class PlanificadorViaje extends ChangeNotifier {
   void avanzarPaso() {
     final paso = _paso;
     if (paso == null || paso == PasoViaje.llegaste) return;
-    _paso = PasoViaje.values[paso.index + 1];
+    final tramoAntes = tramoEnCurso;
+    final transbordo = _elegida?.esTransbordo == true;
+    _paso = switch (paso) {
+      PasoViaje.caminarAlParadero => PasoViaje.esperarBus,
+      PasoViaje.esperarBus => PasoViaje.aBordo,
+      PasoViaje.aBordo when transbordo && _tramo == 0 =>
+        PasoViaje.caminarAlTransbordo,
+      PasoViaje.aBordo => PasoViaje.caminarAlDestino,
+      PasoViaje.caminarAlTransbordo => PasoViaje.esperarBus,
+      PasoViaje.caminarAlDestino => PasoViaje.llegaste,
+      PasoViaje.llegaste => PasoViaje.llegaste,
+    };
+    if (paso == PasoViaje.caminarAlTransbordo) _tramo = 1;
     _limpiarABordo();
     // Al bajar (se deja el paso "a bordo") se detiene el reporte y se agradece.
     if (paso == PasoViaje.aBordo && _paso != PasoViaje.aBordo) {
       _detenerCompartir(agradecer: true);
+      if (tramoAntes != null) _terminarTramo(tramoAntes);
+    }
+    if (paso != PasoViaje.aBordo && _paso == PasoViaje.aBordo) {
+      _inicioABordo = _reloj();
     }
     final aqui = _ubicacionActual;
     if (_paso == PasoViaje.aBordo && aqui != null) {
@@ -455,7 +581,7 @@ class PlanificadorViaje extends ChangeNotifier {
   /// faltan. Avisa "en la próxima" cuando falta uno y "aquí" cerca del de
   /// bajada; cada aviso se da una sola vez y no vuelve atrás.
   void _seguirABordo(LatLng punto) {
-    final o = _elegida;
+    final o = tramoEnCurso;
     if (o == null) return;
     final camino = [o.sube, ...o.paraderosIntermedios, o.baja];
     var cercano = 0;
@@ -511,6 +637,7 @@ class PlanificadorViaje extends ChangeNotifier {
         paraderos: _paraderos,
         trazados: _trazados,
         ahora: _reloj(),
+        velocidades: _velocidades,
       );
       _opciones = [
         for (final o in resultado.opciones) o.conEta(_etas[o.ruta.idRuta]),
@@ -523,6 +650,18 @@ class PlanificadorViaje extends ChangeNotifier {
           : EstadoViaje.conResultados;
     }
     notifyListeners();
+  }
+
+  /// Velocidades de la franja de ahora, en un solo pedido. Si fallan, la
+  /// búsqueda sigue con la velocidad por defecto.
+  Future<VelocidadesCongestion?> _pedirVelocidades() async {
+    final repo = _repository;
+    if (repo is! FuenteCongestion) return null;
+    try {
+      return await (repo as FuenteCongestion).velocidadesCongestion();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Pide al backend la próxima unidad de las líneas que sirven y que aún no

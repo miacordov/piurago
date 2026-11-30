@@ -4,10 +4,13 @@ import 'package:latlong2/latlong.dart';
 
 import 'models/eta.dart';
 import 'models/paradero.dart';
+import 'models/posicion_bus.dart';
 import 'models/resumen_congestion.dart';
 import 'models/ruta.dart';
+import 'models/velocidades_congestion.dart';
 import 'paraderos_propuestos.dart';
 import 'trazados_oficiales.dart';
+import 'trazados_piuratransporta.dart';
 
 /// Fuente de las rutas. Hoy hay una implementación con datos locales; la
 /// versión que llama al backend se agrega después con la misma interfaz.
@@ -29,17 +32,52 @@ abstract class RutasRepository {
 /// Fuente del tiempo de llegada de la próxima unidad. La implementa el
 /// repositorio que llama al backend; los datos de prueba no tienen ETA.
 abstract class FuenteEta {
-  /// ETA de la ruta, o null si el backend no responde.
-  Future<Eta?> eta(int idRuta);
+  /// ETA de la ruta, o null si el backend no responde. Con [idParadero] devuelve
+  /// el ETA hacia ese paradero (el que espera el pasajero); sin él, el ETA al
+  /// próximo paradero del bus.
+  Future<Eta?> eta(int idRuta, {int? idParadero});
 }
 
 /// Destino de la posición GPS real del colaborador. La implementa el
 /// repositorio que llama al backend; los datos de prueba no reportan nada.
 /// Se separa en su propia interfaz (DIP de SOLID) para que el viaje en vivo
 /// y las pruebas dependan del contrato, no de HttpRutasRepository.
+/// Qué pasó con un reporte GPS enviado al backend.
+enum EstadoReporteGps {
+  /// El backend lo guardó.
+  enviado,
+
+  /// 429: se reportó antes del intervalo mínimo; hay que esperar [ResultadoReporteGps.reintentarEn].
+  demasiadoPronto,
+
+  /// 422: el punto no es creíble (salto imposible o fuera del recorrido).
+  implausible,
+
+  /// Red caída u otro error: se puede reintentar.
+  fallo,
+}
+
+class ResultadoReporteGps {
+  const ResultadoReporteGps._(this.estado, [this.reintentarEn]);
+
+  const ResultadoReporteGps.enviado() : this._(EstadoReporteGps.enviado);
+  const ResultadoReporteGps.demasiadoPronto(Duration reintentarEn)
+    : this._(EstadoReporteGps.demasiadoPronto, reintentarEn);
+  const ResultadoReporteGps.implausible()
+    : this._(EstadoReporteGps.implausible);
+  const ResultadoReporteGps.fallo() : this._(EstadoReporteGps.fallo);
+
+  final EstadoReporteGps estado;
+
+  /// Solo en [EstadoReporteGps.demasiadoPronto]: cuánto esperar (Retry-After).
+  final Duration? reintentarEn;
+
+  bool get ok => estado == EstadoReporteGps.enviado;
+}
+
 abstract class FuenteReportesGps {
-  /// Envía la posición GPS real a POST /api/reportes-gps; false si falla.
-  Future<bool> reportarGps({
+  /// Envía la posición GPS real a POST /api/reportes-gps.
+  Future<ResultadoReporteGps> reportarGps({
     required int idRuta,
     required double latitud,
     required double longitud,
@@ -48,6 +86,13 @@ abstract class FuenteReportesGps {
 
 /// Fuente de la congestión de la ciudad. La implementa el repositorio que
 /// llama al backend; los datos de prueba no tienen congestión.
+/// Repositorio que además da los buses en vivo de una línea (los que
+/// informan los pasajeros que comparten su GPS).
+abstract class FuentePosiciones {
+  /// Posiciones recientes de la línea, o null si el backend no responde.
+  Future<PosicionesRuta?> posiciones(int idRuta);
+}
+
 abstract class FuenteCongestion {
   /// Resumen de la franja (MANANA_PICO, MEDIO_DIA, TARDE_PICO o NOCHE) del
   /// día de hoy; sin franja, la de ahora. Null si el backend no responde.
@@ -55,13 +100,20 @@ abstract class FuenteCongestion {
 
   /// Histórico de congestión en Excel (.xlsx), o null si el backend falla.
   Future<Uint8List?> exportarCongestionExcel();
+
+  /// Velocidad de todas las líneas y sus tramos en la franja y el día; sin
+  /// ellos, los de ahora en Lima. Null si el backend no responde.
+  Future<VelocidadesCongestion?> velocidadesCongestion({
+    String? franjaHoraria,
+    String? diaSemana,
+  });
 }
 
 /// Rutas reales de Piura y Castilla tomadas de https://piuratransporta.com/rutas
 /// (consultado el 24/10/2026), en el mismo orden: primero las interurbanas
-/// (I-), luego las reguladas (RD-) y al final las urbanas (U-). Se suman
-/// RD-07, RD-12, RD-13 y RD-17 del Plan Regulador de Rutas (O.M.
-/// 092-02-CMPP), que piuratransporta no publica: ver
+/// (I-), luego las reguladas (RD-) y al final las urbanas (U-). Son solo
+/// las 20 que publica piuratransporta (revisado el 30/11/2026): RD-07,
+/// RD-12, RD-13 y RD-17 del Plan Regulador se quitaron, ver
 /// docs/datos/rutas-plan-regulador.md.
 ///
 /// Los paraderos son PROPUESTOS (lugares conocidos con coordenadas de
@@ -83,9 +135,13 @@ class FakeRutasRepository implements RutasRepository {
       paraderosPropuestos[idRuta] ??
       const <Paradero>[];
 
+  /// El recorrido completo (ida y vuelta) de PiuraTransporta; si la línea no
+  /// está ahí, el oficial de la Municipalidad (de un solo sentido).
   @override
   Future<List<LatLng>> trazado(int idRuta) async =>
-      trazadosOficiales[idRuta] ?? const <LatLng>[];
+      trazadosPiuraTransporta[idRuta] ??
+      trazadosOficiales[idRuta] ??
+      const <LatLng>[];
 
   @override
   bool get esDemostracion => true;
@@ -219,17 +275,6 @@ class FakeRutasRepository implements RutasRepository {
       ],
     ),
     Ruta(
-      idRuta: 21,
-      codigo: 'RD-07',
-      nombre: 'Castilla - Veintiséis de Octubre',
-      empresa: '6M Buss SAA',
-      tipoServicio: 'Regulada',
-      puntoInicio: 'Castilla',
-      puntoFinal: 'Veintiséis de Octubre',
-      descripcion: 'Recorrido pendiente: solo se conocen los extremos. Fuente: Plan Regulador de Rutas (O.M. 092-02-CMPP), anexo 01. Antes U-10.',
-      frecuenciaMinutos: 4,
-    ),
-    Ruta(
       idRuta: 7,
       codigo: 'RD-08',
       nombre: 'Piura - Catacaos',
@@ -322,37 +367,6 @@ class FakeRutasRepository implements RutasRepository {
       ],
     ),
     Ruta(
-      idRuta: 22,
-      codigo: 'RD-12',
-      nombre: 'UPIS Villa Rica - UPIS 11 de Enero',
-      empresa: 'Autogas',
-      tipoServicio: 'Regulada',
-      puntoInicio: 'UPIS Villa Rica',
-      puntoFinal: 'UPIS 11 de Enero',
-      recorrido: 'Recorrido oficial (Municipalidad Provincial de Piura, 7/6/2024): Su ruta, en ida y vuelta, incluirá UPIS Bella Rica, Vía de Evitamiento Este, Proyecto Vivero Sam, Arco de la Asociación Sol y Campo, Asociación de Vivienda El Álamo en Av. Los Jardines, calle Bolognesi, Calle Lalaquiz, Av. Los Almendros, Av. Guardia Civil, Av. Andrés Avelino Cáceres, Av. Independencia. Puente: Eguiguren, Av. Luis A. Eguiguren, Av. Loreto, Prolongación Av. Loreto y Av. Alameda Perú en UPIS 11 de Enero.',
-      frecuenciaMinutos: 5,
-      lugaresDestacados: [
-        'Vía de Evitamiento Este',
-        'Av. Los Almendros',
-        'Av. Guardia Civil',
-        'Av. Andrés A. Cáceres',
-        'Av. Independencia',
-        'Av. Luis A. Eguiguren',
-        'Av. Loreto',
-      ],
-    ),
-    Ruta(
-      idRuta: 23,
-      codigo: 'RD-13',
-      nombre: 'A.H. Los Almendros - Parque Kurt Beer',
-      empresa: '3W Tours',
-      tipoServicio: 'Regulada',
-      puntoInicio: 'A.H. Los Almendros',
-      puntoFinal: 'Parque Kurt Beer',
-      descripcion: 'Recorrido pendiente: solo se conocen los extremos. Fuente: Plan Regulador de Rutas (O.M. 092-02-CMPP), anexo 01.',
-      frecuenciaMinutos: 5,
-    ),
-    Ruta(
       idRuta: 11,
       codigo: 'RD-14',
       nombre: 'A.H. El Indio - Curumuy / Ejidos de Huan',
@@ -419,26 +433,6 @@ class FakeRutasRepository implements RutasRepository {
         'Real Plaza',
         'Unidad Médico Legal Piura',
         'Terminal Terrestre',
-      ],
-    ),
-    Ruta(
-      idRuta: 24,
-      codigo: 'RD-17',
-      nombre: 'A.H. Kurt Beer - Las Lomas del Chipe',
-      empresa: 'Rápido Universal',
-      tipoServicio: 'Regulada',
-      puntoInicio: 'A.H. Kurt Beer',
-      puntoFinal: 'Las Lomas del Chipe',
-      recorrido: 'Recorrido oficial (Municipalidad Provincial de Piura, 7/6/2024): Cubrirá el recorrido, en ida y vuelta, A.H Kurt Beer, Villa Perú Canadá, calle 8 de Octubre, Av. Juan Velasco Alvarado, Av. Raúl Mata La Cruz, Av. Santa Rosa, Av. Bellavista, Av. Grau, Av. Marcavelica, Av. Sánchez Cerro, Av. Vice, Víctor Andrés Belaunde, Jirón B, Av. Sullana, Av. Luis A. Eguiguren, Av. Country, Av. Ramón Mujica, Av. Fortunato Chirichigno, Av. Las Palmeras, Manzanos, Gardenias, Avenida Colectora y la Av. A en Asociación Pro Vivienda Las Lomas del Chipe.',
-      frecuenciaMinutos: 6,
-      lugaresDestacados: [
-        'Villa Perú Canadá',
-        'Av. Sánchez Cerro',
-        'Av. Sullana',
-        'Av. Luis A. Eguiguren',
-        'Av. Country',
-        'Av. Fortunato Chirichigno',
-        'Las Lomas del Chipe',
       ],
     ),
     Ruta(

@@ -5,7 +5,10 @@ import com.piuragopiura.piuragopiura_backend.dto.PosicionesRutaResponseDTO;
 import com.piuragopiura.piuragopiura_backend.exception.RecursoNoEncontradoException;
 import com.piuragopiura.piuragopiura_backend.security.JwtAuthFilter;
 import com.piuragopiura.piuragopiura_backend.security.JwtUtil;
+import com.piuragopiura.piuragopiura_backend.security.LimiteIpFilter;
+import com.piuragopiura.piuragopiura_backend.security.LimitadorPorIp;
 import com.piuragopiura.piuragopiura_backend.security.SecurityConfig;
+import com.piuragopiura.piuragopiura_backend.service.EtaService;
 import com.piuragopiura.piuragopiura_backend.service.PosicionesService;
 import com.piuragopiura.piuragopiura_backend.service.RutaService;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * JwtAuthFilter). El JWT se simula: no hace falta base de datos ni clave de firma.
  */
 @WebMvcTest(RutaController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class,
+        LimiteIpFilter.class, LimitadorPorIp.class})
 @TestPropertySource(properties = "app.cors.allowed-origin-patterns=http://localhost:*")
 class RutaControllerPosicionesTest {
 
@@ -44,6 +48,7 @@ class RutaControllerPosicionesTest {
 
     @MockitoBean private RutaService rutaService;
     @MockitoBean private PosicionesService posicionesService;
+    @MockitoBean private EtaService etaService;
     @MockitoBean private JwtUtil jwtUtil;
     @MockitoBean private UserDetailsService userDetailsService;
 
@@ -67,7 +72,7 @@ class RutaControllerPosicionesTest {
     void conTokenDevuelveLasPosicionesYLosColaboradoresActivos() throws Exception {
         LocalDateTime hora = LocalDateTime.of(2026, 11, 4, 8, 0, 15);
         when(posicionesService.obtenerPosiciones(7L)).thenReturn(new PosicionesRutaResponseDTO(
-                7L, 2, 1,
+                7L, 2, 1, "BAJA",
                 List.of(new PosicionColaboradorDTO(new BigDecimal("-5.194500"), new BigDecimal("-80.632800"), hora))));
 
         mvc.perform(get("/api/rutas/7/posiciones").header("Authorization", "Bearer " + TOKEN))
@@ -75,6 +80,7 @@ class RutaControllerPosicionesTest {
                 .andExpect(jsonPath("$.idRuta").value(7))
                 .andExpect(jsonPath("$.ventanaMinutos").value(2))
                 .andExpect(jsonPath("$.colaboradoresActivos").value(1))
+                .andExpect(jsonPath("$.confianza").value("BAJA"))
                 .andExpect(jsonPath("$.posiciones[0].latitud").value(-5.1945))
                 .andExpect(jsonPath("$.posiciones[0].longitud").value(-80.6328))
                 .andExpect(jsonPath("$.posiciones[0].fechaHora").value("2026-11-04T08:00:15"))

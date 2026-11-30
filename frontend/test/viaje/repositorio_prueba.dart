@@ -1,9 +1,15 @@
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/data/lugares/buscador_lugares.dart';
 import 'package:piurago/data/models/eta.dart';
 import 'package:piurago/data/models/lugar.dart';
 import 'package:piurago/data/models/paradero.dart';
+import 'package:piurago/data/models/resumen_congestion.dart';
 import 'package:piurago/data/models/ruta.dart';
+import 'package:piurago/data/models/velocidades_congestion.dart';
 import 'package:piurago/data/rutas_repository.dart';
 
 /// Paradero de prueba. Todos están sobre la misma longitud salvo que se
@@ -116,7 +122,7 @@ class RepositorioConEta extends RepositorioPrueba implements FuenteEta {
   bool fallarEta = false;
 
   @override
-  Future<Eta?> eta(int idRuta) async {
+  Future<Eta?> eta(int idRuta, {int? idParadero}) async {
     pedidos.add(idRuta);
     if (fallarEta) throw Exception('sin conexión');
     return etas[idRuta];
@@ -128,14 +134,17 @@ class RepositorioConEta extends RepositorioPrueba implements FuenteEta {
 class RepositorioConGps extends RepositorioPrueba implements FuenteReportesGps {
   final reportes = <({int idRuta, double lat, double lng})>[];
 
+  /// Lo que responde el backend a cada reporte (por defecto, lo acepta).
+  ResultadoReporteGps respuesta = const ResultadoReporteGps.enviado();
+
   @override
-  Future<bool> reportarGps({
+  Future<ResultadoReporteGps> reportarGps({
     required int idRuta,
     required double latitud,
     required double longitud,
   }) async {
     reportes.add((idRuta: idRuta, lat: latitud, lng: longitud));
-    return true;
+    return respuesta;
   }
 }
 
@@ -170,4 +179,50 @@ class BuscadorFalso implements BuscadorLugares {
   @override
   String get atribucion =>
       'Búsqueda de lugares: Photon · © OpenStreetMap contributors';
+}
+
+/// Repositorio de prueba que además da las velocidades de congestión de la
+/// franja, como el backend. Cuenta cuántas veces se le piden.
+class RepositorioConCongestion extends RepositorioPrueba
+    implements FuenteCongestion {
+  RepositorioConCongestion(this.velocidades);
+
+  VelocidadesCongestion? velocidades;
+  int pedidosVelocidades = 0;
+
+  @override
+  Future<VelocidadesCongestion?> velocidadesCongestion({
+    String? franjaHoraria,
+    String? diaSemana,
+  }) async {
+    pedidosVelocidades++;
+    return velocidades;
+  }
+
+  @override
+  Future<ResumenCongestion?> resumenCongestion({String? franjaHoraria}) async =>
+      null;
+
+  @override
+  Future<Uint8List?> exportarCongestionExcel() async => null;
+}
+
+/// La app abre en el login si no hay una sesión registrada: el pasajero sin
+/// cuenta toca "Continuar como pasajero anónimo" para llegar al mapa.
+Future<void> continuarSinCuenta(WidgetTester tester) async {
+  final boton = find.text('Continuar como pasajero anónimo');
+  if (boton.evaluate().isEmpty) return;
+  await tester.ensureVisible(boton);
+  await tester.pumpAndSettle();
+  await tester.tap(boton);
+  await tester.pumpAndSettle();
+}
+
+/// La app abre en Inicio: pasa a Planificar viaje (la sección Mapa) con el
+/// botón central de la barra o el de la barra lateral.
+Future<void> irAPlanificar(WidgetTester tester) async {
+  final boton = find.byKey(const ValueKey('seccion-Mapa'));
+  if (boton.evaluate().isEmpty) return;
+  await tester.tap(boton);
+  await tester.pumpAndSettle();
 }

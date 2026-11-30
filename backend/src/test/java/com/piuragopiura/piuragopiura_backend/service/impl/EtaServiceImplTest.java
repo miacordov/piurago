@@ -50,8 +50,16 @@ class EtaServiceImplTest {
     void setUp() {
         // Caché real y vacía en cada test, para que un test no contamine a otro.
         Cache<Long, EtaResponseDTO> cache = CacheBuilder.newBuilder().build();
+        Cache<String, com.piuragopiura.piuragopiura_backend.dto.EtaParaderoResponseDTO> cacheParadero =
+                CacheBuilder.newBuilder().build();
         service = new EtaServiceImpl(reporteGpsService, paraderoRepository, rutaRepository,
-                historicoRepository, cache);
+                historicoRepository, cache, cacheParadero, 1);
+    }
+
+    private EtaServiceImpl serviceConMinimo(int colaboradoresMinimos) {
+        return new EtaServiceImpl(reporteGpsService, paraderoRepository, rutaRepository,
+                historicoRepository, CacheBuilder.newBuilder().build(),
+                CacheBuilder.newBuilder().build(), colaboradoresMinimos);
     }
 
     // ---------- ayudas ----------
@@ -205,6 +213,19 @@ class EtaServiceImplTest {
         assertThat(eta.idParadero()).isEqualTo(7L);
         assertThat(eta.velocidadPromedioKmh()).isCloseTo(66.72, within(0.1));
         assertThat(eta.minutosEstimados()).isCloseTo(1.0, within(0.01));
+        assertThat(eta.numeroColaboradores()).isEqualTo(1);
+        assertThat(eta.confianza()).isEqualTo("BAJA");
+    }
+
+    @Test
+    void conUnSoloColaboradorYMinimoDeDosDevuelveSimulado() {
+        when(rutaRepository.findById(1L)).thenReturn(Optional.of(ruta(10)));
+        conReportes(viaje(-5.00, -5.01));
+
+        EtaResponseDTO eta = serviceConMinimo(2).calcularEtaProximoParadero(1L);
+
+        assertThat(eta.origen()).isEqualTo("SIMULADO");
+        assertThat(eta.confianza()).isEqualTo("BAJA");
     }
 
     @Test

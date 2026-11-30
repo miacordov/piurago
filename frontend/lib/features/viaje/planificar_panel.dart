@@ -5,7 +5,14 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/lugares/buscador_lugares.dart';
+import '../map/buses_en_vivo.dart';
 import 'busqueda_viaje.dart';
+import 'mis_lugares_ui.dart';
+import '../../data/viajes/comparto_mi_viaje.dart';
+import 'avisame.dart';
+import 'comparto_mi_viaje_ui.dart';
+import 'avisame_ui.dart';
+import 'tarjeta_mi_trayecto.dart';
 import 'opcion_viaje_card.dart';
 import 'planificador_viaje.dart';
 import 'sugerencias_lugares.dart';
@@ -24,7 +31,11 @@ class PlanificarPanel extends StatefulWidget {
     this.esDemostracion = false,
     this.controladorScroll,
     this.onReportar,
+    this.buses,
   });
+
+  /// Buses en vivo de la línea elegida, para el indicador de colaboradores.
+  final SeguidorBuses? buses;
 
   /// Abre "Reportar un cambio" (null: no se muestra el botón).
   final VoidCallback? onReportar;
@@ -146,6 +157,20 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
   }
 
   /// Fija el lugar y pasa al campo que falta; con los dos, cierra el teclado.
+  bool get _escribiendo => _desde.text.isNotEmpty || _hasta.text.isNotEmpty;
+
+  /// "Ir ahora" de Mi trayecto: llena partida y destino de una vez.
+  void _usarMiTrayecto(Lugar partida, Lugar llegada) {
+    _sugerencias.limpiar();
+    _hasta.text = llegada.nombre;
+    _desde.text = partida.nombre;
+    _p
+      ..fijarDestino(llegada)
+      ..fijarOrigen(partida);
+    FocusScope.of(context).unfocus();
+    setState(() => _editando = false);
+  }
+
   void _elegirLugar(CampoViaje campo, Lugar lugar) {
     _sugerencias.limpiar();
     _controlador(campo).text = lugar.nombre;
@@ -197,15 +222,31 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
         return SingleChildScrollView(
           controller: widget.controladorScroll,
           padding: const EdgeInsets.all(24),
-          child: switch (_p.estado) {
-            _ when _p.paso != null => _GuiaViaje(
-              planificador: _p,
-              esDemostracion: widget.esDemostracion,
-            ),
-            EstadoViaje.cargando => const _Cargando(),
-            EstadoViaje.error => _Error(onReintentar: _p.reintentar),
-            _ => _formulario(),
-          },
+          // El banner de "Avísame" se ve arriba en todos los estados.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const BannerAvisame(),
+              switch (_p.estado) {
+                _ when _p.paso != null => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _GuiaViaje(
+                      planificador: _p,
+                      esDemostracion: widget.esDemostracion,
+                    ),
+                    if (widget.buses case final buses?) ...[
+                      const SizedBox(height: 12),
+                      IndicadorColaboradores(seguidor: buses),
+                    ],
+                  ],
+                ),
+                EstadoViaje.cargando => const _Cargando(),
+                EstadoViaje.error => _Error(onReintentar: _p.reintentar),
+                _ => _formulario(),
+              },
+            ],
+          ),
         );
       },
     );
@@ -226,6 +267,10 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             onCambiar: () => setState(() => _editando = true),
             onIntercambiar: _intercambiar,
             onLimpiar: _limpiar,
+            onGuardar: switch (AlcanceMisLugares.of(context)) {
+              final mis? => () => guardarEnMisLugares(context, mis, destino),
+              null => null,
+            },
           ),
           ..._resultados(),
         ],
@@ -239,71 +284,144 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
         _p.frecuentes.isNotEmpty &&
         _lugar(activo) == null &&
         _controlador(activo).text.isEmpty;
+    final misLugares = AlcanceMisLugares.of(context);
+    final mostrarMisLugares =
+        misLugares != null &&
+        misLugares.lugares.isNotEmpty &&
+        _lugar(activo) == null &&
+        _controlador(activo).text.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Titulo(),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        // Destino y origen en una tarjeta, unidos por la marca del recorrido.
+        Container(
+          key: const ValueKey('tarjeta-campos'),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.border),
+            boxShadow: sombraTarjeta,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _campo(CampoViaje.hasta),
+                    const _MarcaRecorrido(),
+                    _campo(CampoViaje.desde),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _campo(CampoViaje.hasta),
+                  IconButton(
+                    tooltip: 'Intercambiar origen y destino',
+                    onPressed: _intercambiar,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.indigoTile,
+                      minimumSize: const Size(44, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.swap_vert_rounded,
+                      color: AppColors.primary,
+                    ),
+                  ),
                   const SizedBox(height: 10),
-                  _campo(CampoViaje.desde),
+                  IconButton(
+                    tooltip: 'Limpiar',
+                    onPressed: _limpiar,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.field,
+                      minimumSize: const Size(44, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 4),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Intercambiar origen y destino',
-                  onPressed: _intercambiar,
-                  icon: const Icon(Icons.swap_vert, color: AppColors.text),
-                ),
-                IconButton(
-                  tooltip: 'Limpiar',
-                  onPressed: _limpiar,
-                  icon: const Icon(Icons.close, color: AppColors.textMuted),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            const Icon(
-              Icons.touch_app_outlined,
-              size: 16,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                indicacion,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.small,
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.accentTile,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.touch_app_rounded,
+                size: 16,
+                color: AppColors.accentText,
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  indicacion,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentText,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
+        if (_p.origen == null && _p.destino == null && !_escribiendo) ...[
+          const SizedBox(height: 18),
+          TarjetaMiTrayecto(onUsar: _usarMiTrayecto),
+        ],
+        if (mostrarMisLugares) ...[
+          const SizedBox(height: 18),
+          FilaMisLugares(
+            misLugares: misLugares,
+            onElegir: (lugar) => _elegirLugar(activo, lugar),
+          ),
+        ],
         if (mostrarFrecuentes) ...[
           const SizedBox(height: 18),
-          const Text(
-            'Destinos rápidos',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: AppColors.text,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Destinos rápidos',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -349,7 +467,8 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             hint: esDesde
                 ? 'Escribe el punto de partida…'
                 : 'Escribe tu destino…',
-            icon: esDesde ? Icons.trip_origin : Icons.place_outlined,
+            icon: esDesde ? Icons.trip_origin_rounded : Icons.place_rounded,
+            iconColor: esDesde ? AppColors.primary : AppColors.accentText,
           ),
         ),
         if (_sugerenciasVisibles(campo))
@@ -367,6 +486,7 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
   }
 
   List<Widget> _resultados() {
+    final etiquetas = destacadas(_p.opciones);
     return switch (_p.estado) {
       EstadoViaje.conResultados => [
         const SizedBox(height: 24),
@@ -392,14 +512,22 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
             ),
           ],
         ),
-        for (final opcion in _p.opciones) ...[
+        if (widget.buses case final buses?) ...[
+          const SizedBox(height: 8),
+          IndicadorColaboradores(seguidor: buses),
+        ],
+        for (final (i, opcion) in _p.opciones.indexed) ...[
           const SizedBox(height: 12),
           OpcionViajeCard(
-            key: ValueKey('opcion-${opcion.ruta.nombre}'),
+            destacada: etiquetas[i],
+            key: ValueKey(claveDeOpcion(opcion, _p.opciones)),
             opcion: opcion,
             elegida: identical(opcion, _p.elegida),
             onTap: () => _p.elegir(opcion),
             onIniciarViaje: _p.iniciarViaje,
+            onAvisame: AlcanceAvisame.of(context) == null
+                ? null
+                : () => abrirAvisame(context, opcion),
           ),
         ],
       ],
@@ -414,10 +542,8 @@ class _PlanificarPanelState extends State<PlanificarPanel> {
           )
         else
           const _Aviso(
-            titulo: 'No encontramos una ruta directa',
-            texto:
-                'Puede que ese tramo no esté registrado todavía. Prueba con '
-                'un destino cercano o toca un punto en el mapa.',
+            titulo: 'No encontramos una ruta',
+            texto: textoSinResultados,
             icono: Icons.search_off,
           ),
       ],
@@ -435,6 +561,7 @@ class _ResumenViaje extends StatelessWidget {
     required this.onCambiar,
     required this.onIntercambiar,
     required this.onLimpiar,
+    this.onGuardar,
   });
 
   final Lugar origen;
@@ -442,6 +569,9 @@ class _ResumenViaje extends StatelessWidget {
   final VoidCallback onCambiar;
   final VoidCallback onIntercambiar;
   final VoidCallback onLimpiar;
+
+  /// Guarda el destino en "Mis lugares". Null: la app no tiene la función.
+  final VoidCallback? onGuardar;
 
   @override
   Widget build(BuildContext context) {
@@ -481,6 +611,16 @@ class _ResumenViaje extends StatelessWidget {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (onGuardar != null)
+                    IconButton(
+                      key: const ValueKey('guardar-destino'),
+                      tooltip: 'Guardar en Mis lugares',
+                      onPressed: onGuardar,
+                      icon: const Icon(
+                        Icons.star_border_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   IconButton(
                     tooltip: 'Intercambiar origen y destino',
                     onPressed: onIntercambiar,
@@ -556,6 +696,40 @@ class _LineaResumen extends StatelessWidget {
   }
 }
 
+/// Puntos entre el destino y el origen, alineados con sus íconos.
+class _MarcaRecorrido extends StatelessWidget {
+  const _MarcaRecorrido();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const ValueKey('marca-recorrido'),
+      height: 14,
+      child: Row(
+        children: [
+          const SizedBox(width: 22.5),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Container(
+                  width: 3,
+                  height: 3,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 18),
+          const Expanded(child: Divider(height: 1, color: AppColors.border)),
+        ],
+      ),
+    );
+  }
+}
+
 class _Titulo extends StatelessWidget {
   const _Titulo();
 
@@ -569,8 +743,9 @@ class _Titulo extends StatelessWidget {
         Text(
           '¿A dónde vas?',
           style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
             color: AppColors.text,
           ),
         ),
@@ -755,28 +930,40 @@ class _Ficha extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 260),
       child: Material(
-        color: AppColors.field,
+        color: AppColors.surface,
         shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.place_outlined,
-                  size: 14,
-                  color: AppColors.primary,
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: const BoxDecoration(
+                    color: AppColors.accentTile,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.place_rounded,
+                    size: 14,
+                    color: AppColors.accentText,
+                  ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     texto,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: AppColors.text),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
                   ),
                 ),
               ],
@@ -883,21 +1070,24 @@ class _GuiaViaje extends StatelessWidget {
   final PlanificadorViaje planificador;
   final bool esDemostracion;
 
-  /// Pasos con número; "Llegaste" no cuenta.
-  static const totalPasos = 4;
-
   @override
   Widget build(BuildContext context) {
     final o = planificador.elegida!;
     final paso = planificador.paso!;
+    // Pasos con número ("Llegaste" no cuenta): 4, o 7 con transbordo.
+    final totalPasos = planificador.totalPasos;
+    final numero = planificador.numeroPaso!;
     final destino = planificador.destino!.nombre;
-    final codigo = o.ruta.codigo ?? o.ruta.nombre;
-    final frecuencia = o.frecuenciaMinutos;
+    final tramo = planificador.tramoEnCurso!;
+    final segunda = planificador.indiceTramo == 1;
+    final codigo = tramo.ruta.codigo ?? tramo.ruta.nombre;
+    final frecuencia = tramo.ruta.frecuenciaMinutos;
     final aviso = planificador.avisoBajada;
     final (tituloABordo, detalleABordo) = textosABordo(
       o,
       planificador.paraderosRestantes,
       aviso,
+      tramo: planificador.indiceTramo,
     );
     final (titulo, detalle, boton, icono) = switch (paso) {
       PasoViaje.caminarAlParadero => (
@@ -908,10 +1098,13 @@ class _GuiaViaje extends StatelessWidget {
         Icons.directions_walk,
       ),
       PasoViaje.esperarBus => (
-        'Espera el bus $codigo',
-        frecuencia == null
-            ? o.ruta.nombre
-            : '${o.ruta.nombre} · pasa cada ~$frecuencia min',
+        segunda ? textoSubirSegundaLinea(o) : 'Espera el bus $codigo',
+        [
+          if (segunda) tramo.sube.nombre,
+          frecuencia == null
+              ? tramo.ruta.nombre
+              : '${tramo.ruta.nombre} · pasa cada ~$frecuencia min',
+        ].join(' · '),
         'Ya subí',
         Icons.directions_bus_outlined,
       ),
@@ -922,6 +1115,12 @@ class _GuiaViaje extends StatelessWidget {
         aviso == null
             ? Icons.event_seat_outlined
             : Icons.notifications_active_outlined,
+      ),
+      PasoViaje.caminarAlTransbordo => (
+        textosTransbordo(o).$1,
+        textosTransbordo(o).$2,
+        'Ya llegué',
+        Icons.transfer_within_a_station,
       ),
       PasoViaje.caminarAlDestino => (
         'Camina a tu destino',
@@ -943,15 +1142,13 @@ class _GuiaViaje extends StatelessWidget {
         const Text('EN VIAJE', style: AppText.eyebrow),
         const SizedBox(height: 6),
         Text(
-          llegaste ? 'Fin del viaje' : 'Paso ${paso.index + 1} de $totalPasos',
+          llegaste ? 'Fin del viaje' : 'Paso $numero de $totalPasos',
           style: AppText.small,
         ),
         const SizedBox(height: 8),
         // Barra de progreso: un tramo por paso, los hechos en color.
         Semantics(
-          label: llegaste
-              ? 'Viaje completo'
-              : 'Paso ${paso.index + 1} de $totalPasos',
+          label: llegaste ? 'Viaje completo' : 'Paso $numero de $totalPasos',
           child: ExcludeSemantics(
             child: Row(
               children: [
@@ -959,12 +1156,16 @@ class _GuiaViaje extends StatelessWidget {
                   if (i > 0) const SizedBox(width: 4),
                   Expanded(
                     child: Container(
-                      height: 6,
+                      height: 8,
                       decoration: BoxDecoration(
-                        color: i <= paso.index
-                            ? (llegaste ? AppColors.success : AppColors.primary)
+                        color: i < numero
+                            ? (llegaste
+                                  ? AppColors.success
+                                  : i == numero - 1
+                                  ? AppColors.primaryDark
+                                  : AppColors.primary)
                             : AppColors.track,
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
                   ),
@@ -975,24 +1176,30 @@ class _GuiaViaje extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Container(
+          key: const ValueKey('paso-en-curso'),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: llegaste
                 ? AppColors.greenTile
                 : paso == PasoViaje.aBordo && aviso != null
-                ? AppColors.orangeTile
-                : AppColors.etaBox,
-            borderRadius: BorderRadius.circular(8),
+                ? AppColors.accentTile
+                : AppColors.indigoTile,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                icono,
-                size: 26,
-                color: llegaste ? AppColors.success : AppColors.primary,
+              BaldosaIcono(
+                icono: icono,
+                fondo: AppColors.surface,
+                color: llegaste
+                    ? AppColors.success
+                    : paso == PasoViaje.aBordo && aviso != null
+                    ? const Color(0xFF9A5B00)
+                    : AppColors.primary,
+                tamano: 48,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1002,8 +1209,8 @@ class _GuiaViaje extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.text,
                       ),
                     ),
@@ -1024,9 +1231,17 @@ class _GuiaViaje extends StatelessWidget {
           const SizedBox(height: 12),
           _InterruptorCompartir(planificador: planificador),
         ],
+        if (paso == PasoViaje.aBordo && planificador.pareceOtraLinea) ...[
+          const SizedBox(height: 12),
+          const _AvisoOtraLinea(),
+        ],
         if (planificador.agradecerCompartir) ...[
           const SizedBox(height: 12),
           const _AgradecimientoCompartir(),
+        ],
+        if (!llegaste && AlcanceComparteMiViaje.of(context) != null) ...[
+          const SizedBox(height: 12),
+          BotonCompartirViaje(planificador: planificador),
         ],
         const SizedBox(height: 16),
         FilledButton(
@@ -1140,6 +1355,35 @@ class _InterruptorCompartir extends StatelessWidget {
 }
 
 /// Agradecimiento al pasajero cuando dejó de compartir (al bajar o llegar).
+/// Aviso cuando el backend rechazó varios reportes seguidos (422): el GPS no
+/// coincide con el recorrido de la línea elegida.
+class _AvisoOtraLinea extends StatelessWidget {
+  const _AvisoOtraLinea();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.orangeTile,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.alt_route, size: 18, color: AppColors.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Parece que no vas en esta línea. ¿Cambiaste de línea?',
+              style: AppText.small.copyWith(color: AppColors.text),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AgradecimientoCompartir extends StatelessWidget {
   const _AgradecimientoCompartir();
 
@@ -1153,7 +1397,11 @@ class _AgradecimientoCompartir extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.favorite_outline, size: 18, color: AppColors.success),
+          const Icon(
+            Icons.favorite_outline,
+            size: 18,
+            color: AppColors.success,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -1165,4 +1413,21 @@ class _AgradecimientoCompartir extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Clave de la tarjeta de [opcion]: "opcion-{línea}" o, con transbordo,
+/// "opcion-{línea}›{segunda línea}". Si dos líneas distintas se llaman igual,
+/// se agrega su id para que la clave no se repita.
+String claveDeOpcion(OpcionViaje opcion, List<OpcionViaje> opciones) {
+  String nombre(TramoBus t) {
+    final repetido = opciones
+        .expand((o) => o.tramos)
+        .any(
+          (x) =>
+              x.ruta.nombre == t.ruta.nombre && x.ruta.idRuta != t.ruta.idRuta,
+        );
+    return repetido ? '${t.ruta.nombre}#${t.ruta.idRuta}' : t.ruta.nombre;
+  }
+
+  return 'opcion-${opcion.tramos.map(nombre).join('›')}';
 }
