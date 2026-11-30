@@ -5,7 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/banda_encabezado.dart';
 import '../../data/ubicacion/servicio_ubicacion.dart';
-import 'cabecera_mapa.dart';
+import '../map/cabecera_mapa.dart';
 import '../../data/viajes/aporte.dart';
 import '../../data/viajes/historial_viajes.dart';
 import '../../data/viajes/mi_mes.dart';

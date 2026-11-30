@@ -132,7 +132,8 @@ class PiuraGoApp extends StatelessWidget {
     }
 
     final rutas = <String, WidgetBuilder>{
-      AppRoutes.login: (_) => LoginPage(authService: authService),
+      AppRoutes.login: (_) =>
+          LoginPage(authService: authService, mostrarMapa: mostrarMapaBase),
       AppRoutes.inicio: (context) => shell(context, SeccionApp.inicio),
       // Las secciones viven en un solo shell (ver ShellPrincipal):
       // estas rutas solo eligen con cuál se abre.

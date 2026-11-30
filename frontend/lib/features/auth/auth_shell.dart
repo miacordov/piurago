@@ -4,15 +4,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
-import '../../core/theme/banda_encabezado.dart';
+import '../map/cabecera_mapa.dart';
 
 /// Marco común del inicio de sesión y de la activación de ubicación:
 /// panel de color a la izquierda y contenido a la derecha. En pantallas
 /// angostas el panel pasa a ser una franja arriba.
 class AuthShell extends StatelessWidget {
-  const AuthShell({super.key, required this.child});
+  const AuthShell({super.key, required this.child, this.mostrarMapa = true});
 
   final Widget child;
+
+  /// false en las pruebas: el mapa del bloque morado va sin teselas ni
+  /// movimiento.
+  final bool mostrarMapa;
 
   static const double _anchoMinimoDosColumnas = 760;
 
@@ -24,7 +28,10 @@ class AuthShell extends StatelessWidget {
           if (constraints.maxWidth >= _anchoMinimoDosColumnas) {
             return Row(
               children: [
-                const Expanded(flex: 9, child: _Hero(compacto: false)),
+                Expanded(
+                  flex: 9,
+                  child: _Hero(compacto: false, mostrarMapa: mostrarMapa),
+                ),
                 Expanded(
                   flex: 11,
                   child: Container(
@@ -76,24 +83,23 @@ class AuthShell extends StatelessWidget {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  const _Hero(compacto: true),
-                  ColoredBox(
-                    color: AppColors.primary,
-                    child: Container(
-                      key: const ValueKey('panel-acceso'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(22, 28, 22, 40),
-                      decoration: const BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(30),
-                        ),
+                  _Hero(compacto: true, mostrarMapa: mostrarMapa),
+                  // Sin fondo propio: por las esquinas de la curva se ve el
+                  // mapa del bloque morado, que baja por detrás.
+                  Container(
+                    key: const ValueKey('panel-acceso'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(22, 28, 22, 40),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(30),
                       ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: child,
-                        ),
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: child,
                       ),
                     ),
                   ),
@@ -108,45 +114,75 @@ class AuthShell extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.compacto});
+  const _Hero({required this.compacto, required this.mostrarMapa});
 
   final bool compacto;
+  final bool mostrarMapa;
+
+  /// Lo que el mapa baja por detrás de la curva de la hoja blanca (celular).
+  static const _bajoHoja = 30.0;
 
   @override
   Widget build(BuildContext context) {
+    // El mismo fondo que la cabecera de Inicio, fijo en Piura (sin pedir la
+    // ubicación) y sin gestos.
+    // El texto ocupa casi todo el bloque: la ruta va corrida a la derecha
+    // y se apaga detrás del texto (velo encima) para que se lea.
+    final fondo = FondoCabecera(
+      mostrarTeselas: mostrarMapa,
+      animar: mostrarMapa,
+      corrimientoCamara: compacto ? 0.009 : 0.014,
+      veloSobreRuta: true,
+    );
+    final atribucion = Positioned(
+      right: 12,
+      bottom: 6,
+      child: AtribucionOsm(recogerSola: mostrarMapa),
+    );
     if (compacto) {
-      return Container(
-        width: double.infinity,
-        color: AppColors.primary,
-        child: CustomPaint(
-          painter: const _TrazoAmbar(),
-          child: Padding(
+      return Stack(
+        key: const ValueKey('login-cabecera'),
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: -_bajoHoja,
+            child: fondo,
+          ),
+          atribucion,
+          Padding(
             padding: EdgeInsets.fromLTRB(
               24,
               MediaQuery.paddingOf(context).top + 32,
               24,
               36,
             ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Marca(),
-                SizedBox(height: 56),
-                _Titular(tamano: 28),
-                SizedBox(height: 8),
-                _Bajada(),
-              ],
+            child: const SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Marca(),
+                  SizedBox(height: 56),
+                  _Titular(tamano: 28),
+                  SizedBox(height: 8),
+                  _Bajada(),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       );
     }
-    return Container(
-      width: double.infinity,
-      color: AppColors.primary,
-      child: CustomPaint(
-        painter: const TrazosRuta(),
-        child: Padding(
+    return Stack(
+      key: const ValueKey('login-cabecera'),
+      fit: StackFit.expand,
+      children: [
+        fondo,
+        atribucion,
+        Padding(
           padding: const EdgeInsets.fromLTRB(64, 48, 64, 48),
           child: LayoutBuilder(
             builder: (context, area) {
@@ -184,7 +220,7 @@ class _Hero extends StatelessWidget {
             },
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -337,47 +373,4 @@ class _Bajada extends StatelessWidget {
       style: TextStyle(color: AppColors.primarySoft, fontSize: 15, height: 1.4),
     );
   }
-}
-
-/// Trazo de ruta ámbar con su parada, de fondo en el encabezado del celular.
-class _TrazoAmbar extends CustomPainter {
-  const _TrazoAmbar();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final punteado = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    for (var x = 0.0; x < w; x += 13) {
-      final y = h * 0.78 - math.sin(x / w * math.pi * 1.6) * h * 0.12;
-      canvas.drawLine(Offset(x, y), Offset(x + 2, y), punteado);
-    }
-    final ambar = Paint()
-      ..color = AppColors.accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    final camino = Path()
-      ..moveTo(-10, h * 0.48)
-      ..cubicTo(w * 0.2, h * 0.58, w * 0.42, h * 0.22, w * 0.64, h * 0.34)
-      ..cubicTo(w * 0.82, h * 0.44, w * 0.92, h * 0.6, w + 10, h * 0.56);
-    canvas.drawPath(camino, ambar);
-    final parada = Offset(w * 0.64, h * 0.34);
-    canvas.drawCircle(parada, 9, Paint()..color = AppColors.accent);
-    canvas.drawCircle(
-      parada,
-      20,
-      Paint()
-        ..color = AppColors.accent.withValues(alpha: 0.5)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

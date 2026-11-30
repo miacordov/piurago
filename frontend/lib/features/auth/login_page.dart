@@ -11,9 +11,13 @@ import 'auth_shell.dart';
 /// (AuthService), o entra como pasajero anónimo. Sin [authService] (pruebas
 /// y modo demo) solo comprueba el formato de los campos y avanza.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.authService});
+  const LoginPage({super.key, this.authService, this.mostrarMapa = true});
 
   final AuthService? authService;
+
+  /// false en las pruebas: el bloque morado se dibuja sin teselas ni
+  /// movimiento.
+  final bool mostrarMapa;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -100,6 +104,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
+      mostrarMapa: widget.mostrarMapa,
       child: Form(
         key: _formKey,
         child: Column(

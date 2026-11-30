@@ -10,7 +10,7 @@ import '../../data/models/paradero.dart';
 import '../../data/paraderos_propuestos.dart';
 import '../../data/trazados_piuratransporta.dart';
 import '../../data/ubicacion/servicio_ubicacion.dart';
-import '../map/ruta_map.dart';
+import 'ruta_map.dart';
 
 /// Colores del degradado que cubre el mapa: (izquierda, abajo). El de la
 /// izquierda va detrás del saludo y el de abajo detrás de la atribución;
@@ -117,7 +117,7 @@ LatLng puntoEnTramo(List<LatLng> puntos, double t) {
   return puntos.last;
 }
 
-/// Fondo decorativo de la cabecera de Inicio: mapa de OpenStreetMap teñido de
+/// Fondo decorativo de las cabeceras moradas (Inicio y Login): mapa de OpenStreetMap teñido de
 /// morado, una línea real en ámbar con sus paraderos y un bus que la recorre.
 /// No recibe toques ni lo leen los lectores de pantalla.
 ///
@@ -131,10 +131,21 @@ class FondoCabecera extends StatefulWidget {
     this.mostrarTeselas = true,
     this.animar = true,
     this.ubicacion,
+    this.corrimientoCamara = 0.006,
+    this.veloSobreRuta = false,
   });
 
   final bool mostrarTeselas;
   final bool animar;
+
+  /// Grados que la cámara mira al oeste del centro: el centro (y la línea
+  /// que pasa por él) queda corrido a la derecha, lejos del texto.
+  final double corrimientoCamara;
+
+  /// true cuando el texto ocupa casi todo el bloque (Login): el degradado
+  /// de la izquierda va encima de la ruta, que se apaga detrás del texto y
+  /// así el blanco mantiene el contraste AA aunque pase la línea ámbar.
+  final bool veloSobreRuta;
 
   /// Si ya hay permiso, el mapa se centra en el usuario. Nunca lo pide.
   final ServicioUbicacion? ubicacion;
@@ -197,10 +208,10 @@ class _FondoCabeceraState extends State<FondoCabecera>
     }
   }
 
-  /// La cámara mira un poco al oeste del centro: así el centro (y la línea
-  /// que pasa por él) queda a la derecha, lejos del saludo.
-  static LatLng _camara(LatLng centro) =>
-      LatLng(centro.latitude, centro.longitude - 0.006);
+  /// La cámara mira un poco al oeste del centro (ver
+  /// [FondoCabecera.corrimientoCamara]).
+  LatLng _camara(LatLng centro) =>
+      LatLng(centro.latitude, centro.longitude - widget.corrimientoCamara);
 
   @override
   void dispose() {
@@ -341,6 +352,20 @@ class _FondoCabeceraState extends State<FondoCabecera>
                 ),
               ],
             ),
+            if (widget.veloSobreRuta)
+              DecoratedBox(
+                key: const ValueKey('cabecera-velo'),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      izquierda,
+                      izquierda,
+                      izquierda.withValues(alpha: 0),
+                    ],
+                    stops: const [0, 0.7, 1],
+                  ),
+                ),
+              ),
           ],
         ),
       ),
