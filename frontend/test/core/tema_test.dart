@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:piurago/core/theme/app_colors.dart';
 import 'package:piurago/core/theme/app_styles.dart';
 import 'package:piurago/core/theme/app_theme.dart';
+import 'package:piurago/data/models/ruta.dart';
+import 'package:piurago/features/routes/ruta_card.dart';
 
 double _luminancia(Color c) {
   double canal(double v) =>
@@ -73,6 +75,23 @@ void main() {
       AppTheme.light.textButtonTheme.style!,
     ]) {
       expect(estilo.textStyle!.resolve({})!.fontFamily, 'PlusJakartaSans');
+    }
+  });
+
+  test('las baldosas de íconos usan la paleta índigo y ámbar', () {
+    expect(AppColors.blueTile, AppColors.indigoTile);
+    final paleta = <Color>{
+      AppColors.primary,
+      AppColors.indigoTile,
+      AppColors.night,
+      AppColors.accent,
+      AppColors.accentTile,
+      AppColors.accentText,
+    };
+    for (final tono in RutaTono.values) {
+      final c = ColoresDeTono.de(tono);
+      expect(paleta, contains(c.fondo), reason: tono.name);
+      expect(paleta, contains(c.icono), reason: tono.name);
     }
   });
 }
