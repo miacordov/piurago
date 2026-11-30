@@ -184,15 +184,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('inicio-ir-ahora')));
     await tester.pumpAndSettle();
 
-    final resumen = find.byKey(const ValueKey('resumen-viaje'));
-    expect(
-      find.descendant(of: resumen, matching: find.text('Casa')),
-      findsOneWidget,
+    Finder enResumen(String texto) => find.descendant(
+      of: find.byKey(const ValueKey('resumen-viaje')),
+      matching: find.textContaining(texto, findRichText: true),
     );
-    expect(
-      find.descendant(of: resumen, matching: find.text('UTP')),
-      findsOneWidget,
-    );
+    expect(enResumen('Casa'), findsOneWidget);
+    expect(enResumen('UTP'), findsOneWidget);
   });
 
   testWidgets('en escritorio Inicio no repite la barra ni el avatar', (

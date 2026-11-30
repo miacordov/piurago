@@ -19,7 +19,7 @@ class PedidoViaje {
 /// conserva lo que el usuario estaba haciendo.
 class NavegacionApp extends ChangeNotifier {
   NavegacionApp({
-    this._seccion = SeccionApp.mapa,
+    this._seccion = SeccionApp.inicio,
     this._idRutaMapa,
     this._viajeMapa,
   });
@@ -89,6 +89,7 @@ class AlcanceCuenta extends InheritedNotifier<AuthService> {
 }
 
 String _rutaDe(SeccionApp seccion) => switch (seccion) {
+  SeccionApp.inicio => AppRoutes.inicio,
   SeccionApp.rutas => AppRoutes.rutas,
   SeccionApp.mapa => AppRoutes.mapa,
   SeccionApp.congestion => AppRoutes.congestion,

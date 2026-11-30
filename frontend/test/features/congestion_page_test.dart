@@ -282,7 +282,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // En la barra lateral tocar "Congestión"
-    await tester.tap(find.text('Congestión'));
+    await tester.tap(find.byKey(const ValueKey('seccion-Congestión')));
     await tester.pumpAndSettle();
 
     expect(find.text('Congestión en Piura'), findsOneWidget);

@@ -53,6 +53,7 @@ Future<(BackendFalso, List<String>)> enLaGuia(
   );
   await tester.pumpAndSettle();
   await continuarSinCuenta(tester);
+  await irAPlanificar(tester);
   await viajar(tester, 'Hospital Sur', 'Mercado Central');
   await clic(tester, find.text('Iniciar viaje'));
   return (backend, compartidos);

@@ -38,16 +38,16 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  /// Después del acceso se va a "¿A dónde vas?": quien no conoce el
-  /// transporte solo escribe su destino. Si se llegó desde el avatar, vuelve
-  /// al mapa de antes en lugar de apilar otro. El permiso de ubicación lo
+  /// Después del acceso se va a Inicio, donde está "¿A dónde vas?" y lo que
+  /// la cuenta guarda. Si se llegó desde el avatar o desde Inicio, vuelve a
+  /// la pantalla de antes en lugar de apilar otra. El permiso de ubicación lo
   /// pide el sistema desde el mapa.
   void _avanzar() {
     final navegador = Navigator.of(context);
     if (navegador.canPop()) {
       navegador.pop();
     } else {
-      navegador.pushReplacementNamed(AppRoutes.mapa);
+      navegador.pushReplacementNamed(AppRoutes.inicio);
     }
   }
 

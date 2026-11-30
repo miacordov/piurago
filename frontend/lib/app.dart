@@ -10,6 +10,7 @@ import 'data/models/lugar.dart';
 import 'data/rutas_repository.dart';
 import 'data/viajes/comparto_mi_viaje.dart';
 import 'data/viajes/historial_viajes.dart';
+import 'features/inicio/inicio_page.dart';
 import 'features/viaje/avisame.dart';
 import 'data/ubicacion/servicio_ubicacion.dart';
 import 'features/auth/login_page.dart';
@@ -107,6 +108,7 @@ class PiuraGoApp extends StatelessWidget {
         idRutaInicial: argumento is int ? argumento : null,
         viajeInicial: argumento is PedidoViaje ? argumento : null,
         esDemostracion: repository.esDemostracion,
+        inicio: (_) => InicioPage(reloj: reloj),
         rutas: (_) => RoutesPage(repository: repository),
         congestion: (_) => CongestionPage(repository: repository),
         mapa: (_, idRuta, viaje, solicitud) => MapPage(
@@ -127,7 +129,8 @@ class PiuraGoApp extends StatelessWidget {
 
     final rutas = <String, WidgetBuilder>{
       AppRoutes.login: (_) => LoginPage(authService: authService),
-      // Las tres secciones viven en un solo shell (ver ShellPrincipal):
+      AppRoutes.inicio: (context) => shell(context, SeccionApp.inicio),
+      // Las secciones viven en un solo shell (ver ShellPrincipal):
       // estas rutas solo eligen con cuál se abre.
       AppRoutes.rutas: (context) => shell(context, SeccionApp.rutas),
       AppRoutes.mapa: (context) => shell(context, SeccionApp.mapa),
@@ -139,7 +142,7 @@ class PiuraGoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       // Primero el login: con una sesión registrada guardada se entra directo
-      // al mapa. Quien no quiere cuenta sigue con "Continuar como pasajero
+      // a Inicio. Quien no quiere cuenta sigue con "Continuar como pasajero
       // anónimo". Sin AuthService (modo demostración) no hay login.
       // En la web la dirección del navegador (por ejemplo /#/mapa) no se salta
       // el login: sin sesión registrada siempre se empieza por él.
@@ -149,7 +152,7 @@ class PiuraGoApp extends StatelessWidget {
             ? AppRoutes.login
             : (rutas.containsKey(pedida) && pedida != AppRoutes.login
                   ? pedida
-                  : AppRoutes.mapa);
+                  : AppRoutes.inicio);
         return [
           MaterialPageRoute<void>(
             settings: RouteSettings(name: nombre),

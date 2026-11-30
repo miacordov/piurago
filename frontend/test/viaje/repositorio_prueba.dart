@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/data/lugares/buscador_lugares.dart';
@@ -213,6 +214,15 @@ Future<void> continuarSinCuenta(WidgetTester tester) async {
   if (boton.evaluate().isEmpty) return;
   await tester.ensureVisible(boton);
   await tester.pumpAndSettle();
+  await tester.tap(boton);
+  await tester.pumpAndSettle();
+}
+
+/// La app abre en Inicio: pasa a Planificar viaje (la sección Mapa) con el
+/// botón central de la barra o el de la barra lateral.
+Future<void> irAPlanificar(WidgetTester tester) async {
+  final boton = find.byKey(const ValueKey('seccion-Mapa'));
+  if (boton.evaluate().isEmpty) return;
   await tester.tap(boton);
   await tester.pumpAndSettle();
 }

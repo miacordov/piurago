@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_styles.dart';
 import 'app_shell.dart';
 import 'navegacion_app.dart';
 
@@ -42,17 +43,25 @@ class MarcoApp extends StatelessWidget {
           );
         }
         return Scaffold(
-          appBar: AppBar(
-            backgroundColor: AppColors.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            automaticallyImplyLeading: false,
-            shape: const Border(bottom: BorderSide(color: AppColors.border)),
-            title: const BrandLogo(),
-            actions: const [
-              Padding(padding: EdgeInsets.only(right: 12), child: UserAvatar()),
-            ],
-          ),
+          // Inicio dibuja su propio encabezado (saludo y cuenta).
+          appBar: seccion == SeccionApp.inicio
+              ? null
+              : AppBar(
+                  backgroundColor: AppColors.surface,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  automaticallyImplyLeading: false,
+                  shape: const Border(
+                    bottom: BorderSide(color: AppColors.border),
+                  ),
+                  title: const BrandLogo(),
+                  actions: const [
+                    Padding(
+                      padding: EdgeInsets.only(right: 12),
+                      child: UserAvatar(),
+                    ),
+                  ],
+                ),
           body: child,
           bottomNavigationBar: BarraSecciones(seccion: seccion),
         );
@@ -61,7 +70,8 @@ class MarcoApp extends StatelessWidget {
   }
 }
 
-/// Barra de navegación inferior del celular.
+/// Barra de navegación inferior del celular: flotante y redondeada, con
+/// Planificar (el mapa) como botón central destacado y la cuenta al final.
 class BarraSecciones extends StatelessWidget {
   const BarraSecciones({super.key, required this.seccion});
 
@@ -69,26 +79,157 @@ class BarraSecciones extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: seccionesEnOrden.indexOf(seccion),
-      onDestinationSelected: (i) => irASeccion(context, seccionesEnOrden[i]),
-      backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primarySoft,
-      height: 64,
-      destinations: [
-        for (final s in seccionesEnOrden)
-          NavigationDestination(
-            key: ValueKey('seccion-${s.nombre}'),
-            icon: Icon(s.icono, color: AppColors.textMuted),
-            selectedIcon: Icon(s.icono, color: AppColors.primary),
-            label: s.nombre,
+    return ColoredBox(
+      color: AppColors.background,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          height: 68,
+          margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: sombraFlotante,
           ),
-      ],
+          child: Row(
+            children: [
+              _ItemBarra(seccion: SeccionApp.inicio, actual: seccion),
+              _ItemBarra(seccion: SeccionApp.rutas, actual: seccion),
+              Expanded(
+                child: Center(
+                  child: _BotonPlanificar(activo: seccion == SeccionApp.mapa),
+                ),
+              ),
+              _ItemBarra(seccion: SeccionApp.congestion, actual: seccion),
+              Expanded(
+                child: _Destino(
+                  key: const ValueKey('seccion-Cuenta'),
+                  icono: Icons.person_rounded,
+                  etiqueta: 'Cuenta',
+                  seleccionado: false,
+                  onTap: () => abrirMenuCuenta(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// Las tres secciones en un solo shell: cambiar de sección muestra la
+class _ItemBarra extends StatelessWidget {
+  const _ItemBarra({required this.seccion, required this.actual});
+
+  final SeccionApp seccion;
+  final SeccionApp actual;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: _Destino(
+        key: ValueKey('seccion-${seccion.nombre}'),
+        icono: seccion.icono,
+        etiqueta: seccion.nombre,
+        seleccionado: seccion == actual,
+        onTap: () => irASeccion(context, seccion),
+      ),
+    );
+  }
+}
+
+class _Destino extends StatelessWidget {
+  const _Destino({
+    super.key,
+    required this.icono,
+    required this.etiqueta,
+    required this.seleccionado,
+    required this.onTap,
+  });
+
+  final IconData icono;
+  final String etiqueta;
+  final bool seleccionado;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = seleccionado ? AppColors.primary : AppColors.textMuted;
+    return Semantics(
+      selected: seleccionado,
+      button: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 32,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              decoration: BoxDecoration(
+                color: seleccionado ? AppColors.indigoTile : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icono, size: 23, color: color),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              etiqueta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: seleccionado ? FontWeight.w800 : FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón central: abre la sección Mapa (Planificar viaje) tal como se dejó.
+class _BotonPlanificar extends StatelessWidget {
+  const _BotonPlanificar({required this.activo});
+
+  final bool activo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Mapa: planificar viaje',
+      selected: activo,
+      button: true,
+      excludeSemantics: true,
+      child: Material(
+        key: const ValueKey('seccion-Mapa'),
+        color: AppColors.primary,
+        elevation: 8,
+        shadowColor: const Color(0x66342EC1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: activo
+              ? const BorderSide(color: AppColors.accent, width: 3)
+              : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => irASeccion(context, SeccionApp.mapa),
+          child: const SizedBox(
+            width: 54,
+            height: 54,
+            child: Icon(Icons.near_me_rounded, color: Colors.white, size: 26),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Las secciones en un solo shell: cambiar de sección muestra la
 /// pantalla tal como se dejó (una búsqueda de viaje, el filtro de líneas).
 /// Cada pantalla se construye la primera vez que se visita y, mientras está
 /// oculta, sus animaciones y consultas periódicas se detienen (TickerMode).
@@ -99,6 +240,7 @@ class ShellPrincipal extends StatefulWidget {
     this.idRutaInicial,
     this.viajeInicial,
     this.esDemostracion = false,
+    required this.inicio,
     required this.rutas,
     required this.mapa,
     required this.congestion,
@@ -108,6 +250,7 @@ class ShellPrincipal extends StatefulWidget {
   final int? idRutaInicial;
   final PedidoViaje? viajeInicial;
   final bool esDemostracion;
+  final WidgetBuilder inicio;
   final WidgetBuilder rutas;
   final WidgetBuilder congestion;
 
@@ -146,6 +289,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   }
 
   Widget _pagina(SeccionApp s) => switch (s) {
+    SeccionApp.inicio => Builder(builder: widget.inicio),
     SeccionApp.rutas => Builder(builder: widget.rutas),
     SeccionApp.mapa => Builder(
       builder: (context) => widget.mapa(

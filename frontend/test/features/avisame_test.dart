@@ -53,6 +53,7 @@ Future<Avisame> abrirOpcion(
   );
   await tester.pumpAndSettle();
   await continuarSinCuenta(tester);
+  await irAPlanificar(tester);
   await viajar(tester, 'Hospital Sur', 'Mercado Central');
   return avisame;
 }

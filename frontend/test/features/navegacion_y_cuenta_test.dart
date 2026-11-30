@@ -10,6 +10,7 @@ import 'package:piurago/core/routes.dart';
 import 'package:piurago/data/api/almacen_sesion.dart';
 import 'package:piurago/data/api/auth_service.dart';
 import 'package:piurago/features/shell/app_shell.dart';
+import 'package:piurago/features/shell/shell_scaffold.dart';
 
 import '../viaje/repositorio_prueba.dart';
 
@@ -40,6 +41,7 @@ Future<void> abrir(
   );
   await tester.pumpAndSettle();
   await continuarSinCuenta(tester);
+  await irAPlanificar(tester);
   if (ruta != AppRoutes.mapa || idRuta != null) {
     tester
         .state<NavigatorState>(find.byType(Navigator).first)
@@ -83,29 +85,34 @@ void main() {
       fijarPantalla(tester, celular);
       await abrir(tester);
 
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(BarraSecciones), findsOneWidget);
       expect(find.byType(Drawer), findsNothing);
-      final barra = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(barra.selectedIndex, 0);
-      for (final nombre in ['Mapa', 'Líneas', 'Congestión']) {
+      for (final nombre in [
+        'Inicio',
+        'Líneas',
+        'Mapa',
+        'Congestión',
+        'Cuenta',
+      ]) {
         expect(
           find.descendant(
-            of: find.byType(NavigationBar),
-            matching: find.text(nombre),
+            of: find.byType(BarraSecciones),
+            matching: seccion(nombre),
           ),
           findsOneWidget,
         );
       }
+      // Planificar viaje (Mapa) está marcado: la prueba ya pasó a él.
+      expect(
+        tester.getSemantics(seccion('Mapa')),
+        isSemantics(label: 'Mapa: planificar viaje', isSelected: true),
+      );
       // La barra superior sigue con el logo y la cuenta.
       expect(find.byType(BrandLogo), findsOneWidget);
       expect(avatar, findsOneWidget);
 
       await tester.tap(seccion('Líneas'));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        1,
-      );
       expect(find.text('Líneas de transporte'), findsOneWidget);
     });
 
@@ -115,7 +122,7 @@ void main() {
       fijarPantalla(tester, escritorio);
       await abrir(tester);
 
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(BarraSecciones), findsNothing);
       expect(find.byType(SideNav), findsOneWidget);
       expect(find.text('Empresas'), findsNothing);
       expect(seccion('Líneas'), findsOneWidget);

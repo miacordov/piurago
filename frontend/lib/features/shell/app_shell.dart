@@ -14,9 +14,10 @@ import 'shell_scaffold.dart';
 
 /// Secciones de la aplicación.
 enum SeccionApp {
-  rutas('Líneas', Icons.directions_bus),
-  mapa('Mapa', Icons.map_outlined),
-  congestion('Congestión', Icons.traffic);
+  inicio('Inicio', Icons.home_rounded),
+  rutas('Líneas', Icons.directions_bus_rounded),
+  mapa('Mapa', Icons.near_me_rounded),
+  congestion('Congestión', Icons.traffic_rounded);
 
   const SeccionApp(this.nombre, this.icono);
 
@@ -26,8 +27,9 @@ enum SeccionApp {
 
 /// Orden de las secciones en las barras de navegación.
 const seccionesEnOrden = [
-  SeccionApp.mapa,
+  SeccionApp.inicio,
   SeccionApp.rutas,
+  SeccionApp.mapa,
   SeccionApp.congestion,
 ];
 
@@ -282,6 +284,10 @@ enum _AccionCuenta {
 /// Avatar de la cuenta: pasajero anónimo (ícono) o registrado (iniciales).
 /// Abre un menú con el estado de la sesión, el acceso o la salida y qué datos
 /// se comparten: desplegable en escritorio, hoja inferior en el celular.
+/// Abre el menú de la cuenta (avatar o "Cuenta" de la barra inferior).
+Future<void> abrirMenuCuenta(BuildContext context) =>
+    const UserAvatar()._abrirMenu(context, AlcanceCuenta.of(context));
+
 class UserAvatar extends StatelessWidget {
   const UserAvatar({super.key});
 

@@ -9,7 +9,7 @@ import 'package:piurago/data/api/almacen_sesion.dart';
 import 'package:piurago/data/api/auth_service.dart';
 import 'package:piurago/data/models/eta.dart';
 import 'package:piurago/data/rutas_repository.dart';
-import 'package:piurago/features/map/map_page.dart';
+import 'package:piurago/features/inicio/inicio_page.dart';
 
 void fijarPantalla(WidgetTester tester) {
   tester.view.physicalSize = const Size(1366, 900);
@@ -77,7 +77,7 @@ Future<void> tocar(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  testWidgets('iniciar sesión con el backend va directo a ¿A dónde vas?', (
+  testWidgets('iniciar sesión con el backend va directo a Inicio', (
     tester,
   ) async {
     fijarPantalla(tester);
@@ -91,9 +91,9 @@ void main() {
 
     expect(backend.pedidos, contains('/api/auth/login'));
     expect(auth.esRegistrado, isTrue);
-    expect(find.text('¿A dónde vas?'), findsOneWidget);
+    expect(find.text('¿A DÓNDE VAS?'), findsOneWidget);
     // Vuelve al mapa del que vino: no apila un segundo mapa.
-    expect(find.byType(MapPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(InicioPage), findsOneWidget);
   });
 
   testWidgets('con credenciales incorrectas avisa y no avanza', (tester) async {
@@ -106,7 +106,7 @@ void main() {
     await tocar(tester, find.text('Iniciar sesión').last);
 
     expect(find.text('Correo o contraseña incorrectos.'), findsOneWidget);
-    expect(find.text('¿A dónde vas?'), findsNothing);
+    expect(find.text('¿A DÓNDE VAS?'), findsNothing);
   });
 
   testWidgets('sin conexión con el servidor lo dice', (tester) async {
@@ -145,9 +145,9 @@ void main() {
 
     expect(backend.pedidos, contains('/api/auth/registro'));
     expect(auth.esRegistrado, isTrue);
-    expect(find.text('¿A dónde vas?'), findsOneWidget);
+    expect(find.text('¿A DÓNDE VAS?'), findsOneWidget);
     // Vuelve al mapa del que vino: no apila un segundo mapa.
-    expect(find.byType(MapPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(InicioPage), findsOneWidget);
   });
 
   testWidgets('si el registro falla lo explica', (tester) async {
@@ -182,7 +182,7 @@ void main() {
 
     expect(backend.pedidos, contains('/api/usuarios/anonimo'));
     expect(auth.estaAutenticado, isTrue);
-    expect(find.text('¿A dónde vas?'), findsOneWidget);
+    expect(find.text('¿A DÓNDE VAS?'), findsOneWidget);
   });
 
   testWidgets('sin servidor, el pasajero anónimo entra igual (modo demo)', (
@@ -194,26 +194,25 @@ void main() {
 
     await tocar(tester, find.text('Continuar como pasajero anónimo'));
 
-    expect(find.text('¿A dónde vas?'), findsOneWidget);
+    expect(find.text('¿A DÓNDE VAS?'), findsOneWidget);
   });
 
-  testWidgets(
-    'con una sesión registrada guardada abre directo en ¿A dónde vas?',
-    (tester) async {
-      fijarPantalla(tester);
-      final almacen = AlmacenSesionMemoria();
-      final backend = Backend();
-      final antes = backend.auth(almacen);
-      await antes.login('ana@correo.com', 'clave123');
+  testWidgets('con una sesión registrada guardada abre directo en Inicio', (
+    tester,
+  ) async {
+    fijarPantalla(tester);
+    final almacen = AlmacenSesionMemoria();
+    final backend = Backend();
+    final antes = backend.auth(almacen);
+    await antes.login('ana@correo.com', 'clave123');
 
-      final auth = backend.auth(almacen);
-      await auth.restaurarSesion();
-      await abrir(tester, auth);
+    final auth = backend.auth(almacen);
+    await auth.restaurarSesion();
+    await abrir(tester, auth);
 
-      expect(find.text('¿A dónde vas?'), findsOneWidget);
-      expect(find.text('Inicia sesión'), findsNothing);
-    },
-  );
+    expect(find.text('¿A DÓNDE VAS?'), findsOneWidget);
+    expect(find.text('Inicia sesión'), findsNothing);
+  });
 
   test('el ETA se redondea a minutos enteros', () {
     expect(const Eta(minutos: 4, simulado: true).minutos, 4);
@@ -225,7 +224,7 @@ void main() {
 
     expect(find.text('Inicia sesión'), findsOneWidget);
     expect(find.text('Continuar como pasajero anónimo'), findsOneWidget);
-    expect(find.text('¿A dónde vas?'), findsNothing);
+    expect(find.text('¿A DÓNDE VAS?'), findsNothing);
   });
 
   testWidgets('el anónimo vuelve al login desde el avatar', (tester) async {
