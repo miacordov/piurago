@@ -44,7 +44,7 @@ Navegación (`lib/features/shell/`): tres secciones, **Mapa**, **Líneas** y **C
 
 | Uso | Valor |
 |---|---|
-| Primario (botones, enlaces, ETA, panel del login, pestaña activa, línea de ruta) | `#342EC1` |
+| Primario (botones, enlaces, ETA, panel del login, pestaña activa, línea de ruta) | `#3B5BDB` (azul índigo; antes `#342EC1`) |
 | Fondo de página y formulario | `#EFF5FD` |
 | Superficies (tarjetas, barra lateral, barra superior) | `#FFFFFF` |
 | Texto principal | `#121B2D` |
@@ -69,6 +69,8 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 ## Rediseño 2026-11: índigo + ámbar
 
+**Cambio de tono (30/11/2026):** el primario pasó del morado `#342EC1` (tono 242°, se parecía al morado de las billeteras digitales) a un azul índigo más amigable, `#3B5BDB` (tono 228°). El texto blanco encima sigue en AA (5.7:1). También cambiaron el índigo oscuro (`#221D8F` → `#2B44AE`), la baldosa (`#E4E2FA` → `#E3E9FC`), el degradado de las cabeceras con mapa (`#1B1668` → `#172463`), las sombras índigo y el color de la página pública de viaje compartido del backend. Una prueba (`test/core/paleta_azul_test.dart`) evita que vuelva el morado escrito a mano.
+
 Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, Opciones de viaje, En viaje, Login y hoja de componentes). Reemplaza los tamaños de botones y campos del prototipo de Lovable.
 
 | Uso | Color |
@@ -76,7 +78,8 @@ Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, O
 | Acento ámbar Piura (`AppColors.accent`): Mi trayecto, puntos, insignias, paso actual del viaje | `#F5A524` |
 | Texto sobre ámbar (`onAccent`); nunca blanco, no llega a 4.5:1 | `#121B2D` |
 | Fondo ámbar suave / texto ámbar oscuro | `#FFF1D6` / `#7A4800` |
-| Baldosa lila de íconos índigo (`indigoTile`) | `#E4E2FA` |
+| Baldosa celeste de íconos índigo (`indigoTile`) | `#E3E9FC` |
+| Índigo oscuro (`primaryDark`) | `#2B44AE` |
 | Tarjeta oscura (Mi trayecto) (`night`) | `#121B2D` |
 | Línea secundaria (`teal`) | `#0E7C86` |
 

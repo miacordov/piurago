@@ -42,7 +42,7 @@ MVC + DAO + SOLID + TDD. Capas: controller → service (interfaces + impl) → r
 ## Frontend (Flutter)
 - Proyecto en frontend/ (web y Android). Ejecutar: cd frontend && flutter run -d chrome. Revisar: flutter analyze y flutter test.
 - Referencia visual: docs/diseno/guia-visual.md y docs/diseno/capturas/. El prototipo de Lovable (repo piura-route-buddy) es solo diseño: no se reutiliza su código.
-- Color primario: #342EC1 con acento ámbar #F5A524. Fuente: Plus Jakarta Sans, incluida en frontend/assets/fonts (licencia OFL); decidido en el rediseño de 2026-11.
+- Color primario: #3B5BDB (azul índigo; antes #342EC1) con acento ámbar #F5A524. Fuente: Plus Jakarta Sans, incluida en frontend/assets/fonts (licencia OFL); decidido en el rediseño de 2026-11.
 - Mientras no haya paraderos reales, la app usa un repositorio de datos de prueba intercambiable con el real.
 - Backend local: http://localhost:8080 (en el emulador de Android: http://10.0.2.2:8080).
 
