@@ -38,10 +38,10 @@ void main() {
     expect(find.text('Contraseña'), findsOneWidget);
     expect(find.text('Regístrate aquí'), findsOneWidget);
     expect(find.text('Continuar como pasajero anónimo'), findsOneWidget);
-    expect(find.text('Rutas en tiempo real'), findsOneWidget);
+    expect(find.text('Buses en vivo'), findsOneWidget);
   });
 
-  testWidgets('en el celular el login oculta la ilustración', (tester) async {
+  testWidgets('en el celular el login oculta los beneficios', (tester) async {
     fijarPantalla(tester, celular);
     await abrirApp(tester);
 
@@ -50,7 +50,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Inicia sesión'), findsOneWidget);
-    expect(find.text('Rutas en tiempo real'), findsNothing);
+    expect(find.text('Buses en vivo'), findsNothing);
   });
 
   testWidgets('no avanza si el correo o la contraseña son inválidos', (

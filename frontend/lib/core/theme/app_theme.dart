@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 import 'app_styles.dart';
+import 'app_text.dart';
 
 class AppTheme {
   AppTheme._();
@@ -22,7 +23,7 @@ class AppTheme {
     const radio16 = BorderRadius.all(Radius.circular(16));
     return ThemeData(
       // Moderna y cálida: geométrica, con curvas suaves (ver guia-visual.md).
-      fontFamily: 'PlusJakartaSans',
+      fontFamily: fuenteApp,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       filledButtonTheme: FilledButtonThemeData(style: appFilledButtonStyle()),
@@ -32,7 +33,10 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: fuenteApp,
+            fontWeight: FontWeight.w700,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

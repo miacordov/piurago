@@ -105,8 +105,36 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('BIENVENIDO A PIURAGO', style: AppText.eyebrow),
-            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.accentTile,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.waving_hand_rounded,
+                    size: 14,
+                    color: AppColors.accentText,
+                  ),
+                  SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'BIENVENIDO A PIURAGO',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.0,
+                        color: AppColors.accentText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             Text(
               _registrando ? 'Crea tu cuenta' : 'Inicia sesión',
               style: AppText.title,
@@ -233,10 +261,51 @@ class _LoginPageState extends State<LoginPage> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        const Icon(Icons.chevron_right, size: 18),
+                        const SizedBox(width: 10),
+                        // La flecha en un círculo, como en las apps de viaje.
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                          ),
+                        ),
                       ],
                     ),
+            ),
+            const SizedBox(height: 18),
+            const Row(
+              children: [
+                Expanded(child: Divider(color: AppColors.border)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'o',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+                Expanded(child: Divider(color: AppColors.border)),
+              ],
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: _enviando ? null : _continuarComoAnonimo,
+              style: appOutlinedButtonStyle(),
+              icon: const Icon(Icons.person_outline_rounded, size: 20),
+              // Con letra grande el texto baja de línea en vez de desbordarse.
+              label: const Text(
+                'Continuar como pasajero anónimo',
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 20),
             Center(
@@ -265,17 +334,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _enviando ? null : _continuarComoAnonimo,
-              style: appOutlinedButtonStyle(),
-              icon: const Icon(Icons.person_outline_rounded, size: 20),
-              // Con letra grande el texto baja de línea en vez de desbordarse.
-              label: const Text(
-                'Continuar como pasajero anónimo',
-                textAlign: TextAlign.center,
               ),
             ),
           ],

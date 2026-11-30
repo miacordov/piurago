@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_text.dart';
 
 const _radioCampo = BorderRadius.all(Radius.circular(16));
 
@@ -51,7 +52,11 @@ ButtonStyle appFilledButtonStyle() {
     minimumSize: const Size.fromHeight(52),
     elevation: 6,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+    textStyle: const TextStyle(
+      fontFamily: fuenteApp,
+      fontSize: 15,
+      fontWeight: FontWeight.w800,
+    ),
   ).copyWith(shadowColor: _sombraIndigo());
 }
 
@@ -63,7 +68,11 @@ ButtonStyle appAccentButtonStyle() {
     minimumSize: const Size(0, 48),
     padding: const EdgeInsets.symmetric(horizontal: 18),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+    textStyle: const TextStyle(
+      fontFamily: fuenteApp,
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+    ),
   );
 }
 
@@ -75,7 +84,11 @@ ButtonStyle appCompactButtonStyle() {
     minimumSize: const Size(0, 40),
     padding: const EdgeInsets.symmetric(horizontal: 16),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+    textStyle: const TextStyle(
+      fontFamily: fuenteApp,
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+    ),
   );
 }
 
@@ -87,7 +100,11 @@ ButtonStyle appOutlinedButtonStyle() {
     backgroundColor: AppColors.surface,
     side: const BorderSide(color: AppColors.border, width: 1.5),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+    textStyle: const TextStyle(
+      fontFamily: fuenteApp,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+    ),
   );
 }
 
