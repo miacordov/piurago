@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -49,5 +50,17 @@ void main() {
         tema.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
     expect(borde.borderRadius.topLeft.x, 16);
     expect(tema.colorScheme.tertiary, AppColors.accent);
+  });
+
+  test('la fuente es Plus Jakarta Sans y viaja dentro de la app', () {
+    expect(AppTheme.light.textTheme.bodyMedium!.fontFamily, 'PlusJakartaSans');
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('family: PlusJakartaSans'));
+    for (final peso in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+      final archivo = 'assets/fonts/PlusJakartaSans-$peso.ttf';
+      expect(File(archivo).existsSync(), isTrue, reason: archivo);
+      expect(pubspec, contains(archivo));
+    }
+    expect(File('assets/fonts/OFL.txt').existsSync(), isTrue);
   });
 }
