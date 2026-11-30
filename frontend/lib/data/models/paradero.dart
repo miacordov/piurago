@@ -26,6 +26,10 @@ class Paradero {
   final double longitud;
   final int ordenSecuencial;
 
+  /// true si no es un paradero del backend sino un punto del recorrido
+  /// donde se puede tomar la combi (ver busqueda_viaje.dart).
+  bool get esPuntoDelRecorrido => false;
+
   /// Minutos hasta que llega la unidad a este paradero. El backend todavía no
   /// lo entrega por paradero, así que hoy solo viene en los datos de prueba.
   final int? etaMinutos;
