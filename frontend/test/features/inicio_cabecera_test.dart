@@ -5,7 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/core/theme/app_colors.dart';
-import 'package:piurago/features/inicio/cabecera_mapa.dart';
+import 'package:piurago/features/map/cabecera_mapa.dart';
 import 'package:piurago/features/map/ruta_map.dart';
 
 import 'inicio_page_test.dart' as inicio;
