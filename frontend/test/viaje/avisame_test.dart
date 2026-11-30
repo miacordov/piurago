@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piurago/data/models/paradero.dart';
 import 'package:piurago/data/models/eta.dart';
 import 'package:piurago/data/rutas_repository.dart';
 import 'package:piurago/features/viaje/avisame.dart';
@@ -133,4 +134,26 @@ void main() {
     expect(a.ruta, isNull);
     expect(fuente.pedidos, isEmpty);
   });
+
+  test(
+    'con un punto del recorrido pide el ETA de la línea, sin paradero',
+    () async {
+      final fuente = EtaFalso([9]);
+      const punto = Paradero(
+        idParadero: -100042,
+        nombre: 'la esquina cerca de Open Plaza',
+        latitud: -5.18171,
+        longitud: -80.62217,
+        ordenSecuencial: 42,
+        esPuntoDelRecorrido: true,
+      );
+      final a = avisame(fuente)
+        ..iniciar(ruta: rutasPrueba[0], paradero: punto, minutos: 5);
+      addTearDown(a.dispose);
+
+      await a.revisar();
+
+      expect(fuente.pedidos, [(rutasPrueba[0].idRuta, null)]);
+    },
+  );
 }

@@ -462,8 +462,8 @@ class PlanificadorViaje extends ChangeNotifier {
     aviso(
       TramoTerminado(
         idRuta: tramo.ruta.idRuta,
-        idParaderoSubida: tramo.sube.idParadero,
-        idParaderoBajada: tramo.baja.idParadero,
+        idParaderoSubida: tramo.sube.idEnElBackend,
+        idParaderoBajada: tramo.baja.idEnElBackend,
         partida: _origen,
         llegada: _destino,
         minutos: minutos < 1 ? 1 : minutos,

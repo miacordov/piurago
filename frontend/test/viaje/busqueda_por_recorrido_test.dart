@@ -114,4 +114,89 @@ void main() {
     );
     expect(p.esPuntoDelRecorrido, isFalse);
   });
+
+  test('con recorrido, solo sirven los paraderos que están sobre él', () async {
+    final (rutas, paraderos, trazados) = await datosReales();
+
+    final opciones = buscarOpciones(
+      origen: santaAna,
+      destino: openPlaza,
+      rutas: rutas,
+      paraderos: paraderos,
+      trazados: trazados,
+    ).opciones;
+
+    for (final o in opciones) {
+      for (final t in o.tramos) {
+        if ((trazados[t.ruta.idRuta] ?? const []).isEmpty) continue;
+        expect(
+          t.metrosPorTrazado,
+          isNotNull,
+          reason: '${t.ruta.codigo} baja en ${t.baja.nombre}',
+        );
+      }
+    }
+  });
+
+  test('no ofrece dar la vuelta entera a la línea', () async {
+    final (rutas, paraderos, trazados) = await datosReales();
+
+    final opciones = buscarOpciones(
+      origen: const LatLng(-5.1700, -80.6230),
+      destino: const LatLng(-5.1820, -80.6750),
+      rutas: rutas,
+      paraderos: paraderos,
+      trazados: trazados,
+    ).opciones;
+
+    for (final o in opciones) {
+      for (final t in o.tramos) {
+        final recta = distanciaMetros(posicionDe(t.sube), posicionDe(t.baja));
+        expect(
+          t.metrosPorTrazado ?? 0,
+          lessThanOrEqualTo(recta * factorDesvioMaximo + desvioExtraMetros),
+          reason: '${t.ruta.codigo}: ${t.sube.nombre} → ${t.baja.nombre}',
+        );
+      }
+    }
+  });
+
+  test(
+    'si nada llega cerca, ofrece un transbordo con caminata larga',
+    () async {
+      final (rutas, paraderos, trazados) = await datosReales();
+
+      final r = buscarOpciones(
+        origen: const LatLng(-5.26549, -80.67607), // Plaza de Armas de Catacaos
+        destino: const LatLng(-5.1960, -80.6000), // Castilla
+        rutas: rutas,
+        paraderos: paraderos,
+        trazados: trazados,
+      );
+
+      expect(r.opciones, isNotEmpty);
+      expect(r.caminataLarga, isTrue);
+      expect(r.opciones.first.segundoTramo, isNotNull);
+    },
+  );
+
+  test('al backend solo se le manda el id de un paradero real', () {
+    const real = Paradero(
+      idParadero: 12,
+      nombre: 'Open Plaza',
+      latitud: -5.18171,
+      longitud: -80.62217,
+      ordenSecuencial: 1,
+    );
+    const punto = Paradero(
+      idParadero: -400123,
+      nombre: 'la esquina cerca de Open Plaza',
+      latitud: -5.18171,
+      longitud: -80.62217,
+      ordenSecuencial: 123,
+      esPuntoDelRecorrido: true,
+    );
+    expect(real.idEnElBackend, 12);
+    expect(punto.idEnElBackend, isNull);
+  });
 }

@@ -117,7 +117,7 @@ class Avisame extends ChangeNotifier {
     final turno = _turno;
     Eta? eta;
     try {
-      eta = await fuente.eta(ruta.idRuta, idParadero: paradero.idParadero);
+      eta = await fuente.eta(ruta.idRuta, idParadero: paradero.idEnElBackend);
     } catch (_) {
       eta = null;
     }

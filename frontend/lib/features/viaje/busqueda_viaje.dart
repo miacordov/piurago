@@ -44,10 +44,6 @@ const velocidadBusMaximaKmh = 40.0;
 /// en promedio un 30 % mayor que la línea recta (entre 25 y 40 %).
 const factorCaminata = 1.3;
 
-/// Paraderos más cercanos al origen y al destino que se prueban por línea
-/// para elegir el mejor par (subida, bajada).
-const paraderosCandidatos = 3;
-
 /// Con menos opciones directas que esto se buscan también transbordos.
 const opcionesDirectasSuficientes = 3;
 
@@ -499,6 +495,12 @@ ResultadoBusqueda buscarOpciones({
   if (distanciaMetros(origen, destino) < distanciaParaCaminarMetros) {
     return const ResultadoBusqueda([], muyCerca: true);
   }
+  // Lugares conocidos de todas las líneas: dan nombre a los puntos del
+  // recorrido.
+  final lugares = {
+    for (final lista in paraderos.values)
+      for (final p in lista) p.nombre: p,
+  }.values.toList();
   final lineas = [
     for (final ruta in rutas)
       if (ruta.activa && (paraderos[ruta.idRuta]?.length ?? 0) >= 2)
@@ -507,6 +509,7 @@ ResultadoBusqueda buscarOpciones({
           paraderos[ruta.idRuta]!,
           trazados[ruta.idRuta] ?? const <LatLng>[],
           velocidades?.deRuta(ruta),
+          lugares: lugares,
         ),
   ];
   bool fuera(Ruta ruta) => ahora != null && enServicio(ruta, ahora) == false;
@@ -530,7 +533,21 @@ ResultadoBusqueda buscarOpciones({
             )
             case final o?)
           o._copia(eta: null, caminataLarga: true),
-    ]..sort(compararOpciones);
+    ];
+    // Ni así: un transbordo con caminata larga.
+    if (largas.isEmpty) {
+      largas.addAll([
+        for (final o in _conTransbordo(
+          lineas,
+          origen,
+          destino,
+          fuera,
+          caminataMaxima: caminataLargaMaximaMetros,
+        ))
+          o._copia(eta: null, caminataLarga: true),
+      ]);
+    }
+    largas.sort(compararOpciones);
     return ResultadoBusqueda(largas, caminataLarga: largas.isNotEmpty);
   }
   opciones.sort(compararOpciones);
@@ -541,27 +558,151 @@ ResultadoBusqueda buscarOpciones({
 /// [factorCaminata].
 double metrosAPie(LatLng a, LatLng b) => distanciaMetros(a, b) * factorCaminata;
 
-/// Una línea preparada para la búsqueda: sus paraderos, el punto del
-/// trazado más cercano a cada uno y los metros acumulados del trazado (así
-/// el tramo en bus entre dos paraderos se mide sin recorrer el trazado).
+/// Cada cuántos metros del recorrido hay un punto donde tomar la combi (en
+/// Piura la combi para donde se le hace la seña, no solo en los paraderos).
+const separacionPuntosMetros = 150.0;
+
+/// Un punto del recorrido a menos de esto de un paradero conocido no se
+/// agrega: se usa el paradero.
+const puntoJuntoAParaderoMetros = 60.0;
+
+/// Puntos (paraderos o del recorrido) más cercanos al origen y al destino
+/// que se prueban por línea para elegir el mejor par (subida, bajada).
+const puntosCandidatos = 12;
+
+/// Un lugar conocido a esto o menos da nombre a un punto del recorrido
+/// ("la esquina cerca de Open Plaza").
+const lugarParaNombrarMetros = 600.0;
+
+/// Un tramo en bus más largo que la línea recta por esto (más
+/// [desvioExtraMetros]) es dar la vuelta a la línea: no se ofrece.
+const factorDesvioMaximo = 2.5;
+const desvioExtraMetros = 1500.0;
+
+/// Densidad con la que se recorre el trazado para medir distancias.
+const _pasoTrazadoMetros = 50.0;
+
+/// El trazado con puntos cada [_pasoTrazadoMetros] como mucho: así el punto
+/// del trazado más cercano a un paradero está de verdad cerca.
+List<LatLng> _densificar(List<LatLng> trazado) {
+  if (trazado.length < 2) return trazado;
+  final denso = <LatLng>[trazado.first];
+  for (var i = 1; i < trazado.length; i++) {
+    final a = trazado[i - 1];
+    final b = trazado[i];
+    final partes = (distanciaMetros(a, b) / _pasoTrazadoMetros).ceil();
+    for (var k = 1; k <= partes; k++) {
+      final t = k / partes;
+      denso.add(
+        LatLng(
+          a.latitude + (b.latitude - a.latitude) * t,
+          a.longitude + (b.longitude - a.longitude) * t,
+        ),
+      );
+    }
+  }
+  return denso;
+}
+
+/// Una línea preparada para la búsqueda: sus paraderos conocidos, los
+/// puntos de su recorrido donde se puede tomar la combi, el punto del
+/// trazado más cercano a cada uno y los metros acumulados del trazado.
+///
+/// Con un recorrido de ida y vuelta (empieza y termina en el mismo lugar,
+/// como los de PiuraTransporta) se respeta el sentido: si la bajada queda
+/// "atrás" de la subida, el tramo da la vuelta completa.
 class _Linea {
-  _Linea(this.ruta, this.paraderos, this.trazado, this.velocidad) {
-    if (trazado.length >= 2) {
+  _Linea(
+    this.ruta,
+    this.reales,
+    List<LatLng> trazado,
+    this.velocidad, {
+    List<Paradero> lugares = const [],
+  }) : trazado = _densificar(trazado) {
+    if (this.trazado.length >= 2) {
       var suma = 0.0;
       _acumulado.add(0);
-      for (var i = 1; i < trazado.length; i++) {
-        suma += distanciaMetros(trazado[i - 1], trazado[i]);
+      for (var i = 1; i < this.trazado.length; i++) {
+        suma += distanciaMetros(this.trazado[i - 1], this.trazado[i]);
         _acumulado.add(suma);
       }
+      idaYVuelta =
+          suma > 5000 &&
+          distanciaMetros(this.trazado.first, this.trazado.last) < 1500;
+      var lejos = 0.0;
+      for (final (i, q) in this.trazado.indexed) {
+        final d = distanciaMetros(this.trazado.first, q);
+        if (d > lejos) {
+          lejos = d;
+          _vuelta = i;
+        }
+      }
     }
+    // Con recorrido, solo sirven los paraderos que están sobre él.
+    paraderos = [
+      for (final p in reales)
+        if (_acumulado.isEmpty || indiceEnTrazado(p) != null) p,
+      ..._puntosDelRecorrido(lugares),
+    ];
   }
 
   final Ruta ruta;
-  final List<Paradero> paraderos;
+
+  /// Paraderos conocidos (del backend o de los datos locales).
+  final List<Paradero> reales;
+
+  /// Paraderos conocidos más los puntos del recorrido.
+  late final List<Paradero> paraderos;
   final List<LatLng> trazado;
   final VelocidadLinea? velocidad;
   final _acumulado = <double>[];
   final _indiceEnTrazado = <int, int?>{};
+  bool idaYVuelta = false;
+
+  /// Índice del punto más lejano del inicio: ahí la combi da la vuelta.
+  int _vuelta = 0;
+
+  List<Paradero> _puntosDelRecorrido(List<Paradero> lugares) {
+    if (_acumulado.isEmpty) return const [];
+    final puntos = <Paradero>[];
+    var siguiente = 0.0;
+    for (final (i, q) in trazado.indexed) {
+      if (_acumulado[i] < siguiente) continue;
+      siguiente = _acumulado[i] + separacionPuntosMetros;
+      final junto = reales.any(
+        (p) => distanciaMetros(posicionDe(p), q) < puntoJuntoAParaderoMetros,
+      );
+      if (junto) continue;
+      final id = -(ruta.idRuta * 100000 + i);
+      _indiceEnTrazado[id] = i;
+      puntos.add(
+        Paradero(
+          idParadero: id,
+          nombre: _nombreDelPunto(q, lugares),
+          latitud: q.latitude,
+          longitud: q.longitude,
+          ordenSecuencial: i,
+          esPuntoDelRecorrido: true,
+        ),
+      );
+    }
+    return puntos;
+  }
+
+  String _nombreDelPunto(LatLng q, List<Paradero> lugares) {
+    Paradero? cerca;
+    var mejor = lugarParaNombrarMetros;
+    for (final l in lugares) {
+      final d = distanciaMetros(q, posicionDe(l));
+      if (d <= mejor) {
+        mejor = d;
+        cerca = l;
+      }
+    }
+    return cerca == null
+        ? 'un punto del recorrido de la ${ruta.codigo ?? ruta.nombre}'
+        : 'la esquina cerca de ${cerca.nombre}';
+  }
 
   /// Índice del punto del trazado más cercano a [p], o null si no hay
   /// trazado o queda a más de [paraderoFueraDelTrazadoMetros].
@@ -582,34 +723,89 @@ class _Linea {
       });
 
   /// Metros sobre el trazado entre dos paraderos (ver [metrosSobreTrazado]).
+  /// En un recorrido de ida y vuelta va siempre hacia adelante.
   double? metrosPorTrazado(Paradero a, Paradero b) {
     final i = indiceEnTrazado(a);
     final j = indiceEnTrazado(b);
     if (i == null || j == null) return null;
-    return (_acumulado[j] - _acumulado[i]).abs();
+    if (!idaYVuelta) return (_acumulado[j] - _acumulado[i]).abs();
+    return j >= i
+        ? _acumulado[j] - _acumulado[i]
+        : _acumulado.last - _acumulado[i] + _acumulado[j];
   }
 
-  /// Terminal hacia el que va la combi de [sube] a [baja]. Con trazado
-  /// oficial manda el trazado (va del inicio al final de la línea); sin él,
-  /// el orden de los paraderos. Los trazados oficiales son de un solo
-  /// sentido, así que un viaje "al revés" es la vuelta, no un error.
+  /// true si ir de [a] a [b] en esta línea es un desvío enorme (por ejemplo,
+  /// dar la vuelta entera) comparado con la distancia en línea recta.
+  bool esDesvio(Paradero a, Paradero b) {
+    final metros = metrosPorTrazado(a, b);
+    if (metros == null) return false;
+    final recta = distanciaMetros(posicionDe(a), posicionDe(b));
+    return metros > recta * factorDesvioMaximo + desvioExtraMetros;
+  }
+
+  /// Terminal hacia el que va la combi de [sube] a [baja]. En un recorrido
+  /// de ida y vuelta, antes de la vuelta va hacia el final de la línea. Los
+  /// trazados oficiales son de un solo sentido, así que un viaje "al revés"
+  /// es la vuelta, no un error; sin trazado, manda el orden de los
+  /// paraderos.
   String? haciaDonde(Paradero sube, Paradero baja) {
     final i = indiceEnTrazado(sube);
     final j = indiceEnTrazado(baja);
+    if (idaYVuelta && i != null) {
+      return i < _vuelta ? ruta.puntoFinal : ruta.puntoInicio;
+    }
     final haciaElFinal = i != null && j != null && i != j
         ? i < j
         : sube.ordenSecuencial <= baja.ordenSecuencial;
     return haciaElFinal ? ruta.puntoFinal : ruta.puntoInicio;
   }
 
+  /// El paradero conocido más cercano a un punto del recorrido; el mismo si
+  /// ya es un paradero conocido.
+  Paradero _real(Paradero p) {
+    if (!p.esPuntoDelRecorrido || reales.isEmpty) return p;
+    return reales.reduce(
+      (a, b) =>
+          distanciaMetros(posicionDe(a), posicionDe(p)) <=
+              distanciaMetros(posicionDe(b), posicionDe(p))
+          ? a
+          : b,
+    );
+  }
+
+  /// Paraderos conocidos por los que pasa la combi entre [sube] y [baja].
+  List<Paradero> _intermedios(Paradero sube, Paradero baja) {
+    if (!sube.esPuntoDelRecorrido && !baja.esPuntoDelRecorrido) {
+      return paraderosEntre(reales, sube, baja);
+    }
+    final i = indiceEnTrazado(sube);
+    final j = indiceEnTrazado(baja);
+    if (i == null || j == null) return const [];
+    final daLaVuelta = idaYVuelta && j < i;
+    bool entre(int k) =>
+        daLaVuelta ? k > i || k < j : k > math.min(i, j) && k < math.max(i, j);
+    int orden(int k) => daLaVuelta && k < j ? k + trazado.length : k;
+    final conIndice = [
+      for (final p in reales)
+        if (indiceEnTrazado(p) case final k? when entre(k)) (p, k),
+    ]..sort((a, b) => orden(a.$2).compareTo(orden(b.$2)));
+    final lista = [for (final (p, _) in conIndice) p];
+    return !idaYVuelta && j < i ? lista.reversed.toList() : lista;
+  }
+
   TramoBus tramo(Paradero sube, Paradero baja) {
-    final trafico = _traficoDelViaje(velocidad, paraderos, sube, baja);
+    final trafico = _traficoDelViaje(
+      velocidad,
+      reales,
+      _real(sube),
+      _real(baja),
+    );
     return TramoBus(
       ruta: ruta,
       sube: sube,
       baja: baja,
       metrosPorTrazado: metrosPorTrazado(sube, baja),
-      paraderosIntermedios: paraderosEntre(paraderos, sube, baja),
+      paraderosIntermedios: _intermedios(sube, baja),
       haciaDonde: haciaDonde(sube, baja),
       velocidadKmh: trafico?.kmh,
       nivelTrafico: trafico?.nivel,
@@ -617,16 +813,15 @@ class _Linea {
     );
   }
 
-  /// Los [paraderosCandidatos] paraderos más cercanos a [punto] a los que
-  /// se llega caminando [maximo] metros o menos, con esa caminata.
+  /// Los [puntosCandidatos] puntos más cercanos a [punto] a los que se llega
+  /// caminando [maximo] metros o menos, con esa caminata.
   List<(Paradero, double)> cercanos(LatLng punto, double maximo) {
     final candidatos = [
-      for (final p in paraderos) (p, metrosAPie(punto, posicionDe(p))),
+      for (final p in paraderos)
+        if (metrosAPie(punto, posicionDe(p)) case final m when m <= maximo)
+          (p, m),
     ]..sort((a, b) => a.$2.compareTo(b.$2));
-    return [
-      for (final c in candidatos.take(paraderosCandidatos))
-        if (c.$2 <= maximo) c,
-    ];
+    return candidatos.take(puntosCandidatos).toList();
   }
 }
 
@@ -655,7 +850,7 @@ OpcionViaje _opcion(
   metrosTransbordo: metrosTransbordo,
 );
 
-/// El mejor par (sube, baja) de la línea entre los [paraderosCandidatos]
+/// El mejor par (sube, baja) de la línea entre los [puntosCandidatos]
 /// más cercanos al origen y al destino: el que minimiza caminata más bus.
 OpcionViaje? _mejorDirecta(
   _Linea linea,
@@ -673,6 +868,7 @@ OpcionViaje? _mejorDirecta(
       caminataMaxima,
     )) {
       if (sube.idParadero == baja.idParadero) continue;
+      if (linea.esDesvio(sube, baja)) continue;
       final o = _opcion(
         linea.tramo(sube, baja),
         metrosSubida: metrosSubida,
@@ -732,15 +928,14 @@ List<OpcionViaje> _conTransbordo(
   List<_Linea> lineas,
   LatLng origen,
   LatLng destino,
-  bool Function(Ruta) fueraDeHorario,
-) {
+  bool Function(Ruta) fueraDeHorario, {
+  double caminataMaxima = caminataMaximaMetros,
+}) {
   final subidas = <_Linea, (Paradero, double)>{
-    for (final l in lineas)
-      l: ?l.cercanos(origen, caminataMaximaMetros).firstOrNull,
+    for (final l in lineas) l: ?l.cercanos(origen, caminataMaxima).firstOrNull,
   };
   final bajadas = <_Linea, (Paradero, double)>{
-    for (final l in lineas)
-      l: ?l.cercanos(destino, caminataMaximaMetros).firstOrNull,
+    for (final l in lineas) l: ?l.cercanos(destino, caminataMaxima).firstOrNull,
   };
   if (subidas.isEmpty || bajadas.isEmpty) return const [];
   final indice = _IndiceParaderos([
@@ -752,10 +947,12 @@ List<OpcionViaje> _conTransbordo(
   for (final MapEntry(key: a, value: (sube, metrosSubida)) in subidas.entries) {
     for (final bajaA in a.paraderos) {
       if (bajaA.idParadero == sube.idParadero) continue;
+      if (a.esDesvio(sube, bajaA)) continue;
       for (final (b, subeB) in indice.cerca(posicionDe(bajaA))) {
         if (identical(a, b)) continue;
         final (bajaB, metrosBajada) = bajadas[b]!;
         if (subeB.idParadero == bajaB.idParadero) continue;
+        if (b.esDesvio(subeB, bajaB)) continue;
         final o = _opcion(
           a.tramo(sube, bajaA),
           metrosSubida: metrosSubida,
