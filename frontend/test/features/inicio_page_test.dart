@@ -217,7 +217,7 @@ void main() {
     tester,
   ) async {
     await abrir(tester, tamano: escritorio);
-    await tester.tap(find.byKey(const ValueKey('seccion-Líneas')));
+    await tester.tap(find.byKey(const ValueKey('seccion-Mapa')));
     await tester.pumpAndSettle();
 
     expect(find.byType(TopBar), findsOneWidget);
