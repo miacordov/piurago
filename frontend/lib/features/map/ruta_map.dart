@@ -458,7 +458,7 @@ class _AvisoUbicacion extends StatelessWidget {
                                 padding: EdgeInsets.zero,
                                 visualDensity: VisualDensity.compact,
                               ),
-                              child: const Text('Activar ubicación'),
+                              child: Text(ubicacion.textoBotonAviso),
                             ),
                         ],
                       ),

@@ -43,6 +43,7 @@ class UbicacionUsuario extends ChangeNotifier {
   LatLng? _centroPendiente;
   bool _mostrarAviso = false;
   bool _fueraDePiura = false;
+  bool _sinPosicion = false;
   bool _centrarAlLlegar = false;
   bool _descartado = false;
   StreamSubscription<PosicionUsuario>? _suscripcion;
@@ -75,7 +76,17 @@ class UbicacionUsuario extends ChangeNotifier {
       !(_servicio.esWeb &&
           _estado == EstadoPermisoUbicacion.denegadoParaSiempre);
 
-  String get mensajeAviso => _fueraDePiura
+  /// Texto del botón del aviso.
+  String get textoBotonAviso =>
+      _sinPosicion && !_fueraDePiura ? 'Reintentar' : 'Activar ubicación';
+
+  String get mensajeAviso => _sinPosicion && !_fueraDePiura
+      ? _servicio.esWeb
+            ? 'No pudimos obtener tu ubicación. Revisa que la ubicación del '
+                  'equipo esté activada e inténtalo de nuevo.'
+            : 'No pudimos obtener tu ubicación. Revisa que el GPS tenga señal '
+                  'e inténtalo de nuevo.'
+      : _fueraDePiura
       ? _servicio.esWeb
             ? 'Tu ubicación aparece fuera de Piura. En una computadora el '
                   'navegador la calcula por la red y puede equivocarse; en el '
@@ -124,7 +135,8 @@ class UbicacionUsuario extends ChangeNotifier {
         case EstadoPermisoUbicacion.denegado || null:
           await miUbicacion();
         case EstadoPermisoUbicacion.concedido:
-          break;
+          // Con permiso pero sin posición: se vuelve a intentar.
+          await miUbicacion();
       }
     } catch (_) {
       // Sin ajustes que abrir: el aviso queda como está.
@@ -194,8 +206,9 @@ class UbicacionUsuario extends ChangeNotifier {
               _notificar();
               return;
             }
-            if (_fueraDePiura) {
+            if (_fueraDePiura || _sinPosicion) {
               _fueraDePiura = false;
+              _sinPosicion = false;
               _mostrarAviso = false;
             }
             _posicion = posicion;
@@ -206,7 +219,16 @@ class UbicacionUsuario extends ChangeNotifier {
             _notificar();
           },
           // Sin señal: el marcador se queda en la última posición conocida.
-          onError: (Object _) {},
+          // Si todavía no hubo ninguna, se avisa y el botón reintenta.
+          onError: (Object _) {
+            if (_posicion != null) return;
+            _sinPosicion = true;
+            _mostrarAviso = true;
+            _centrarAlLlegar = true;
+            _suscripcion?.cancel();
+            _suscripcion = null;
+            _notificar();
+          },
           // El stream terminó: el próximo "Mi ubicación" se vuelve a suscribir.
           onDone: () => _suscripcion = null,
         );
