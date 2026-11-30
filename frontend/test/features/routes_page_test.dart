@@ -318,7 +318,13 @@ void main() {
     fijarPantalla(tester, celular);
     await abrir(tester, _RepositorioConEta());
 
+    await tester.scrollUntilVisible(
+      find.text('~7 min'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('~7 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   group('aviso "Modo demostración"', () {

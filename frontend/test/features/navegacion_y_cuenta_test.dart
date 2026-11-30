@@ -156,6 +156,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      // Que la tarjeta no quede debajo de la barra de navegación.
+      await Scrollable.ensureVisible(tester.element(tarjeta), alignment: 0.3);
+      await tester.pumpAndSettle();
       await tester.tap(tarjeta);
       await tester.pumpAndSettle();
 

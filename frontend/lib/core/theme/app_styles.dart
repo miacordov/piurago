@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Campo de texto con el estilo de PiuraGo (alto de 48 px, borde de 8 px).
+const _radioCampo = BorderRadius.all(Radius.circular(16));
+
+/// Campo de texto con el estilo de PiuraGo (alto de 52 px, radio de 16 px).
 InputDecoration appInputDecoration({
   required String hint,
   required IconData icon,
@@ -11,38 +13,55 @@ InputDecoration appInputDecoration({
   return InputDecoration(
     hintText: hint,
     hintStyle: const TextStyle(fontSize: 14, color: AppColors.textMuted),
-    prefixIcon: Icon(icon, size: 18, color: AppColors.textMuted),
+    prefixIcon: Icon(icon, size: 20, color: AppColors.textMuted),
     filled: true,
     fillColor: fill,
     hoverColor: Colors.transparent,
-    contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+    contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
     enabledBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
-      borderSide: BorderSide(color: AppColors.border),
+      borderRadius: _radioCampo,
+      borderSide: BorderSide(color: Colors.transparent),
     ),
     focusedBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderRadius: _radioCampo,
       borderSide: BorderSide(color: AppColors.primary, width: 1.5),
     ),
     errorBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderRadius: _radioCampo,
       borderSide: BorderSide(color: AppColors.danger),
     ),
     focusedErrorBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderRadius: _radioCampo,
       borderSide: BorderSide(color: AppColors.danger, width: 1.5),
     ),
   );
 }
 
-/// Botón principal: ocupa todo el ancho disponible y mide 48 px de alto.
+/// Sombra teñida de índigo para los botones principales.
+WidgetStateProperty<Color?> _sombraIndigo() =>
+    const WidgetStatePropertyAll(Color(0x55342EC1));
+
+/// Botón principal: todo el ancho, 52 px de alto, radio de 16 px.
 ButtonStyle appFilledButtonStyle() {
   return FilledButton.styleFrom(
     backgroundColor: AppColors.primary,
     foregroundColor: Colors.white,
-    minimumSize: const Size.fromHeight(48),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+    minimumSize: const Size.fromHeight(52),
+    elevation: 6,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+  ).copyWith(shadowColor: _sombraIndigo());
+}
+
+/// Botón ámbar para la acción que debe llamar la atención ("Ir ahora").
+ButtonStyle appAccentButtonStyle() {
+  return FilledButton.styleFrom(
+    backgroundColor: AppColors.accent,
+    foregroundColor: AppColors.onAccent,
+    minimumSize: const Size(0, 48),
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
   );
 }
 
@@ -51,20 +70,60 @@ ButtonStyle appCompactButtonStyle() {
   return FilledButton.styleFrom(
     backgroundColor: AppColors.primary,
     foregroundColor: Colors.white,
-    minimumSize: const Size(0, 36),
-    padding: const EdgeInsets.symmetric(horizontal: 14),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+    minimumSize: const Size(0, 40),
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
   );
 }
 
-/// Botón secundario: fondo claro con borde, del mismo alto que el principal.
+/// Botón secundario: blanco con borde, del mismo alto que el principal.
 ButtonStyle appOutlinedButtonStyle() {
   return OutlinedButton.styleFrom(
-    minimumSize: const Size.fromHeight(48),
+    minimumSize: const Size.fromHeight(52),
     foregroundColor: AppColors.text,
-    backgroundColor: AppColors.background,
-    side: const BorderSide(color: AppColors.secondaryBorder),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    backgroundColor: AppColors.surface,
+    side: const BorderSide(color: AppColors.border, width: 1.5),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
   );
+}
+
+/// Sombra suave de las tarjetas blancas.
+const sombraTarjeta = [
+  BoxShadow(color: Color(0x0F121B2D), blurRadius: 14, offset: Offset(0, 4)),
+];
+
+/// Sombra de los elementos que flotan (buscador, barra inferior).
+const sombraFlotante = [
+  BoxShadow(color: Color(0x291A166E), blurRadius: 34, offset: Offset(0, 14)),
+];
+
+/// Baldosa redondeada con un ícono dentro, como en las apps de viaje.
+class BaldosaIcono extends StatelessWidget {
+  const BaldosaIcono({
+    super.key,
+    required this.icono,
+    required this.fondo,
+    required this.color,
+    this.tamano = 46,
+  });
+
+  final IconData icono;
+  final Color fondo;
+  final Color color;
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: tamano,
+      height: tamano,
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(tamano / 3),
+      ),
+      child: Icon(icono, size: tamano * 0.48, color: color),
+    );
+  }
 }

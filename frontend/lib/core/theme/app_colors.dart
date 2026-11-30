@@ -6,6 +6,25 @@ class AppColors {
 
   static const primary = Color(0xFF342EC1);
   static const primarySoft = Color(0xFFCEE1FC);
+
+  /// Índigo más oscuro, para el toque y los enlaces.
+  static const primaryDark = Color(0xFF221D8F);
+
+  /// Tinte lila para baldosas de íconos índigo.
+  static const indigoTile = Color(0xFFE4E2FA);
+
+  /// Ámbar Piura: complementario dividido del índigo. Va poco y con texto
+  /// oscuro encima (el blanco no llega al contraste mínimo).
+  static const accent = Color(0xFFF5A524);
+  static const onAccent = Color(0xFF121B2D);
+  static const accentTile = Color(0xFFFFF1D6);
+  static const accentText = Color(0xFF7A4800);
+
+  /// Fondo oscuro de tarjetas destacadas (Mi trayecto, viaje en curso).
+  static const night = Color(0xFF121B2D);
+
+  /// Verde azulado para líneas secundarias.
+  static const teal = Color(0xFF0E7C86);
   static const background = Color(0xFFEFF5FD);
   static const surface = Color(0xFFFFFFFF);
   static const text = Color(0xFF121B2D);
