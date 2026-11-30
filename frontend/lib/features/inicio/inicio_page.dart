@@ -12,7 +12,6 @@ import '../../data/viajes/mi_mes.dart';
 import '../../data/viajes/mi_trayecto.dart';
 import '../shell/app_shell.dart';
 import '../shell/navegacion_app.dart';
-import '../shell/shell_scaffold.dart';
 import '../viaje/mis_insignias.dart';
 import '../viaje/tu_mes.dart';
 
@@ -94,8 +93,6 @@ class _InicioPageState extends State<InicioPage> {
   Widget build(BuildContext context) {
     final auth = AlcanceCuenta.of(context);
     final registrado = auth != null && auth.esRegistrado;
-    final escritorio =
-        MediaQuery.sizeOf(context).width >= ShellScaffold.anchoMinimoEscritorio;
     return ColoredBox(
       color: AppColors.background,
       child: ListView(
@@ -105,7 +102,7 @@ class _InicioPageState extends State<InicioPage> {
           _Encabezado(
             saludo: saludoPara(widget.reloj()),
             nombre: registrado ? nombreDesdeCorreo(auth.emailActual ?? '') : '',
-            conAvatar: !escritorio,
+            conAvatar: true,
             mostrarMapa: widget.mostrarMapa,
             ubicacion: widget.ubicacion,
           ),
@@ -254,22 +251,11 @@ class _Encabezado extends StatelessWidget {
                 ),
               ),
             ),
-            // Atribución de OpenStreetMap, sobre una pastilla oscura para
-            // que se lea aunque pase la línea por detrás.
+            // Atribución de OpenStreetMap: obligatoria, pero plegable.
             Positioned(
               right: 12,
               bottom: 6,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: coloresDegradadoCabecera.$2,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  '© OpenStreetMap',
-                  style: TextStyle(fontSize: 10, color: Colors.white),
-                ),
-              ),
+              child: AtribucionOsm(recogerSola: mostrarMapa),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(20, arriba + 22, 12, 26),

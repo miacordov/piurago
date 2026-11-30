@@ -34,7 +34,10 @@ class MarcoApp extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      TopBar(esDemostracion: esDemostracion),
+                      // Inicio lleva la cuenta en su cabecera, como en el
+                      // celular: sin la barra superior.
+                      if (seccion != SeccionApp.inicio)
+                        TopBar(esDemostracion: esDemostracion),
                       Expanded(child: child),
                     ],
                   ),
