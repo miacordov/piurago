@@ -672,10 +672,14 @@ El `idUsuario` de la respuesta siempre es el dueño del token. Si el cliente man
 
 Los parámetros de `recalcular` van **en la URL**, no en el cuerpo. Un anónimo recibe 403.
 
-**`GET /api/historico-congestion/resumen?franjaHoraria=MANANA_PICO&diaSemana=LUN`** (cualquier token). Es la congestión de la pantalla Congestión: nivel, velocidad y demora promedio de las **líneas con datos** en la franja, las cuatro franjas del día y hasta 5 tramos críticos. Además trae:
+**`GET /api/historico-congestion/resumen?franjaHoraria=MANANA_PICO&diaSemana=LUN`** (cualquier token, con **adelanto** para el anónimo: ver abajo). Es la congestión de la pantalla Congestión: nivel, velocidad y demora promedio de las **líneas con datos** en la franja, las cuatro franjas del día y hasta 5 tramos críticos. Además trae:
 - `viajes`: viajes compartidos en los últimos 28 días. No hay una entidad de viaje: se cuenta cada combinación distinta de pasajero + línea + día en `reporte_gps` (consulta nativa `ReporteGpsRepository.contarViajesDesde`). La app lo muestra como "Basado en N líneas y M viajes de los últimos 28 días".
 - `actualizadoEn`: hora de Lima del último recálculo completo (`recalcularTodas`, cada hora). Se guarda **en memoria**, sin columna nueva, así que es `null` desde que el servidor arranca hasta el primer recálculo; la app entonces no muestra "Actualizado hace…".
 - En cada tramo crítico: `idRuta`, `idParaderoDesde` e `idParaderoHasta`, para que la app abra Planificar viaje entre esos paraderos ("Ver alternativas").
+
+**Congestión con adelanto.** El anónimo ve la congestión **de ahora**: sin parámetros, o con la franja y el día que corren en Lima (`HistoricoCongestionService.esDeAhora`). Si pide otra franja u otro día, recibe **403** con `{"error": "Crea tu cuenta gratis para ver cómo estará más tarde"}` (`SoloRegistradosException`), y la app le muestra la invitación a registrarse. El registrado ve cualquier franja y día. `GET /exportar` (el Excel) también es solo para registrados: el anónimo recibe 403. La idea es que la app sirva desde el primer uso y que la cuenta dé **más**: cómo estará más tarde y el Excel.
+
+La franja y el día "de ahora" salen del reloj **de Lima**, también en el resumen: antes el resumen usaba la hora del servidor, y Render corre en UTC (a las 7:30 de Lima marcaba la franja de las 12:30).
 
 Con menos de 3 líneas con datos la app presenta el nivel como **referencial** (`lineasMinimasParaNivelGeneral`): el backend no cambia, solo cómo se lee.
 
@@ -764,6 +768,9 @@ Todo usuario necesita un token. La única forma de obtener uno es registrarse, h
 | `POST /api/reportes-gps`, `GET /api/reportes-gps/eta/{id}` | 401 | ✅ | ✅ |
 | `GET /api/historico-congestion/ruta/{id}` | 401 | ✅ | ✅ |
 | `GET /api/historico-congestion/velocidades` | 401 | ✅ | ✅ |
+| `GET /api/historico-congestion/resumen` (franja y día de ahora) | 401 | ✅ | ✅ |
+| `GET /api/historico-congestion/resumen` (otra franja u otro día) | 401 | **403** | ✅ |
+| `GET /api/historico-congestion/exportar` | 401 | **403** | ✅ |
 | `POST /api/historico-congestion/recalcular` | 401 | **403** | ✅ |
 | `GET /actuator/health` (y `/actuator/health/**`) | ✅ | ✅ | ✅ |
 | `GET /actuator/info` | 401 | ✅ | ✅ |

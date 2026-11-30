@@ -139,6 +139,8 @@ Backend: `GET /api/historico-congestion/resumen` (y `/exportar` para el Excel).
 - **Tramos críticos:** además de "Ver mapa" tienen "**Ver alternativas**", que abre Planificar viaje entre el paradero de inicio y el de fin del tramo. El ranking ya considera la congestión, así que aparecen otras líneas.
 - **Actualizar:** deslizar hacia abajo vuelve a pedir el resumen.
 
+**Congestión con adelanto** (sin cuenta): se ve todo lo de **ahora**, es decir el nivel, las barras del día, los tramos críticos, "Ver alternativas" y la pestaña de la franja en curso. Las otras franjas llevan un candado (ícono y, para el lector de pantalla, "Tarde 17-20h, requiere cuenta"). Al tocarlas, o al tocar "Exportar a Excel", se abre la **invitación a crear la cuenta** (`lib/features/auth/invitacion_cuenta.dart`): ícono de candado abierto, el beneficio ("Crea tu cuenta gratis para ver cómo estará más tarde" o "…para descargar la congestión en Excel"), "Es gratis y solo necesitas tu correo.", el botón "Crear cuenta gratis" (lleva al registro) y "Ahora no". Es una hoja inferior desplazable, para que entre con letra grande. Al iniciar sesión los candados desaparecen solos, porque la pantalla escucha la sesión.
+
 ## Planificar viaje ("¿A dónde vas?")
 
 Modo del panel del mapa que responde qué líneas tomar entre dos puntos. Código en `frontend/lib/features/viaje/`. El flujo toma como referencia el buscador de https://piuratransporta.com/: se pide primero el destino, se elige con un solo clic y la búsqueda corre sola.
