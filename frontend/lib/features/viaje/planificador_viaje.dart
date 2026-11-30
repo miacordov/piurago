@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../data/api/almacen_sesion.dart';
+import '../../data/viajes/historial_viajes.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/paradero.dart';
 import '../../data/models/ruta.dart';
@@ -149,6 +150,10 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Se llama una vez cada vez que aparece un aviso nuevo para bajarse (el
   /// mapa lo usa para vibrar y sonar).
   void Function(AvisoBajada aviso)? alAvisar;
+
+  /// Se llama al bajarse de cada bus (un tramo por línea), para el historial
+  /// de viajes del registrado. No se llama si se sale del viaje a bordo.
+  void Function(TramoTerminado tramo)? alTerminarTramo;
 
   EstadoViaje get estado => _estado;
   Lugar? get origen => _origen;
