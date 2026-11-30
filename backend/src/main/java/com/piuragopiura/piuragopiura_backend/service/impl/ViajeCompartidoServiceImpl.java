@@ -26,6 +26,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Base64;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -122,7 +123,13 @@ public class ViajeCompartidoServiceImpl implements ViajeCompartidoService {
     @Override
     @Transactional
     public int cerrarVencidos() {
-        return 0;
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        List<ViajeCompartido> vencidos = repository.findByTerminadoEnIsNullAndVenceEnBefore(ahora);
+        for (ViajeCompartido v : vencidos) {
+            cerrar(v, ahora);
+            repository.save(v);
+        }
+        return vencidos.size();
     }
 
     @Override
