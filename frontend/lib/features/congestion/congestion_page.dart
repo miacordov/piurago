@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/guardar_archivo.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/theme/banda_encabezado.dart';
 
 import 'package:latlong2/latlong.dart';
 
@@ -299,22 +300,19 @@ class _CongestionPageState extends State<CongestionPage> {
             child: SingleChildScrollView(
               key: const Key('congestion-desplazable'),
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 28),
+              padding: const EdgeInsets.only(bottom: 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: relleno),
-                    child: _Encabezado(
-                      esCelular: esCelular,
-                      boton: _fuente == null
-                          ? null
-                          : _BotonExportar(
-                              exportando: _exportando,
-                              bloqueado: !_esRegistrado,
-                              onPressed: _exportar,
-                            ),
-                    ),
+                  _Encabezado(
+                    relleno: relleno,
+                    boton: _fuente == null
+                        ? null
+                        : _BotonExportar(
+                            exportando: _exportando,
+                            bloqueado: !_esRegistrado,
+                            onPressed: _exportar,
+                          ),
                   ),
                   const SizedBox(height: 24),
                   _SelectorFranjas(
@@ -379,41 +377,22 @@ class _CongestionPageState extends State<CongestionPage> {
 }
 
 class _Encabezado extends StatelessWidget {
-  const _Encabezado({required this.esCelular, this.boton});
+  const _Encabezado({required this.relleno, this.boton});
 
-  final bool esCelular;
+  final double relleno;
   final Widget? boton;
 
   @override
   Widget build(BuildContext context) {
-    const textos = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('ESTADO DEL TRÁNSITO', style: AppText.eyebrow),
-        SizedBox(height: 8),
-        Text('Congestión en Piura', style: AppText.heading),
-        SizedBox(height: 8),
-        Text(
-          'Cómo está el tránsito en las líneas donde los pasajeros comparten su viaje. Se actualiza cada hora.',
-          style: AppText.body,
-        ),
-      ],
-    );
-    final boton = this.boton;
-    if (boton == null) return textos;
-    if (esCelular) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [textos, const SizedBox(height: 16), boton],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        const Expanded(child: textos),
-        const SizedBox(width: 16),
-        boton,
-      ],
+    return BandaEncabezado(
+      antetitulo: 'ESTADO DEL TRÁNSITO',
+      titulo: 'Congestión en Piura',
+      detalle:
+          'Cómo está el tránsito en las líneas donde los pasajeros comparten '
+          'su viaje. Se actualiza cada hora.',
+      accion: boton,
+      relleno: relleno,
+      anchoMaximo: double.infinity,
     );
   }
 }

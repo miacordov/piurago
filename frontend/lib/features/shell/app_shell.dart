@@ -33,38 +33,42 @@ const seccionesEnOrden = [
   SeccionApp.congestion,
 ];
 
-/// Logo y nombre de la aplicación.
+/// Logo y nombre de la aplicación, sobre las barras índigo o azul noche.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircleAvatar(
-          radius: 17,
-          backgroundColor: AppColors.primary,
-          child: Icon(
-            Icons.directions_bus_outlined,
-            size: 18,
-            color: Colors.white,
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.accent,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: const Icon(
+            Icons.directions_bus_rounded,
+            size: 20,
+            color: AppColors.onAccent,
           ),
         ),
-        SizedBox(width: 10),
-        Flexible(
+        const SizedBox(width: 10),
+        const Flexible(
           child: Text.rich(
             TextSpan(
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
-                color: AppColors.text,
+                color: Colors.white,
               ),
               children: [
                 TextSpan(text: 'Piura'),
                 TextSpan(
                   text: 'Go',
-                  style: TextStyle(color: AppColors.primary),
+                  style: TextStyle(color: AppColors.accent),
                 ),
               ],
             ),
@@ -86,10 +90,7 @@ class SideNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(right: BorderSide(color: AppColors.border)),
-      ),
+      color: AppColors.night,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -97,7 +98,7 @@ class SideNav extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(22, 26, 22, 26),
             child: BrandLogo(),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
           const Padding(
             padding: EdgeInsets.fromLTRB(26, 28, 26, 10),
             child: Text(
@@ -106,7 +107,7 @@ class SideNav extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
-                color: AppColors.textMuted,
+                color: Color(0xFF8A97AD),
               ),
             ),
           ),
@@ -140,14 +141,15 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textMuted;
+    final color = selected ? Colors.white : const Color(0xFFB8C4D6);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       child: Material(
-        color: selected ? AppColors.primarySoft : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        color: selected ? AppColors.primary : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
+          hoverColor: Colors.white.withValues(alpha: 0.06),
           onTap: selected ? null : onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -162,11 +164,20 @@ class _NavItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       color: color,
                     ),
                   ),
                 ),
+                if (selected)
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppColors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -188,17 +199,14 @@ class TopBar extends StatelessWidget {
     return Container(
       height: 77,
       padding: const EdgeInsets.symmetric(horizontal: 28),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
+      decoration: const BoxDecoration(color: AppColors.primary),
       child: Row(
         children: [
-          const BotonVolver(),
+          const BotonVolver(color: Colors.white),
           const Icon(
-            Icons.location_on_outlined,
+            Icons.location_on_rounded,
             size: 18,
-            color: AppColors.primary,
+            color: AppColors.accent,
           ),
           const SizedBox(width: 8),
           // Con la flecha de volver, en tabletas el lugar cede espacio.
@@ -210,7 +218,7 @@ class TopBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.text,
+                color: Colors.white,
               ),
             ),
           ),
@@ -417,7 +425,7 @@ class UserAvatar extends StatelessWidget {
       onPressed: () => _abrirMenu(context, auth),
       icon: CircleAvatar(
         radius: 17,
-        backgroundColor: email == null ? AppColors.blueTile : AppColors.primary,
+        backgroundColor: email == null ? AppColors.blueTile : AppColors.accent,
         child: email == null
             ? const Icon(
                 Icons.person_outline,
@@ -428,8 +436,8 @@ class UserAvatar extends StatelessWidget {
                 inicialesDe(email),
                 style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.onAccent,
                 ),
               ),
       ),

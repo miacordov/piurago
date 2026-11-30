@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
+import '../../core/theme/banda_encabezado.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/ruta.dart';
@@ -111,8 +112,15 @@ class _RoutesPageState extends State<RoutesPage> {
 
         return CustomScrollView(
           slivers: [
+            SliverToBoxAdapter(
+              child: BandaEncabezado(
+                antetitulo: 'TRANSPORTE URBANO',
+                titulo: 'Líneas de transporte',
+                relleno: horizontal,
+              ),
+            ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(horizontal, 28, horizontal, 0),
+              padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 0),
               sliver: SliverToBoxAdapter(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 880),
@@ -247,10 +255,6 @@ class _Encabezado extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('TRANSPORTE URBANO', style: AppText.eyebrow),
-        const SizedBox(height: 6),
-        const Text('Líneas de transporte', style: AppText.heading),
-        const SizedBox(height: 16),
         const _AccesoPlanificar(),
         const SizedBox(height: 16),
         ValueListenableBuilder(

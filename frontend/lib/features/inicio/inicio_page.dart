@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
+import '../../core/theme/banda_encabezado.dart';
 import '../../data/viajes/aporte.dart';
 import '../../data/viajes/historial_viajes.dart';
 import '../../data/viajes/mi_mes.dart';
@@ -197,7 +198,7 @@ class _Encabezado extends StatelessWidget {
         Container(
           color: AppColors.primary,
           child: CustomPaint(
-            painter: const _TrazosRuta(),
+            painter: const TrazosRuta(),
             child: Padding(
               padding: EdgeInsets.fromLTRB(20, arriba + 22, 12, 26),
               child: Row(
@@ -273,44 +274,6 @@ class _Encabezado extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Trazos de rutas de fondo del encabezado (una línea ámbar y una punteada).
-class _TrazosRuta extends CustomPainter {
-  const _TrazosRuta();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final ambar = Paint()
-      ..color = AppColors.accent.withValues(alpha: 0.45)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    final camino = Path()
-      ..moveTo(w * 0.35, h * 1.1)
-      ..cubicTo(w * 0.55, h * 0.75, w * 0.6, h * 0.2, w * 0.82, h * 0.3)
-      ..cubicTo(w * 0.95, h * 0.36, w * 1.0, h * 0.1, w * 1.05, -h * 0.05);
-    canvas.drawPath(camino, ambar);
-    canvas.drawCircle(
-      Offset(w * 0.82, h * 0.3),
-      5,
-      Paint()..color = AppColors.accent.withValues(alpha: 0.6),
-    );
-    final blanca = Paint()
-      ..color = Colors.white.withValues(alpha: 0.16)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    for (var x = w * 0.45; x < w; x += 14) {
-      final y = h * 0.95 - (x - w * 0.45) * 0.35;
-      canvas.drawLine(Offset(x, y), Offset(x + 2, y - 0.7), blanca);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TrazosRuta oldDelegate) => false;
 }
 
 /// Tarjeta flotante "¿A dónde vas?": abre Planificar viaje.

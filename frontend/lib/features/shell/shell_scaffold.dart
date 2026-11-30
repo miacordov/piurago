@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
@@ -47,21 +48,20 @@ class MarcoApp extends StatelessWidget {
           appBar: seccion == SeccionApp.inicio
               ? null
               : AppBar(
-                  backgroundColor: AppColors.surface,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
                   surfaceTintColor: Colors.transparent,
+                  systemOverlayStyle: SystemUiOverlayStyle.light,
                   elevation: 0,
                   automaticallyImplyLeading: false,
                   leading:
                       AlcanceNavegacion.maybeOf(context)?.puedeVolver ?? false
-                      ? const BotonVolver()
+                      ? const BotonVolver(color: Colors.white)
                       : null,
                   titleSpacing:
                       AlcanceNavegacion.maybeOf(context)?.puedeVolver ?? false
                       ? 0
                       : null,
-                  shape: const Border(
-                    bottom: BorderSide(color: AppColors.border),
-                  ),
                   title: const BrandLogo(),
                   actions: const [
                     Padding(
