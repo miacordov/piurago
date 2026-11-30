@@ -25,6 +25,12 @@ class NavegacionApp extends ChangeNotifier {
   });
 
   SeccionApp _seccion;
+
+  /// Secciones por las que se pasó, para volver con la flecha o con el botón
+  /// atrás del celular. Inicio es la base: al llegar a él se vacía.
+  final List<SeccionApp> _anteriores = [];
+  static const _maximoAnteriores = 20;
+
   int? _idRutaMapa;
   PedidoViaje? _viajeMapa;
   int _solicitudMapa = 0;
@@ -41,17 +47,38 @@ class NavegacionApp extends ChangeNotifier {
   /// Viaje que Planificar viaje debe buscar al abrirse (si hay uno).
   PedidoViaje? get viajeMapa => _viajeMapa;
 
+  /// Hay una sección anterior a la que volver.
+  bool get puedeVolver => _anteriores.isNotEmpty;
+
+  void _cambiarA(SeccionApp seccion) {
+    if (seccion == _seccion) return;
+    if (seccion == SeccionApp.inicio) {
+      _anteriores.clear();
+    } else {
+      _anteriores.add(_seccion);
+      if (_anteriores.length > _maximoAnteriores) _anteriores.removeAt(0);
+    }
+    _seccion = seccion;
+  }
+
   /// Muestra [seccion] tal como se dejó.
   void ir(SeccionApp seccion) {
     if (seccion == _seccion) return;
-    _seccion = seccion;
+    _cambiarA(seccion);
+    notifyListeners();
+  }
+
+  /// Regresa a la sección anterior, tal como se dejó.
+  void volver() {
+    if (_anteriores.isEmpty) return;
+    _seccion = _anteriores.removeLast();
     notifyListeners();
   }
 
   /// Va al mapa y le pide mostrar [idRuta] o, sin ella, Planificar viaje
   /// (con [viaje] ya cargado, si se indica).
   void abrirMapa({int? idRuta, PedidoViaje? viaje}) {
-    _seccion = SeccionApp.mapa;
+    _cambiarA(SeccionApp.mapa);
     _idRutaMapa = idRuta;
     _viajeMapa = viaje;
     _solicitudMapa++;
@@ -112,4 +139,27 @@ void abrirMapa(BuildContext context, {int? idRuta, PedidoViaje? viaje}) {
   }
   Navigator.of(context)
       .pushReplacementNamed(AppRoutes.mapa, arguments: viaje ?? idRuta);
+}
+
+/// Flecha para volver a la sección anterior; no se muestra si no hay a dónde
+/// volver o fuera del shell.
+class BotonVolver extends StatelessWidget {
+  const BotonVolver({super.key, this.color});
+
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final navegacion = AlcanceNavegacion.maybeOf(context);
+    if (navegacion == null || !navegacion.puedeVolver) {
+      return const SizedBox.shrink();
+    }
+    return IconButton(
+      key: const ValueKey('volver'),
+      tooltip: 'Volver',
+      onPressed: navegacion.volver,
+      color: color,
+      icon: const Icon(Icons.arrow_back_rounded),
+    );
+  }
 }

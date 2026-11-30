@@ -51,6 +51,14 @@ class MarcoApp extends StatelessWidget {
                   surfaceTintColor: Colors.transparent,
                   elevation: 0,
                   automaticallyImplyLeading: false,
+                  leading:
+                      AlcanceNavegacion.maybeOf(context)?.puedeVolver ?? false
+                      ? const BotonVolver()
+                      : null,
+                  titleSpacing:
+                      AlcanceNavegacion.maybeOf(context)?.puedeVolver ?? false
+                      ? 0
+                      : null,
                   shape: const Border(
                     bottom: BorderSide(color: AppColors.border),
                   ),
@@ -307,22 +315,30 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     final actual = _navegacion.seccion;
     return AlcanceNavegacion(
       notifier: _navegacion,
-      child: MarcoApp(
-        seccion: actual,
-        esDemostracion: widget.esDemostracion,
-        child: IndexedStack(
-          key: _llavePaginas,
-          index: SeccionApp.values.indexOf(actual),
-          sizing: StackFit.expand,
-          children: [
-            for (final s in SeccionApp.values)
-              TickerMode(
-                enabled: s == actual,
-                child: _visitadas.contains(s)
-                    ? _pagina(s)
-                    : const SizedBox.shrink(),
-              ),
-          ],
+      // El botón atrás del celular también vuelve a la sección anterior;
+      // sin anterior, se comporta como siempre.
+      child: PopScope(
+        canPop: !_navegacion.puedeVolver,
+        onPopInvokedWithResult: (salio, _) {
+          if (!salio) _navegacion.volver();
+        },
+        child: MarcoApp(
+          seccion: actual,
+          esDemostracion: widget.esDemostracion,
+          child: IndexedStack(
+            key: _llavePaginas,
+            index: SeccionApp.values.indexOf(actual),
+            sizing: StackFit.expand,
+            children: [
+              for (final s in SeccionApp.values)
+                TickerMode(
+                  enabled: s == actual,
+                  child: _visitadas.contains(s)
+                      ? _pagina(s)
+                      : const SizedBox.shrink(),
+                ),
+            ],
+          ),
         ),
       ),
     );

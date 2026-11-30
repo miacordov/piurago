@@ -28,6 +28,9 @@ class _LoginPageState extends State<LoginPage> {
   /// true: formulario de registro; false: inicio de sesión.
   bool _registrando = false;
   bool _enviando = false;
+
+  /// La contraseña se ve en claro (el ojo del campo).
+  bool _verContrasena = false;
   String? _error;
 
   @override
@@ -154,10 +157,24 @@ class _LoginPageState extends State<LoginPage> {
             TextFormField(
               key: const ValueKey('campo-contrasena'),
               controller: _contrasena,
-              obscureText: true,
+              obscureText: !_verContrasena,
               decoration: appInputDecoration(
                 hint: '••••••••',
                 icon: Icons.lock_outline,
+                suffix: IconButton(
+                  key: const ValueKey('ver-contrasena'),
+                  tooltip: _verContrasena
+                      ? 'Ocultar contraseña'
+                      : 'Mostrar contraseña',
+                  onPressed: () =>
+                      setState(() => _verContrasena = !_verContrasena),
+                  icon: Icon(
+                    _verContrasena
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: AppColors.textMuted,
+                  ),
+                ),
               ),
               validator: (valor) {
                 if ((valor ?? '').isEmpty) return 'Ingresa tu contraseña';

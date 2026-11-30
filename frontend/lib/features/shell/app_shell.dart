@@ -194,21 +194,26 @@ class TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
+          const BotonVolver(),
           const Icon(
             Icons.location_on_outlined,
             size: 18,
             color: AppColors.primary,
           ),
           const SizedBox(width: 8),
-          const Text(
-            'Piura, Perú',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.text,
+          // Con la flecha de volver, en tabletas el lugar cede espacio.
+          const Expanded(
+            child: Text(
+              'Piura, Perú',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.text,
+              ),
             ),
           ),
-          const Spacer(),
           if (esDemostracion) ...[const DemoPill(), const SizedBox(width: 12)],
           const UserAvatar(),
         ],
