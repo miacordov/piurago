@@ -37,20 +37,27 @@ void main() {
     );
   });
 
-  test('el ámbar solo queda en las cabeceras con mapa', () {
-    expect(AppColors.ambarMapa, const Color(0xFFF5A524));
+  test('el ámbar queda en las cabeceras, el avatar y las insignias', () {
+    expect(AppColors.ambar, const Color(0xFFF5A524));
+    expect(_contraste(AppColors.onAmbar, AppColors.ambar), greaterThan(4.5));
     final conAmbar = [
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File &&
             f.path.endsWith('.dart') &&
             !f.path.endsWith('app_colors.dart') &&
             RegExp(
-              r'ambarMapa|F5A524',
+              r'AppColors\.ambar|F5A524',
               caseSensitive: false,
             ).hasMatch(f.readAsStringSync()))
           f.path.replaceAll(r'\', '/'),
     ];
-    expect(conAmbar, ['lib/features/map/cabecera_mapa.dart']);
+    // Mapa de las cabeceras, avatar de la cabecera de Inicio e insignias.
+    expect(conAmbar.toSet(), {
+      'lib/features/map/cabecera_mapa.dart',
+      'lib/features/shell/app_shell.dart',
+      'lib/features/inicio/inicio_page.dart',
+      'lib/features/viaje/mis_insignias.dart',
+    });
   });
 
   test('los botones son redondeados y miden al menos 48 px', () {

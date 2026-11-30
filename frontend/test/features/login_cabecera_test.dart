@@ -63,7 +63,7 @@ void main() {
       ))
         ...capa.polylines,
     ];
-    expect(lineas.where((l) => l.color == AppColors.ambarMapa), isNotEmpty);
+    expect(lineas.where((l) => l.color == AppColors.ambar), isNotEmpty);
   });
 
   testWidgets('ya no está la línea ondulada dibujada a mano', (tester) async {
