@@ -21,8 +21,9 @@ export '../../data/models/lugar.dart';
 /// así que no se filtra por sentido.
 
 /// Lo máximo que se le pide caminar al pasajero hasta el paradero (y desde
-/// el paradero de bajada hasta su destino), en metros.
-const caminataMaximaMetros = 600.0;
+/// el paradero de bajada hasta su destino), en metros por las calles: como
+/// piuratransporta, una línea "llega" si pasa a 400 m o menos en línea recta.
+const caminataMaximaMetros = 400 * factorCaminata;
 
 /// Velocidad de una persona caminando: unos 4.8 km/h.
 const velocidadCaminataMetrosPorMinuto = 80.0;
@@ -43,9 +44,6 @@ const velocidadBusMaximaKmh = 40.0;
 /// Las calles de Piura son una cuadrícula: caminando, la distancia real es
 /// en promedio un 30 % mayor que la línea recta (entre 25 y 40 %).
 const factorCaminata = 1.3;
-
-/// Con menos opciones directas que esto se buscan también transbordos.
-const opcionesDirectasSuficientes = 3;
 
 /// Paraderos de dos líneas a esta distancia o menos (en línea recta) sirven
 /// para hacer transbordo.
@@ -479,8 +477,9 @@ class ResultadoBusqueda {
 /// Busca las formas de hacer el viaje, ordenadas con [compararOpciones]:
 /// 1. las líneas directas con paraderos a menos de [caminataMaximaMetros]
 ///    (por las calles) del origen y del destino;
-/// 2. si hay menos de [opcionesDirectasSuficientes], también dos líneas con
-///    un transbordo entre paraderos a [distanciaTransbordoMetros] o menos;
+/// 2. solo si ninguna línea va directo, dos líneas con un transbordo entre
+///    paraderos a [distanciaTransbordoMetros] o menos (el pasajero no paga
+///    dos pasajes si una sola combi lo lleva);
 /// 3. si sigue sin haber nada, las directas con caminata hasta
 ///    [caminataLargaMaximaMetros], marcadas como caminata larga.
 ResultadoBusqueda buscarOpciones({
@@ -513,13 +512,19 @@ ResultadoBusqueda buscarOpciones({
         ),
   ];
   bool fuera(Ruta ruta) => ahora != null && enServicio(ruta, ahora) == false;
+  // Un bus que obliga a caminar tanto como ir a pie no lleva al destino.
+  final aPie = metrosAPie(origen, destino);
+  bool valeLaPena(OpcionViaje o) =>
+      o.metrosSubida + o.metrosTransbordo + o.metrosBajada < aPie;
 
   final opciones = [
     for (final l in lineas)
       ?_mejorDirecta(l, origen, destino, caminataMaximaMetros, fuera(l.ruta)),
-  ];
-  if (opciones.length < opcionesDirectasSuficientes) {
-    opciones.addAll(_conTransbordo(lineas, origen, destino, fuera));
+  ].where(valeLaPena).toList();
+  if (opciones.isEmpty) {
+    opciones.addAll(
+      _conTransbordo(lineas, origen, destino, fuera).where(valeLaPena),
+    );
   }
   if (opciones.isEmpty) {
     final largas = [
@@ -532,7 +537,7 @@ ResultadoBusqueda buscarOpciones({
               fuera(l.ruta),
             )
             case final o?)
-          o._copia(eta: null, caminataLarga: true),
+          if (valeLaPena(o)) o._copia(eta: null, caminataLarga: true),
     ];
     // Ni así: un transbordo con caminata larga.
     if (largas.isEmpty) {
@@ -544,7 +549,7 @@ ResultadoBusqueda buscarOpciones({
           fuera,
           caminataMaxima: caminataLargaMaximaMetros,
         ))
-          o._copia(eta: null, caminataLarga: true),
+          if (valeLaPena(o)) o._copia(eta: null, caminataLarga: true),
       ]);
     }
     largas.sort(compararOpciones);
@@ -576,11 +581,54 @@ const lugarParaNombrarMetros = 600.0;
 
 /// Un tramo en bus más largo que la línea recta por esto (más
 /// [desvioExtraMetros]) es dar la vuelta a la línea: no se ofrece.
-const factorDesvioMaximo = 2.5;
-const desvioExtraMetros = 1500.0;
+const factorDesvioMaximo = 2.0;
+const desvioExtraMetros = 1000.0;
 
 /// Densidad con la que se recorre el trazado para medir distancias.
 const _pasoTrazadoMetros = 50.0;
+
+/// Un recorrido largo que termina donde empieza es un circuito de ida y
+/// vuelta (como los de PiuraTransporta): tiene sentido.
+bool _esIdaYVuelta(List<LatLng> trazado, double largo) =>
+    largo > 5000 && distanciaMetros(trazado.first, trazado.last) < 1500;
+
+/// La parte del [trazado] que recorre la combi de [sube] a [baja], para
+/// dibujar en el mapa solo el camino del viaje y no la línea entera. En un
+/// circuito de ida y vuelta va siempre hacia adelante (si la bajada queda
+/// atrás, pasa por el terminal); en un trazado de un solo sentido, un viaje
+/// al revés recorre las mismas calles de vuelta. Vacío sin trazado.
+List<LatLng> tramoDelTrazado(List<LatLng> trazado, LatLng sube, LatLng baja) {
+  final denso = _densificar(trazado);
+  if (denso.length < 2) return const [];
+  int cercano(LatLng p) {
+    var indice = 0;
+    var mejor = double.infinity;
+    for (final (i, q) in denso.indexed) {
+      final d = distanciaMetros(p, q);
+      if (d < mejor) {
+        mejor = d;
+        indice = i;
+      }
+    }
+    return indice;
+  }
+
+  var largo = 0.0;
+  for (var k = 1; k < denso.length; k++) {
+    largo += distanciaMetros(denso[k - 1], denso[k]);
+  }
+  final i = cercano(sube);
+  final j = cercano(baja);
+  final List<LatLng> medio;
+  if (j >= i) {
+    medio = denso.sublist(i, j + 1);
+  } else if (_esIdaYVuelta(denso, largo)) {
+    medio = [...denso.sublist(i), ...denso.sublist(0, j + 1)];
+  } else {
+    medio = denso.sublist(j, i + 1).reversed.toList();
+  }
+  return [sube, ...medio, baja];
+}
 
 /// El trazado con puntos cada [_pasoTrazadoMetros] como mucho: así el punto
 /// del trazado más cercano a un paradero está de verdad cerca.
@@ -626,9 +674,7 @@ class _Linea {
         suma += distanciaMetros(this.trazado[i - 1], this.trazado[i]);
         _acumulado.add(suma);
       }
-      idaYVuelta =
-          suma > 5000 &&
-          distanciaMetros(this.trazado.first, this.trazado.last) < 1500;
+      idaYVuelta = _esIdaYVuelta(this.trazado, suma);
       var lejos = 0.0;
       for (final (i, q) in this.trazado.indexed) {
         final d = distanciaMetros(this.trazado.first, q);

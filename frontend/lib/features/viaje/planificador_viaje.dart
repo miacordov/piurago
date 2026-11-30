@@ -284,6 +284,15 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Recorrido por las calles de una ruta (vacío si no se conoce).
   List<LatLng> trazadoDe(int idRuta) => _trazados[idRuta] ?? const <LatLng>[];
 
+  /// Lo que la combi recorre en [tramo]: de la subida a la bajada por su
+  /// trazado o, si la línea no tiene trazado, en línea recta.
+  List<LatLng> recorridoDe(TramoBus tramo) {
+    final sube = posicionDe(tramo.sube);
+    final baja = posicionDe(tramo.baja);
+    final puntos = tramoDelTrazado(trazadoDe(tramo.ruta.idRuta), sube, baja);
+    return puntos.isEmpty ? [sube, baja] : puntos;
+  }
+
   List<Lugar> sugerencias(String consulta) => _indice.sugerir(consulta);
 
   /// Pide las rutas y los paraderos de todas ellas. Si ya se cargaron, no

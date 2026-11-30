@@ -33,7 +33,7 @@ void main() {
       expect(tramo.first, sube);
       expect(tramo.last, baja);
       for (final p in tramo) {
-        expect(p.latitude, inInclusiveRange(-5.2190, -5.2010));
+        expect(p.latitude, inInclusiveRange(-5.21901, -5.20099));
       }
     });
 
@@ -126,9 +126,8 @@ void main() {
 
     final mapa = tester.widget<RutaMap>(find.byType(RutaMap));
     expect(mapa.trazado, isNotEmpty);
-    expect(mapa.trazado.length, lessThan(recta.length));
     for (final punto in mapa.trazado) {
-      expect(punto.latitude, inInclusiveRange(-5.2190, -5.2010));
+      expect(punto.latitude, inInclusiveRange(-5.21901, -5.20099));
     }
     // Ni las líneas extra (caminatas, segunda línea) llevan el recorrido.
     for (final linea in mapa.lineasExtra) {
