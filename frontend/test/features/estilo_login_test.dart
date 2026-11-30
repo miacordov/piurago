@@ -117,15 +117,16 @@ void main() {
   });
 
   for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
-    testWidgets('la bienvenida y el título van centrados '
+    testWidgets('el título va centrado y sin la etiqueta de bienvenida '
         '(${tamano.width.toInt()} px)', (tester) async {
       await abrirLogin(tester, tamano);
 
+      expect(find.text('BIENVENIDO A PIURAGO'), findsNothing);
+      expect(find.byKey(const ValueKey('bienvenida')), findsNothing);
       final centro = tester
           .getCenter(find.byKey(const ValueKey('campo-correo')))
           .dx;
       for (final texto in [
-        find.byKey(const ValueKey('bienvenida')),
         find.text('Inicia sesión'),
         find.text('Consulta cómo llegar y cuándo pasará tu próxima combi.'),
       ]) {
@@ -138,13 +139,17 @@ void main() {
     });
   }
 
-  testWidgets('la bienvenida va en celeste con texto índigo, no en ámbar', (
-    tester,
-  ) async {
-    await abrirLogin(tester, const Size(360, 800));
-
-    expect(decoracion(tester, 'bienvenida').color, AppColors.indigoTile);
-    final texto = tester.widget<Text>(find.text('BIENVENIDO A PIURAGO'));
-    expect(texto.style!.color, AppColors.primary);
+  testWidgets('"Piura" solo queda en el logo y el titular', (tester) async {
+    for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
+      await abrirLogin(tester, tamano);
+      final conPiura = [
+        for (final t in tester.widgetList<Text>(find.byType(Text)))
+          if ((t.data ?? '').toLowerCase().contains('piura')) t.data,
+      ];
+      expect(conPiura.toSet(), {
+        'PiuraGo',
+        'Tu ruta por Piura, más clara y más cerca.',
+      });
+    }
   });
 }

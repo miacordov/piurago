@@ -32,7 +32,7 @@ void main() {
       for (final texto in [
         'PiuraGo',
         'Tu ruta por Piura, más clara y más cerca.',
-        'Rutas, buses en vivo y congestión de Piura y Castilla.',
+        'Rutas, buses en vivo y congestión, en un solo lugar.',
       ]) {
         expect(
           find.descendant(of: cabecera, matching: find.text(texto)),

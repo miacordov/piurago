@@ -51,7 +51,7 @@ void main() {
     await abrirApp(tester, sesion(), tamano: tamanos.currentValue!);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('BIENVENIDO A PIURAGO'), findsOneWidget);
+    expect(find.text('Inicia sesión'), findsOneWidget);
     expect(campoCorreo, findsOneWidget);
     expect(avatar, findsNothing);
   }, variant: tamanos);
