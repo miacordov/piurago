@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:piurago/app.dart';
+import 'package:piurago/core/theme/app_colors.dart';
+import 'package:piurago/core/theme/app_styles.dart';
 import 'package:piurago/data/api/almacen_sesion.dart';
 import 'package:piurago/data/api/auth_service.dart';
 import 'package:piurago/data/viajes/historial_viajes.dart';
@@ -201,5 +203,68 @@ void main() {
     expect(find.byKey(const ValueKey('inicio')), findsOneWidget);
     expect(find.byKey(const ValueKey('avatar-cuenta')), findsOneWidget);
     expect(find.byKey(const ValueKey('seccion-Cuenta')), findsNothing);
+  });
+
+  group('estilo con la paleta índigo y ámbar', () {
+    final paleta = <Color>{
+      AppColors.primary,
+      AppColors.indigoTile,
+      AppColors.night,
+      AppColors.accent,
+      AppColors.accentTile,
+      AppColors.accentText,
+      AppColors.onAccent,
+      Colors.white,
+    };
+
+    testWidgets('los íconos de Para tu viaje usan solo colores de la paleta', (
+      tester,
+    ) async {
+      await abrir(tester);
+
+      for (final nombre in [
+        'Planificar',
+        'Líneas',
+        'Congestión',
+        'Insignias',
+      ]) {
+        final baldosa = tester.widget<BaldosaIcono>(
+          find.descendant(
+            of: find.byKey(ValueKey('acceso-$nombre')),
+            matching: find.byType(BaldosaIcono),
+          ),
+        );
+        expect(paleta, contains(baldosa.fondo), reason: nombre);
+        expect(paleta, contains(baldosa.color), reason: nombre);
+      }
+    });
+
+    testWidgets('Tu mes es una tarjeta índigo con los puntos en ámbar', (
+      tester,
+    ) async {
+      await abrir(tester, auth: sesion(email: 'carla.ruiz@correo.com'));
+      final mes = find.byKey(const ValueKey('inicio-tu-mes'));
+      await tester.scrollUntilVisible(mes, 200);
+
+      final caja = tester.widget<Container>(mes).decoration! as BoxDecoration;
+      expect(caja.color ?? caja.gradient?.colors.first, AppColors.primary);
+      final puntos = tester.widget<Container>(
+        find.byKey(const ValueKey('dato-puntos')),
+      );
+      expect((puntos.decoration! as BoxDecoration).color, AppColors.accent);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Tus insignias cuenta cuántas ya ganaste', (tester) async {
+      await abrir(tester, auth: sesion(email: 'carla.ruiz@correo.com'));
+      final insignias = find.byKey(const ValueKey('inicio-insignias'));
+      await tester.scrollUntilVisible(insignias, 200);
+
+      expect(
+        find.descendant(of: insignias, matching: find.text('1 de 2 ganadas')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }
