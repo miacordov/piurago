@@ -103,4 +103,31 @@ void main() {
     expect(campoCorreo, findsOneWidget);
     expect(avatar, findsNothing);
   });
+
+  testWidgets('aunque el navegador abra en /mapa, sin sesión sale el login', (
+    tester,
+  ) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = '/mapa';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+
+    await abrirApp(tester, sesion());
+
+    expect(campoCorreo, findsOneWidget);
+    expect(avatar, findsNothing);
+  });
+
+  testWidgets('con sesión registrada respeta la sección de la dirección', (
+    tester,
+  ) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = '/rutas';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+
+    await abrirApp(
+      tester,
+      sesion(token: 'token-carla', email: 'carla.ruiz@correo.com'),
+    );
+
+    expect(campoCorreo, findsNothing);
+    expect(find.text('Líneas de transporte'), findsOneWidget);
+  });
 }
