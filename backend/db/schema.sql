@@ -139,6 +139,27 @@ CREATE TABLE viaje (
     CONSTRAINT ck_viaje_fin_despues_del_inicio CHECK (fin >= inicio)
 );
 
+-- "Comparto mi viaje" (ver db/migraciones/006_viaje_compartido.sql).
+CREATE TABLE viaje_compartido (
+    id_viaje_compartido BIGSERIAL PRIMARY KEY,
+    token               VARCHAR(64) NOT NULL UNIQUE,
+    id_usuario          BIGINT NOT NULL
+                        REFERENCES usuario (id_usuario) ON DELETE CASCADE,
+    id_ruta             BIGINT
+                        REFERENCES ruta (id_ruta) ON DELETE SET NULL,
+    destino_nombre      VARCHAR(80) NOT NULL,
+    creado_en           TIMESTAMP NOT NULL,
+    vence_en            TIMESTAMP NOT NULL,
+    terminado_en        TIMESTAMP,
+    latitud             DECIMAL(9,6),
+    longitud            DECIMAL(9,6),
+    posicion_en         TIMESTAMP,
+    etapa               VARCHAR(12),
+    paraderos_restantes INTEGER
+);
+
+CREATE INDEX idx_viaje_compartido_usuario ON viaje_compartido (id_usuario);
+
 CREATE INDEX idx_viaje_usuario_inicio ON viaje (id_usuario, inicio DESC);
 
 CREATE TABLE historico_congestion (

@@ -67,4 +67,17 @@ class MigracionesTest {
         assertThat(leer("src/main/resources/application-carga.properties"))
                 .contains("file:db/migraciones/005_viaje.sql");
     }
+
+    @Test
+    void laMigracion006CreaElViajeCompartidoConTokenUnico() throws IOException {
+        String sql = leer("db/migraciones/006_viaje_compartido.sql");
+
+        assertThat(sql).containsIgnoringCase("CREATE TABLE IF NOT EXISTS viaje_compartido");
+        assertThat(sql).containsIgnoringCase("token               VARCHAR(64) NOT NULL UNIQUE");
+        assertThat(sql).containsIgnoringCase("REFERENCES usuario (id_usuario) ON DELETE CASCADE");
+        assertThat(sql).containsIgnoringCase("vence_en");
+        assertThat(leer("db/schema.sql")).contains("CREATE TABLE viaje_compartido");
+        assertThat(leer("src/main/resources/application-carga.properties"))
+                .contains("file:db/migraciones/006_viaje_compartido.sql");
+    }
 }
