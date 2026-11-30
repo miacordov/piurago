@@ -52,6 +52,9 @@ class UbicacionUsuario extends ChangeNotifier {
   /// Última posición recibida (null mientras no haya permiso o señal).
   PosicionUsuario? get posicion => _posicion;
 
+  /// true si la última posición recibida cayó fuera de Piura.
+  bool get fueraDePiura => false;
+
   /// true si hay que mostrar el aviso "Activar ubicación".
   bool get mostrarAviso => _mostrarAviso;
 
