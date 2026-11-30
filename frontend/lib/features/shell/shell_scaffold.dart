@@ -34,11 +34,16 @@ class MarcoApp extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      // Inicio lleva la cuenta en su cabecera, como en el
-                      // celular: sin la barra superior.
-                      if (seccion != SeccionApp.inicio)
+                      // Inicio, Líneas y Congestión llevan la cuenta en su
+                      // panel de mapa: sin la barra superior.
+                      if (!seccionesConPanel.contains(seccion))
                         TopBar(esDemostracion: esDemostracion),
-                      Expanded(child: child),
+                      Expanded(
+                        child: AvisoDemostracion(
+                          activo: esDemostracion,
+                          child: child,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -47,8 +52,8 @@ class MarcoApp extends StatelessWidget {
           );
         }
         return Scaffold(
-          // Inicio dibuja su propio encabezado (saludo y cuenta).
-          appBar: seccion == SeccionApp.inicio
+          // Inicio, Líneas y Congestión dibujan su propio panel con la cuenta.
+          appBar: seccionesConPanel.contains(seccion)
               ? null
               : AppBar(
                   backgroundColor: AppColors.primary,
@@ -351,6 +356,14 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 /// Marco de cada pantalla. Dentro de [ShellPrincipal] solo devuelve el
 /// contenido (el shell ya dibuja las barras); suelta (en algunas pruebas)
 /// dibuja su propio [MarcoApp].
+/// Secciones que abren con su propio panel de mapa y la cuenta encima, sin
+/// barra superior.
+const seccionesConPanel = {
+  SeccionApp.inicio,
+  SeccionApp.rutas,
+  SeccionApp.congestion,
+};
+
 class ShellScaffold extends StatelessWidget {
   const ShellScaffold({
     super.key,

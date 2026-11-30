@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../features/map/cabecera_mapa.dart';
+import '../../features/shell/app_shell.dart';
+import '../../features/shell/navegacion_app.dart';
 import 'app_colors.dart';
 
 /// Trazos de rutas de fondo de los encabezados índigo: una línea ámbar con su
@@ -128,31 +130,64 @@ class BandaEncabezado extends StatelessWidget {
             child: AtribucionOsm(recogerSola: mostrarMapa),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(relleno, 28, relleno, 30),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: anchoMaximo),
-                child: LayoutBuilder(
-                  builder: (context, area) {
-                    if (accion == null) return textos;
-                    if (area.maxWidth < 560) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [textos, const SizedBox(height: 16), accion],
-                      );
-                    }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(child: textos),
-                        const SizedBox(width: 16),
-                        accion,
-                      ],
-                    );
-                  },
+            padding: EdgeInsets.fromLTRB(
+              relleno,
+              MediaQuery.paddingOf(context).top + 22,
+              relleno,
+              30,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const BotonVolver(color: Colors.white),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: anchoMaximo),
+                      child: LayoutBuilder(
+                        builder: (context, area) {
+                          if (accion == null) return textos;
+                          if (area.maxWidth < 560) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                textos,
+                                const SizedBox(height: 16),
+                                accion,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(child: textos),
+                              const SizedBox(width: 16),
+                              accion,
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                if (AvisoDemostracion.of(context)) ...[
+                  const DemoPill(),
+                  const SizedBox(width: 8),
+                ],
+                // La cuenta va encima del panel, como en la cabecera de Inicio.
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: const UserAvatar(),
+                ),
+              ],
             ),
           ),
         ],

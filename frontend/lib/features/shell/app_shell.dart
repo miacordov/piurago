@@ -230,6 +230,26 @@ class TopBar extends StatelessWidget {
   }
 }
 
+/// Le dice a los paneles de las secciones (sin barra superior) si deben
+/// mostrar el aviso "Modo demostración".
+class AvisoDemostracion extends InheritedWidget {
+  const AvisoDemostracion({
+    super.key,
+    required this.activo,
+    required super.child,
+  });
+
+  final bool activo;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AvisoDemostracion>()?.activo ??
+      false;
+
+  @override
+  bool updateShouldNotify(AvisoDemostracion oldWidget) =>
+      activo != oldWidget.activo;
+}
+
 /// Aviso de que la app muestra datos de prueba.
 class DemoPill extends StatelessWidget {
   const DemoPill({super.key});
