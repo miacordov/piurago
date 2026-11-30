@@ -60,6 +60,7 @@ class MapaViaje extends StatelessWidget {
             ? ubicacion?.posicion?.punto
             : null;
         return RutaMap(
+          estiloTrazo: EstiloTrazo.viaje,
           buses: buses,
           colorBuses: enCurso == null
               ? AppColors.primary
@@ -99,11 +100,7 @@ class MapaViaje extends StatelessWidget {
             if (bajaPrimera != null && subeSegunda != null)
               _caminata(bajaPrimera, subeSegunda),
             if (trazadoSegunda.length >= 2)
-              Polyline(
-                points: trazadoSegunda,
-                strokeWidth: 4,
-                color: AppColors.primary.withValues(alpha: 0.6),
-              ),
+              RutaMap.lineaDeViaje(trazadoSegunda),
             if (baja != null && destino != null) _caminata(baja, destino),
           ],
           marcadoresExtra: [
