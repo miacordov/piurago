@@ -8,7 +8,10 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Actuator expone solo health e info, y health no muestra detalles de la base. */
+/**
+ * Actuator expone health (público, para UptimeRobot), info, metrics y prometheus
+ * (estos tres protegidos con el token de monitoreo), y health no muestra detalles.
+ */
 class ActuatorConfiguracionTest {
 
     private static Properties propiedades() throws IOException {
@@ -28,9 +31,23 @@ class ActuatorConfiguracionTest {
     }
 
     @Test
-    void soloSeExponenHealthEInfo() throws IOException {
+    void seExponenHealthInfoMetricsYPrometheus() throws IOException {
         assertThat(propiedades().getProperty("management.endpoints.web.exposure.include"))
-                .isEqualTo("health,info");
+                .isEqualTo("health,info,metrics,prometheus");
+    }
+
+    @Test
+    void elRegistroPrometheusEstaEnElClasspath() {
+        assertThat(ActuatorConfiguracionTest.class.getClassLoader()
+                .getResource("io/micrometer/prometheusmetrics/PrometheusMeterRegistry.class"))
+                .as("falta micrometer-registry-prometheus en el pom")
+                .isNotNull();
+    }
+
+    @Test
+    void elTokenDeMonitoreoVieneDeUnaVariableDeEntorno() throws IOException {
+        assertThat(propiedades().getProperty("piurago.monitoreo.token"))
+                .isEqualTo("${MONITOREO_TOKEN:}");
     }
 
     @Test

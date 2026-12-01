@@ -1,0 +1,4 @@
+# Los scripts de bash deben tener finales de línea LF (con CRLF fallan en Linux y en Git Bash).
+*.sh text eol=lf
+# Los .sql también en LF: algunas pruebas comparan su texto y con CRLF (Windows) fallaban.
+*.sql text eol=lf

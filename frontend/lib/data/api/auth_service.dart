@@ -196,10 +196,18 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _generarDeviceUuid() {
-    final rand = Random();
-    final millis = DateTime.now().millisecondsSinceEpoch;
-    final aleatorio = rand.nextInt(999999).toString().padLeft(6, '0');
-    return 'piurago-dev-$millis-$aleatorio';
+  static String _generarDeviceUuid() => nuevoDeviceUuid();
+
+  /// Identificador del dispositivo del pasajero anónimo. Funciona como su
+  /// credencial (con él, el backend entrega su token), así que se generan 128
+  /// bits con el generador criptográfico del sistema: no depende de la hora
+  /// ni se puede adivinar. Antes usaba la hora y `Random()`, que es predecible.
+  static String nuevoDeviceUuid() {
+    final rand = Random.secure();
+    final hex = List.generate(
+      16,
+      (_) => rand.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    return 'piurago-dev-$hex';
   }
 }

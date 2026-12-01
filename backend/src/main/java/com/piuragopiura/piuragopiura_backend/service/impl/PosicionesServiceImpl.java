@@ -73,4 +73,10 @@ public class PosicionesServiceImpl implements PosicionesService {
         String confianza = posiciones.size() >= 2 ? "ALTA" : "BAJA";
         return new PosicionesRutaResponseDTO(idRuta, ventanaMinutos, posiciones.size(), confianza, posiciones);
     }
+
+    @Override
+    public long contarColaboradoresActivos() {
+        return reporteGpsRepository.contarColaboradoresDesde(
+                LocalDateTime.now(reloj).minusMinutes(ventanaMinutos));
+    }
 }

@@ -1,6 +1,8 @@
 package com.piuragopiura.piuragopiura_backend.security;
 
 import jakarta.servlet.DispatcherType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -18,6 +20,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -27,6 +32,16 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
+    /**
+     * La API solo devuelve JSON; la política permite además Swagger UI (sus propios
+     * scripts y estilos) y prohíbe que otra página la incruste (clickjacking).
+     */
+    static final String POLITICA_CSP = "default-src 'self'; script-src 'self'; "
+            + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            + "frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
     private final JwtAuthFilter jwtAuthFilter;
     private final LimiteIpFilter limiteIpFilter;
@@ -83,10 +98,28 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            @Value("${piurago.monitoreo.token:}") String tokenMonitoreo) throws Exception {
+        MonitoreoTokenFilter monitoreoFilter = new MonitoreoTokenFilter(tokenMonitoreo);
+        if (!monitoreoFilter.estaConfigurado()) {
+            log.warn("MONITOREO_TOKEN no configurado (o con menos de {} caracteres): "
+                    + "/actuator/metrics y /actuator/prometheus quedan cerrados", MonitoreoTokenFilter.LARGO_MINIMO);
+        }
         http
                 .cors(Customizer.withDefaults())
+                // CSRF no aplica: la API no usa cookies de sesión, solo el token en la cabecera.
                 .csrf(csrf -> csrf.disable())
+                .headers(cabeceras -> cabeceras
+                        .frameOptions(frame -> frame.deny())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_CSP))
+                        .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        // Otro sitio no puede incrustar las respuestas (observación de OWASP ZAP, regla 90004).
+                        // No afecta a la app web: sus llamadas usan CORS, que esta cabecera no bloquea.
+                        .crossOriginResourcePolicy(corp -> corp.policy(
+                                CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy.SAME_ORIGIN))
+                        .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy",
+                                "geolocation=(), camera=(), microphone=(), payment=()")))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
@@ -106,6 +139,8 @@ public class SecurityConfig {
                         // /actuator/info y cualquier otro endpoint siguen pidiendo token.
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**")
                         .permitAll()
+                        // Métricas e info: solo con el token de monitoreo (MonitoreoTokenFilter).
+                        .requestMatchers("/actuator/**").hasRole("MONITOREO")
                         // "Comparto mi viaje": el contacto abre el enlace sin cuenta. Solo lectura,
                         // con límite por IP y sin datos personales.
                         .requestMatchers(HttpMethod.GET, "/v/*", "/api/publico/viajes-compartidos/*")
@@ -122,7 +157,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/viajes-compartidos", "/api/viajes-compartidos/**").hasRole("REGISTRADO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(limiteIpFilter, JwtAuthFilter.class);
+                .addFilterBefore(limiteIpFilter, JwtAuthFilter.class)
+                .addFilterAfter(monitoreoFilter, JwtAuthFilter.class);
 
         return http.build();
     }
