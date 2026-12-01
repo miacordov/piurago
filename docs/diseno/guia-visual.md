@@ -95,6 +95,15 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 - **Opción de viaje (planificador):** tinte ligero del color del bus y, elegida, el borde de ese color. Sin elegir solo muestra empresa, línea, tiempo, pasaje, el recorrido (con la línea en los colores del bus) y como mucho un aviso; al elegirla se despliegan (animado) dónde subir y bajar, la espera, el tiempo en bus, la frecuencia y los botones.
 - **Movimiento** (`lib/core/theme/app_motion.dart`): duraciones de 120, 240 y 320 ms con curvas `easeOutCubic` / `easeInOutCubic`; con "reducir animaciones" del sistema no se anima. Las secciones entran con un fundido y un leve desplazamiento sin perder su estado (`EntradaSuave`); las pantallas que se abren encima usan `TransicionSuave`; las tarjetas de línea, de viaje y los bloques de Inicio se achican un poco al presionarlas (`PresionSuave`); la píldora de la barra lateral cambia de color con transición; en Congestión, al cambiar de franja queda el contenido anterior atenuado con una barra fina en vez del spinner.
 
+## Viaje automático con GPS (01/12/2026)
+
+- **Camina a la parada:** "Ya llegué" se marca solo a 60 m o menos de la parada.
+- **Espera el bus:** el pasajero confirma "Ya subí"; también se marca solo si el GPS avanza hacia su bajada, cerca de la línea y a más de 3 m/s (velocidad de vehículo, no caminando).
+- **A bordo:** ya no hay "Ya bajé"; el botón es "Ya llegué" y se marca solo a 150 m de la bajada (con el aviso "Bájate aquí").
+- **Camina a tu destino:** "Ya llegué" se marca solo a 60 m del destino. Si la bajada ya es el destino, el viaje termina de una vez.
+- **Fin:** sale solo el modal "Viaje finalizado · Has llegado a tu destino", con las estadísticas y el botón "Listo", que cierra la guía. Con GPS, bajo "Ya llegué" se lee "Se marca solo cuando llegues".
+- **Movimiento:** cada paso entra deslizándose desde la derecha con un fundido, la barra de progreso avanza con transición y el modal entra con un leve rebote.
+
 ## Rediseño 2026-11: índigo + ámbar
 
 **Sin ámbar fuera del mapa (30/11/2026):** a pedido del equipo, el amarillo salió de toda la app (el "Go" del logo, la baldosa de Congestión, puntos, insignias, el punto de la sección activa, las barritas de título). El acento pasó al celeste de los íconos del login. El ámbar (`AppColors.ambar`) queda en la ruta, los paraderos y el bus de las cabeceras con mapa (Inicio y Login), en el avatar de la cuenta de la cabecera de Inicio y en las insignias (trofeo, medallas ganadas e ícono de "gana insignias"). El naranja de congestión "media" (`warning`) no cambia: es parte del semáforo verde/naranja/rojo. Las notas de abajo que hablan de ámbar describen el diseño anterior.

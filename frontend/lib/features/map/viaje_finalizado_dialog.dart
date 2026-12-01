@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/ruta.dart';
 
 /// Modal de viaje finalizado (referencia visual 07-viaje-finalizado.png).
-/// Muestra las estadísticas finales del recorrido y confirma que se detuvo el GPS.
+/// Sale solo al llegar al destino: "Has llegado a tu destino", las
+/// estadísticas del recorrido y "Listo". Entra con un leve rebote.
 class ViajeFinalizadoDialog extends StatelessWidget {
   const ViajeFinalizadoDialog({
     super.key,
@@ -25,14 +27,30 @@ class ViajeFinalizadoDialog extends StatelessWidget {
     required int paraderosVisitados,
     int duracionMinutos = 14,
   }) {
-    return showDialog<void>(
+    return showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => ViajeFinalizadoDialog(
+      barrierColor: Colors.black54,
+      transitionDuration: AppMotion.de(context, AppMotion.lenta),
+      pageBuilder: (context, _, _) => ViajeFinalizadoDialog(
         ruta: ruta,
         paraderosVisitados: paraderosVisitados,
         duracionMinutos: duracionMinutos,
       ),
+      transitionBuilder: (context, animacion, _, child) {
+        final curva = CurvedAnimation(
+          parent: animacion,
+          curve: Curves.easeOutBack,
+          reverseCurve: Curves.easeIn,
+        );
+        return FadeTransition(
+          opacity: animacion,
+          child: ScaleTransition(
+            scale: Tween(begin: 0.9, end: 1.0).animate(curva),
+            child: child,
+          ),
+        );
+      },
     );
   }
 
@@ -71,6 +89,12 @@ class ViajeFinalizadoDialog extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
                 ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Has llegado a tu destino',
+                textAlign: TextAlign.center,
+                style: AppText.body,
               ),
               const SizedBox(height: 4),
               Text(
@@ -145,7 +169,7 @@ class ViajeFinalizadoDialog extends StatelessWidget {
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: appFilledButtonStyle(),
-                  child: const Text('Volver al mapa'),
+                  child: const Text('Listo'),
                 ),
               ),
             ],

@@ -201,8 +201,29 @@ class _MapPageState extends State<MapPage> {
           )
           ..alAvisar = _avisarBajada
           ..alTerminarTramo = _registrarTramo
+          ..alLlegar = _alLlegarConPlanificador
           ..cargar();
     _pasarUbicacionAlPlanificador();
+  }
+
+  /// Al llegar al destino sale solo el modal "Viaje finalizado"; con
+  /// "Listo" se cierra la guía y vuelven los resultados.
+  void _alLlegarConPlanificador() {
+    final planificador = _planificador;
+    final opcion = planificador?.elegida;
+    if (planificador == null || opcion == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await ViajeFinalizadoDialog.mostrar(
+        context,
+        ruta: opcion.ruta,
+        paraderosVisitados: 2 + opcion.paraderosIntermedios.length,
+        duracionMinutos: planificador.duracionMinutos ?? 1,
+      );
+      if (mounted && identical(_planificador, planificador)) {
+        planificador.salirDelViaje();
+      }
+    });
   }
 
   void _planificarViaje() {
@@ -446,7 +467,11 @@ class _ContenidoState extends State<_Contenido> {
             reloj: widget.reloj,
           )
           ..alAvisar = _avisarBajada
-          ..alTerminarTramo = _registrarTramo;
+          ..alTerminarTramo = _registrarTramo
+          // Al llegar, el modal "Viaje finalizado" sale solo.
+          ..alLlegar = () => WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _terminarViaje(mostrarResumen: true),
+          );
     await viaje.cargar();
     if (!mounted) {
       viaje.dispose();
