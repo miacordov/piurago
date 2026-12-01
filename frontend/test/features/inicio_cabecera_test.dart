@@ -218,30 +218,33 @@ void main() {
       ),
     );
 
-    testWidgets('se ve al abrir y luego queda solo el botón ⓘ', (tester) async {
+    testWidgets('al abrir solo se ve el botón ⓘ, sin el texto', (tester) async {
       await tester.pumpWidget(atribucion(recoger: true));
-      expect(texto, findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 6));
-      await tester.pump();
 
       expect(texto, findsNothing);
       expect(boton, findsOneWidget);
     });
 
-    testWidgets('tocar ⓘ la vuelve a mostrar', (tester) async {
+    testWidgets('tocar ⓘ muestra el crédito y luego se pliega solo', (
+      tester,
+    ) async {
       await tester.pumpWidget(atribucion(recoger: true));
-      await tester.pump(const Duration(seconds: 6));
-      await tester.pump();
 
       await tester.tap(boton);
       await tester.pump();
-
       expect(texto, findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pump();
+      expect(texto, findsNothing);
     });
 
-    testWidgets('sin animaciones no se recoge sola', (tester) async {
+    testWidgets('sin animaciones, abierto con ⓘ no se pliega solo', (
+      tester,
+    ) async {
       await tester.pumpWidget(atribucion(recoger: false));
+
+      await tester.tap(boton);
       await tester.pump(const Duration(seconds: 6));
 
       expect(texto, findsOneWidget);
