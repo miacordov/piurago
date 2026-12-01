@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/guardar_archivo.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/theme/banda_encabezado.dart';
 
@@ -340,8 +341,38 @@ class _CongestionPageState extends State<CongestionPage> {
                         : FutureBuilder<ResumenCongestion?>(
                             future: _carga,
                             builder: (context, snapshot) {
-                              if (snapshot.connectionState !=
-                                  ConnectionState.done) {
+                              final cargando =
+                                  snapshot.connectionState !=
+                                  ConnectionState.done;
+                              // Al cambiar de franja no parpadea: queda el
+                              // contenido anterior atenuado y una barra fina.
+                              final previo = snapshot.data;
+                              if (cargando && previo != null) {
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const LinearProgressIndicator(minHeight: 2),
+                                    AnimatedOpacity(
+                                      opacity: 0.5,
+                                      duration: AppMotion.de(
+                                        context,
+                                        AppMotion.media,
+                                      ),
+                                      child: IgnorePointer(
+                                        child: _Contenido(
+                                          resumen: previo,
+                                          esCelular: esCelular,
+                                          ahora: widget.reloj(),
+                                          onVerMapa: _verMapa,
+                                          onVerAlternativas: _verAlternativas,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+                              if (cargando) {
                                 return const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 48),
                                   child: Center(
@@ -361,12 +392,15 @@ class _CongestionPageState extends State<CongestionPage> {
                                   ),
                                 );
                               }
-                              return _Contenido(
-                                resumen: resumen,
-                                esCelular: esCelular,
-                                ahora: widget.reloj(),
-                                onVerMapa: _verMapa,
-                                onVerAlternativas: _verAlternativas,
+                              return EntradaSuave(
+                                disparador: resumen,
+                                child: _Contenido(
+                                  resumen: resumen,
+                                  esCelular: esCelular,
+                                  ahora: widget.reloj(),
+                                  onVerMapa: _verMapa,
+                                  onVerAlternativas: _verAlternativas,
+                                ),
                               );
                             },
                           ),

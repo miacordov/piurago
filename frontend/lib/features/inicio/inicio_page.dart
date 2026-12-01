@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/banda_encabezado.dart';
 import '../../data/ubicacion/servicio_ubicacion.dart';
@@ -664,35 +665,37 @@ class _BloqueBento extends StatelessWidget {
     );
     // Los bloques claros llevan un borde fino para no fundirse con el fondo.
     final claro = a.bloque == AppColors.surface;
-    return Material(
-      color: a.bloque,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: claro
-            ? const BorderSide(color: AppColors.border)
-            : BorderSide.none,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('acceso-${a.nombre}'),
-        onTap: () => a.alTocar(context),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: grande
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [icono, textos],
-                )
-              : Row(
-                  children: [
-                    icono,
-                    const SizedBox(width: 10),
-                    Expanded(child: textos),
-                    if (ancho)
-                      Icon(Icons.chevron_right_rounded, color: a.texto),
-                  ],
-                ),
+    return PresionSuave(
+      child: Material(
+        color: a.bloque,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: claro
+              ? const BorderSide(color: AppColors.border)
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('acceso-${a.nombre}'),
+          onTap: () => a.alTocar(context),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: grande
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [icono, textos],
+                  )
+                : Row(
+                    children: [
+                      icono,
+                      const SizedBox(width: 10),
+                      Expanded(child: textos),
+                      if (ancho)
+                        Icon(Icons.chevron_right_rounded, color: a.texto),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
