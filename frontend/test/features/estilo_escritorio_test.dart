@@ -73,7 +73,7 @@ void main() {
             of: banda,
             matching: find.byKey(const ValueKey('atribucion-osm')),
           ),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.descendant(of: banda, matching: find.text(titulo)),

@@ -55,7 +55,7 @@ void main() {
           of: cabecera,
           matching: find.byKey(const ValueKey('atribucion-osm')),
         ),
-        findsOneWidget,
+        findsNothing,
       );
     });
   }

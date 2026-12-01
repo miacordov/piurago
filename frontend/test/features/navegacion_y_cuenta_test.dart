@@ -77,6 +77,8 @@ AuthService authRegistrado() {
   return auth;
 }
 
+const creditoMapa = 'Mapas © OpenStreetMap contributors';
+
 void main() {
   group('navegación', () {
     testWidgets('en el celular las secciones van en una barra inferior', (
@@ -236,6 +238,8 @@ void main() {
       expect(find.text('Pasajero anónimo'), findsOneWidget);
       expect(find.text('Qué datos comparto'), findsOneWidget);
       expect(find.text('Cerrar sesión'), findsNothing);
+      // El crédito del mapa vive aquí, discreto, en vez del botón ⓘ.
+      expect(find.text(creditoMapa), findsOneWidget);
       if (tamanos.currentValue == celular) {
         expect(find.byType(BottomSheet), findsOneWidget);
       } else {
@@ -263,6 +267,7 @@ void main() {
       expect(find.text('ana.torres@correo.com'), findsOneWidget);
       expect(find.text('Cerrar sesión'), findsOneWidget);
       expect(find.text('Iniciar sesión / Crear cuenta'), findsNothing);
+      expect(find.text(creditoMapa), findsOneWidget);
     }, variant: tamanos);
 
     testWidgets('cerrar sesión vuelve al login', (tester) async {

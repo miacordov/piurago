@@ -41,4 +41,15 @@ void main() {
     expect(AppColors.trazoRuta.r, greaterThan(0.8));
     expect(AppColors.trazoRuta.g, lessThan(0.2));
   });
+
+  testWidgets('el mapa no muestra el botón ⓘ de atribución', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: RutaMap(paraderos: [], mostrarTeselas: false)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RichAttributionWidget), findsNothing);
+  });
 }
