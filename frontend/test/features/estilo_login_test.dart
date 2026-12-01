@@ -86,7 +86,13 @@ void main() {
 
     double tamanoDe(String texto) =>
         tester.widget<Text>(find.text(texto)).style!.fontSize!;
-    expect(tamanoDe(titular), lessThanOrEqualTo(18));
+    expect(tamanoDe(titular), lessThanOrEqualTo(14));
+    final peso = tester.widget<Text>(find.text(titular)).style!.fontWeight;
+    expect(
+      peso,
+      anyOf(FontWeight.w400, FontWeight.w500),
+      reason: 'sin negrita',
+    );
     expect(tamanoDe(titular), lessThan(tamanoDe('Inicia sesión')));
     expect(find.text(bajada), findsNothing);
   });
