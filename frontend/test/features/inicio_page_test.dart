@@ -275,6 +275,41 @@ void main() {
       });
     }
 
+    testWidgets('Para tu viaje no usa el índigo de Tu diciembre: se ven '
+        'como bloques distintos', (tester) async {
+      await abrir(tester);
+
+      for (final nombre in [
+        'Planificar',
+        'Líneas',
+        'Congestión',
+        'Insignias',
+      ]) {
+        final bloque = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.byKey(ValueKey('acceso-$nombre')),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(
+          bloque.color,
+          isNot(anyOf(AppColors.primary, AppColors.primaryDark)),
+          reason: nombre,
+        );
+      }
+      final planificar = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('acceso-Planificar')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(planificar.color, AppColors.ambar);
+    });
+
     testWidgets('los íconos de Para tu viaje usan solo colores de la paleta', (
       tester,
     ) async {
