@@ -69,7 +69,7 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 ## Logo oficial (01/12/2026)
 
-- **Login en el celular:** el logo oficial (la combi con la pantalla y el nombre) va en blanco y centrado sobre la cabecera con mapa: `assets/images/logo_piurago.png`, 150 px de ancho y alto fijo según su proporción. El titular "Tu ruta por Piura, más clara y más cerca." va en 14 px y sin negrita (w500), y se quitó la bajada, para que el protagonista sea "Inicia sesión".
+- **Login en el celular:** el logo oficial (la combi con la pantalla y el nombre) va en blanco y centrado sobre la cabecera con mapa: `assets/images/logo_piurago.png`, 150 px de ancho y alto fijo según su proporción. El titular "Tu ruta por Piura, más clara y más cerca." va en 14 px, sin negrita (w500) y centrado, con 72 px de aire antes de la hoja blanca; se quitó la bajada, para que el protagonista sea "Inicia sesión".
 - **Login en escritorio:** sin cambios (ícono de bus con "PiuraGo", titular de 40 px y bajada).
 - **Ícono de la app Android:** la combi del logo, sin el nombre (a 48 px no se lee), sobre el azul del logo `#4B86C0`. La web conserva sus íconos.
 - **Crédito de OpenStreetMap:** en las cabeceras con mapa empieza plegado en el botón ⓘ; al tocarlo se ve "© OpenStreetMap contributors". Es lo mínimo que permite la guía de atribución de la OSMF.

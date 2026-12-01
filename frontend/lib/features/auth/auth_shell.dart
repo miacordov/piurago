@@ -155,9 +155,9 @@ class _Hero extends StatelessWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(
               24,
-              MediaQuery.paddingOf(context).top + 32,
+              MediaQuery.paddingOf(context).top + 40,
               24,
-              36,
+              72,
             ),
             child: const SizedBox(
               width: double.infinity,
@@ -166,7 +166,13 @@ class _Hero extends StatelessWidget {
                 children: [
                   Center(child: _Logo(ancho: 150)),
                   SizedBox(height: 20),
-                  _Titular(tamano: 14, peso: FontWeight.w500),
+                  Center(
+                    child: _Titular(
+                      tamano: 14,
+                      peso: FontWeight.w500,
+                      alineacion: TextAlign.center,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -303,10 +309,15 @@ class _Beneficios extends StatelessWidget {
 }
 
 class _Titular extends StatelessWidget {
-  const _Titular({required this.tamano, this.peso = FontWeight.w800});
+  const _Titular({
+    required this.tamano,
+    this.peso = FontWeight.w800,
+    this.alineacion = TextAlign.start,
+  });
 
   final double tamano;
   final FontWeight peso;
+  final TextAlign alineacion;
 
   @override
   Widget build(BuildContext context) {
@@ -314,6 +325,7 @@ class _Titular extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 380),
       child: Text(
         'Tu ruta por Piura, más clara y más cerca.',
+        textAlign: alineacion,
         style: TextStyle(
           color: Colors.white,
           fontSize: tamano,
