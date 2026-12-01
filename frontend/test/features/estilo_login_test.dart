@@ -53,38 +53,60 @@ void main() {
     );
   });
 
-  for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
-    testWidgets('el logo de PiuraGo es la imagen oficial, centrado en la '
-        'cabecera (${tamano.width.toInt()} px)', (tester) async {
-      await abrirLogin(tester, tamano);
+  const celular = Size(360, 800);
+  const escritorio = Size(1366, 768);
+  const titular = 'Tu ruta por Piura, más clara y más cerca.';
+  const bajada = 'Rutas, buses en vivo y congestión, en un solo lugar.';
 
-      final logo = find.byKey(const ValueKey('marca-piurago'));
-      final imagen = tester.widget<Image>(logo);
-      expect(
-        (imagen.image as AssetImage).assetName,
-        'assets/images/logo_piurago.png',
-      );
-      expect(imagen.semanticLabel, 'PiuraGo');
-      final cabecera = tester.getRect(
-        find.byKey(const ValueKey('login-cabecera')),
-      );
-      expect(
-        tester.getCenter(logo).dx,
-        moreOrLessEquals(cabecera.center.dx, epsilon: 1),
-      );
-    });
+  testWidgets('en el celular el logo oficial va centrado en la cabecera', (
+    tester,
+  ) async {
+    await abrirLogin(tester, celular);
 
-    testWidgets('el titular es pequeño: el protagonista es "Inicia sesión" '
-        '(${tamano.width.toInt()} px)', (tester) async {
-      await abrirLogin(tester, tamano);
+    final logo = find.byKey(const ValueKey('logo-piurago'));
+    final imagen = tester.widget<Image>(logo);
+    expect(
+      (imagen.image as AssetImage).assetName,
+      'assets/images/logo_piurago.png',
+    );
+    expect(imagen.semanticLabel, 'PiuraGo');
+    final cabecera = tester.getRect(
+      find.byKey(const ValueKey('login-cabecera')),
+    );
+    expect(
+      tester.getCenter(logo).dx,
+      moreOrLessEquals(cabecera.center.dx, epsilon: 1),
+    );
+    expect(find.byKey(const ValueKey('marca-piurago')), findsNothing);
+  });
 
-      double tamanoDe(String texto) =>
-          tester.widget<Text>(find.text(texto)).style!.fontSize!;
-      final titular = tamanoDe('Tu ruta por Piura, más clara y más cerca.');
-      expect(titular, lessThanOrEqualTo(18));
-      expect(titular, lessThan(tamanoDe('Inicia sesión')));
-    });
-  }
+  testWidgets('en el celular el titular es pequeño y sin la bajada: el '
+      'protagonista es "Inicia sesión"', (tester) async {
+    await abrirLogin(tester, celular);
+
+    double tamanoDe(String texto) =>
+        tester.widget<Text>(find.text(texto)).style!.fontSize!;
+    expect(tamanoDe(titular), lessThanOrEqualTo(18));
+    expect(tamanoDe(titular), lessThan(tamanoDe('Inicia sesión')));
+    expect(find.text(bajada), findsNothing);
+  });
+
+  testWidgets('en escritorio la cabecera sigue igual: logo celeste con el '
+      'ícono índigo, titular grande y bajada', (tester) async {
+    await abrirLogin(tester, escritorio);
+
+    expect(decoracion(tester, 'marca-piurago').color, AppColors.primarySoft);
+    final icono = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('marca-piurago')),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(icono.color, AppColors.primary);
+    expect(find.byKey(const ValueKey('logo-piurago')), findsNothing);
+    expect(tester.widget<Text>(find.text(titular)).style!.fontSize, 40);
+    expect(find.text(bajada), findsOneWidget);
+  });
 
   testWidgets('los 3 íconos de los beneficios van en celeste, no en ámbar', (
     tester,
@@ -156,16 +178,18 @@ void main() {
     });
   }
 
-  testWidgets('"Piura" solo queda en el titular (el nombre va en el logo)', (
-    tester,
-  ) async {
-    for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
+  testWidgets('"Piura" solo queda en el logo y el titular', (tester) async {
+    for (final (tamano, esperados) in [
+      // En el celular el nombre va dentro de la imagen del logo.
+      (celular, {titular}),
+      (escritorio, {'PiuraGo', titular}),
+    ]) {
       await abrirLogin(tester, tamano);
       final conPiura = [
         for (final t in tester.widgetList<Text>(find.byType(Text)))
           if ((t.data ?? '').toLowerCase().contains('piura')) t.data,
       ];
-      expect(conPiura.toSet(), {'Tu ruta por Piura, más clara y más cerca.'});
+      expect(conPiura.toSet(), esperados);
     }
   });
 }
