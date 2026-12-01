@@ -247,41 +247,75 @@ class ColoresDeEmpresa {
     Color(0xFFFFC72C),
     Color(0xFF1D3F94),
   );
-  static const corredorMorado = ColoresDeEmpresa(
-    Color(0xFF6B2D90),
+  // Colores de las rayas de los buses (casi todos son blancos): la franja
+  // lleva el primero y el filo, el segundo. Tabla de Mia, 01/12/2026.
+  static const _azul = Color(0xFF1C4FD8);
+  static const _celeste = Color(0xFF1C9BD8);
+  static const _verde = Color(0xFF2B8A3E);
+  static const _amarillo = Color(0xFFFFC72C);
+  static const _naranja = Color(0xFFF08C00);
+  static const _rojo = Color(0xFFD62828);
+  static const _guinda = Color(0xFF8B1E3F);
+  static const _negro = Color(0xFF1F2328);
+
+  static const elPiuranito = ColoresDeEmpresa(
+    _verde,
     Colors.white,
+    filo: _amarillo,
+  );
+  static const cruceroDelNorte = ColoresDeEmpresa(
+    _azul,
+    Colors.white,
+    filo: _rojo,
+  );
+  static const emutsa = ColoresDeEmpresa(_azul, Colors.white, filo: _naranja);
+  static const guadalupe = ColoresDeEmpresa(_guinda, Colors.white);
+  static const superStar = ColoresDeEmpresa(_azul, Colors.white, filo: _rojo);
+  static const olasDelPacifico = ColoresDeEmpresa(
+    _azul,
+    Colors.white,
+    filo: _negro,
   );
   static const nuevaAlternativa = ColoresDeEmpresa(
-    Color(0xFFE64980),
+    _verde,
     Colors.white,
+    filo: _azul,
   );
-  static const superStar = ColoresDeEmpresa(
+  static const nuevaAlternativaDelNorte = ColoresDeEmpresa(
+    _celeste,
     Colors.white,
-    Color(0xFF0B3FD1),
-    filo: Color(0xFF0B3FD1),
+    filo: _azul,
   );
-  static const sican = ColoresDeEmpresa(
-    Color(0xFFD62828),
+  static const emtrubapi = ColoresDeEmpresa(_rojo, Colors.white, filo: _verde);
+  static const rutasDelNorte = ColoresDeEmpresa(_verde, Colors.white);
+  static const santoToribio = ColoresDeEmpresa(
+    _rojo,
     Colors.white,
-    filo: Color(0xFFFFC72C),
+    filo: _amarillo,
   );
-  static const emutsa = ColoresDeEmpresa(Color(0xFFD62828), Colors.white);
-  static const guadalupe = ColoresDeEmpresa(Color(0xFF2B8A3E), Colors.white);
-  static const urban = ColoresDeEmpresa(Color(0xFF2B8A3E), Color(0xFFFFD43B));
+  static const sican = ColoresDeEmpresa(_azul, Colors.white, filo: _naranja);
+  static const urban = ColoresDeEmpresa(_verde, Colors.white, filo: _naranja);
   static const predeterminado = ColoresDeEmpresa(
     AppColors.primary,
     Colors.white,
   );
 
-  /// Por empresa, con el nombre en minúsculas y sin tildes ni "S.A.C.".
+  /// Por empresa, con el nombre en minúsculas y sin tildes. "Nueva
+  /// Alternativa del Norte" va antes que "Nueva Alternativa".
   static const _porEmpresa = {
     'sol de piura': solDePiura,
-    'corredor morado': corredorMorado,
-    'nueva alternativa': nuevaAlternativa,
-    'super star': superStar,
-    'sican': sican,
+    'piuranito': elPiuranito,
+    'crucero del norte': cruceroDelNorte,
     'emutsa': emutsa,
     'guadalupe': guadalupe,
+    'super star': superStar,
+    'olas del pacifico': olasDelPacifico,
+    'nueva alternativa del norte': nuevaAlternativaDelNorte,
+    'nueva alternativa': nuevaAlternativa,
+    'emtrubapi': emtrubapi,
+    'rutas del norte': rutasDelNorte,
+    'santo toribio': santoToribio,
+    'sican': sican,
     'urban': urban,
   };
 
