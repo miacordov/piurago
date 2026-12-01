@@ -73,7 +73,12 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 - **Login en escritorio:** sin cambios (ícono de bus con "PiuraGo", titular de 40 px y bajada).
 - **Ícono de la app Android:** la combi del logo, sin el nombre (a 48 px no se lee), sobre el azul del logo `#4B86C0`. La web conserva sus íconos.
 - **Crédito de OpenStreetMap:** sin botón ⓘ en las cabeceras ni en el mapa; va en una línea discreta al final del menú de la cuenta ("Mapas © OpenStreetMap contributors"). Decisión de la usuaria para la demo educativa.
-- **Fuente del logo:** `logo.jpeg` de 512 × 279 px. Para la Play Store hace falta en alta resolución (idealmente SVG o PNG de 1024 px).
+- **Fuente del logo:** `logo.jpeg` de 512 × 279 px, que incluye el fondo azul. `logo_piurago.png` (905 × 563) es solo la combi y el nombre, recortados y ampliados; de ahí sale la proporción del alto fijo. Para la Play Store hace falta el logo en alta resolución (idealmente SVG o PNG de 1024 px).
+
+## Inicio (01/12/2026)
+
+- **Saludo:** "Hola, <primer nombre>" con el nombre del registro (el backend lo devuelve en registro y login, y la sesión lo guarda). Si no lo hay, por ejemplo en sesiones antiguas, se deduce del correo.
+- **Para tu viaje en bento:** Planificar es el bloque grande en azul noche con el ícono ámbar; Líneas (blanco con borde fino) y Congestión (crema) van apiladas a su lado; Insignias va abajo a lo ancho en celeste. Ningún bloque usa el índigo de "Tu diciembre", para que se lean como bloques distintos. Los bloques crecen con la letra del sistema.
 
 ## Rediseño 2026-11: índigo + ámbar
 
