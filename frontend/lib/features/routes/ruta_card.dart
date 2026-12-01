@@ -6,10 +6,11 @@ import '../../core/theme/app_text.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/ruta.dart';
 
-/// Fila de una línea en la lista de rutas: a la izquierda una franja con
-/// los colores de los buses de su empresa (código y tipo de servicio); luego
-/// el nombre, por dónde pasa y el pasaje, y a la derecha la frecuencia o la
-/// llegada. Tocarla abre la línea en el mapa.
+/// Fila compacta de una línea, con un tinte muy ligero del color de su bus:
+/// la insignia con el código en los colores del bus, el nombre (y "Pasa por"
+/// si la búsqueda coincidió con un lugar), y a la derecha la frecuencia o la
+/// llegada (con un punto verde si es en vivo) y el pasaje. Tocarla abre la
+/// línea en el mapa.
 class RutaCard extends StatelessWidget {
   const RutaCard({
     super.key,
@@ -31,14 +32,12 @@ class RutaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // La empresa va en la cabecera de su grupo, no se repite en la fila.
-    final detalle = ruta.tipoServicio ?? '';
-    final lugares = ruta.lugaresDestacados.isNotEmpty
-        ? ruta.lugaresDestacados.take(3).join(' · ')
-        : [ruta.puntoInicio, ruta.puntoFinal].whereType<String>().join(' → ');
+    // Menos texto: los lugares solo cuando la búsqueda coincidió con uno.
     final pasaPor = lugarCoincidente != null
         ? 'Pasa por $lugarCoincidente'
-        : lugares;
+        : null;
     final eta = this.eta;
+    final enVivo = ruta.activa && eta != null && !eta.simulado;
     final (servicio, colorServicio) = !ruta.activa
         ? ('Fuera de servicio', AppColors.danger)
         : eta != null
@@ -49,150 +48,101 @@ class RutaCard extends StatelessWidget {
         ? ('cada ~${ruta.frecuenciaMinutos} min', AppColors.text)
         : (null, AppColors.text);
     final pasaje = ruta.pasaje;
-
-    final franja = ColoresDeEmpresa.de(ruta.empresa);
+    final bus = ColoresDeEmpresa.de(ruta.empresa);
+    // Un tinte muy ligero del color del bus; las líneas sin servicio, grises.
+    final fondo = ruta.activa
+        ? Color.lerp(AppColors.surface, bus.colorDeMarca, 0.08)!
+        : AppColors.background;
+    final borde = ruta.activa
+        ? bus.colorDeMarca.withValues(alpha: 0.22)
+        : AppColors.border;
 
     return Semantics(
       button: true,
       label: 'Ver ${ruta.codigo ?? ruta.nombre} en el mapa',
       child: Material(
-        color: ruta.activa ? AppColors.surface : AppColors.background,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        elevation: 0,
-        shadowColor: Colors.transparent,
+        color: fondo,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: borde),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => abrirMapa(context, idRuta: ruta.idRuta),
-          child: IntrinsicHeight(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Franja con los colores de la empresa, como sus buses.
-                SizedBox(
-                  key: const ValueKey('franja-ruta'),
-                  width: 66,
-                  child: ColoredBox(
-                    color: franja.fondo,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 10,
+                _Insignia(codigo: ruta.codigo ?? '—', colores: bus),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        ruta.nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.label,
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              ruta.codigo ?? '—',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: franja.texto,
-                              ),
-                            ),
+                      if (pasaPor != null)
+                        Text(
+                          pasaPor,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primary,
                           ),
-                          if (detalle.isNotEmpty)
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                detalle.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.4,
-                                  color: franja.texto.withValues(alpha: 0.85),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                        ),
+                    ],
                   ),
                 ),
-                if (franja.filo case final filo?)
-                  SizedBox(
-                    width: 5,
-                    child: ColoredBox(
-                      key: const ValueKey('filo-franja'),
-                      color: filo,
-                    ),
-                  ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                ruta.nombre,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.label,
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (servicio != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (enVivo) ...[
+                              Container(
+                                key: const ValueKey('eta-en-vivo'),
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.success,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                              if (pasaPor.isNotEmpty) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  pasaPor,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: lugarCoincidente != null
-                                        ? AppColors.primary
-                                        : AppColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                              if (pasaje != null) ...[
-                                const SizedBox(height: 6),
-                                _Etiqueta('S/ ${pasaje.toStringAsFixed(2)}'),
-                              ],
+                              const SizedBox(width: 5),
                             ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 110),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              if (servicio != null)
-                                Text(
-                                  servicio,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: colorServicio,
-                                  ),
+                            Flexible(
+                              child: Text(
+                                servicio,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: colorServicio,
                                 ),
-                              if (eta != null && eta.simulado && ruta.activa)
-                                const Text(
-                                  'Tiempo estimado',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                            ],
-                          ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const Icon(
-                          Icons.chevron_right,
-                          size: 20,
-                          color: AppColors.textMuted,
+                      if (pasaje != null)
+                        Text(
+                          'S/ ${pasaje.toStringAsFixed(2)}',
+                          maxLines: 1,
+                          style: AppText.small,
                         ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
               ],
@@ -204,33 +154,61 @@ class RutaCard extends StatelessWidget {
   }
 }
 
-/// Etiqueta redondeada para el pasaje.
-class _Etiqueta extends StatelessWidget {
-  const _Etiqueta(this.texto);
+/// Insignia con el código de la línea en los colores de su bus; si la
+/// empresa tiene un segundo color, va como un filo abajo.
+class _Insignia extends StatelessWidget {
+  const _Insignia({required this.codigo, required this.colores});
 
-  final String texto;
+  final String codigo;
+  final ColoresDeEmpresa colores;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      key: const ValueKey('insignia-ruta'),
+      constraints: const BoxConstraints(minWidth: 52),
+      height: 38,
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(999),
+        color: colores.fondo,
+        borderRadius: BorderRadius.circular(10),
+        border: colores.fondo == Colors.white
+            ? Border.all(color: colores.texto.withValues(alpha: 0.35))
+            : null,
       ),
-      child: Text(
-        texto,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: AppColors.text,
-        ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                codigo,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: colores.texto,
+                ),
+              ),
+            ),
+          ),
+          if (colores.filo case final filo?)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 4,
+              child: ColoredBox(
+                key: const ValueKey('filo-insignia'),
+                color: filo,
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-/// Colores de la franja de una línea: los de los buses de su empresa.
+/// Colores de la insignia de una línea: los de los buses de su empresa.
 /// Solo se ponen los confirmados; las demás empresas usan el índigo de la
 /// app hasta saber sus colores reales.
 class ColoresDeEmpresa {
@@ -239,25 +217,43 @@ class ColoresDeEmpresa {
   final Color fondo;
   final Color texto;
 
-  /// Tercer color de la empresa, como un filo junto a la franja (o para que
-  /// una franja blanca no se pierda en la tarjeta).
+  /// Segundo color del bus, como un filo bajo la insignia.
   final Color? filo;
+
+  /// Color que identifica al bus: el fondo, o las letras si el fondo es
+  /// blanco (Super Star).
+  Color get colorDeMarca => fondo == Colors.white ? texto : fondo;
 
   static const solDePiura = ColoresDeEmpresa(
     Color(0xFFFFC72C),
     Color(0xFF1D3F94),
   );
-  // Colores de las rayas de los buses (casi todos son blancos): la franja
-  // lleva el primero y el filo, el segundo. Tabla de Mia, 01/12/2026.
+  // Colores de las rayas de los buses: la insignia lleva el primero y el
+  // filo, el segundo. Tabla de Mia, 01/12/2026.
   static const _azul = Color(0xFF1C4FD8);
-  static const _celeste = Color(0xFF1C9BD8);
   static const _verde = Color(0xFF2B8A3E);
   static const _amarillo = Color(0xFFFFC72C);
-  static const _naranja = Color(0xFFF08C00);
   static const _rojo = Color(0xFFD62828);
-  static const _guinda = Color(0xFF8B1E3F);
   static const _negro = Color(0xFF1F2328);
 
+  static const _rosado = Color(0xFFE64980);
+  static const _azulIntenso = Color(0xFF0B3FD1);
+
+  // Lo que dijo Mia manda: Nueva Alternativa rosada, Super Star blanco con
+  // azul bien azul, Sicán rojo, amarillo y blanco, Guadalupe verde, Urban
+  // verde y amarillo, EMUTSA rojo y blanco.
+  static const nuevaAlternativa = ColoresDeEmpresa(_rosado, Colors.white);
+  static const superStar = ColoresDeEmpresa(
+    Colors.white,
+    _azulIntenso,
+    filo: _azulIntenso,
+  );
+  static const sican = ColoresDeEmpresa(_rojo, Colors.white, filo: _amarillo);
+  static const guadalupe = ColoresDeEmpresa(_verde, Colors.white);
+  static const urban = ColoresDeEmpresa(_verde, _amarillo);
+  static const emutsa = ColoresDeEmpresa(_rojo, Colors.white);
+
+  // La tabla que pegó completa las empresas que no nombró.
   static const elPiuranito = ColoresDeEmpresa(
     _verde,
     Colors.white,
@@ -268,23 +264,10 @@ class ColoresDeEmpresa {
     Colors.white,
     filo: _rojo,
   );
-  static const emutsa = ColoresDeEmpresa(_azul, Colors.white, filo: _naranja);
-  static const guadalupe = ColoresDeEmpresa(_guinda, Colors.white);
-  static const superStar = ColoresDeEmpresa(_azul, Colors.white, filo: _rojo);
   static const olasDelPacifico = ColoresDeEmpresa(
     _azul,
     Colors.white,
     filo: _negro,
-  );
-  static const nuevaAlternativa = ColoresDeEmpresa(
-    _verde,
-    Colors.white,
-    filo: _azul,
-  );
-  static const nuevaAlternativaDelNorte = ColoresDeEmpresa(
-    _celeste,
-    Colors.white,
-    filo: _azul,
   );
   static const emtrubapi = ColoresDeEmpresa(_rojo, Colors.white, filo: _verde);
   static const rutasDelNorte = ColoresDeEmpresa(_verde, Colors.white);
@@ -293,15 +276,13 @@ class ColoresDeEmpresa {
     Colors.white,
     filo: _amarillo,
   );
-  static const sican = ColoresDeEmpresa(_azul, Colors.white, filo: _naranja);
-  static const urban = ColoresDeEmpresa(_verde, Colors.white, filo: _naranja);
   static const predeterminado = ColoresDeEmpresa(
     AppColors.primary,
     Colors.white,
   );
 
   /// Por empresa, con el nombre en minúsculas y sin tildes. "Nueva
-  /// Alternativa del Norte" va antes que "Nueva Alternativa".
+  /// Alternativa" cubre también a "Nueva Alternativa del Norte".
   static const _porEmpresa = {
     'sol de piura': solDePiura,
     'piuranito': elPiuranito,
@@ -310,7 +291,6 @@ class ColoresDeEmpresa {
     'guadalupe': guadalupe,
     'super star': superStar,
     'olas del pacifico': olasDelPacifico,
-    'nueva alternativa del norte': nuevaAlternativaDelNorte,
     'nueva alternativa': nuevaAlternativa,
     'emtrubapi': emtrubapi,
     'rutas del norte': rutasDelNorte,
