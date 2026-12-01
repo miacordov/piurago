@@ -110,6 +110,14 @@ class RutaCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (franja.filo case final filo?)
+                  SizedBox(
+                    width: 5,
+                    child: ColoredBox(
+                      key: const ValueKey('filo-franja'),
+                      color: filo,
+                    ),
+                  ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
@@ -226,10 +234,14 @@ class _Etiqueta extends StatelessWidget {
 /// Solo se ponen los confirmados; las demás empresas usan el índigo de la
 /// app hasta saber sus colores reales.
 class ColoresDeEmpresa {
-  const ColoresDeEmpresa(this.fondo, this.texto);
+  const ColoresDeEmpresa(this.fondo, this.texto, {this.filo});
 
   final Color fondo;
   final Color texto;
+
+  /// Tercer color de la empresa, como un filo junto a la franja (o para que
+  /// una franja blanca no se pierda en la tarjeta).
+  final Color? filo;
 
   static const solDePiura = ColoresDeEmpresa(
     Color(0xFFFFC72C),
@@ -239,6 +251,23 @@ class ColoresDeEmpresa {
     Color(0xFF6B2D90),
     Colors.white,
   );
+  static const nuevaAlternativa = ColoresDeEmpresa(
+    Color(0xFFE64980),
+    Colors.white,
+  );
+  static const superStar = ColoresDeEmpresa(
+    Colors.white,
+    Color(0xFF0B3FD1),
+    filo: Color(0xFF0B3FD1),
+  );
+  static const sican = ColoresDeEmpresa(
+    Color(0xFFD62828),
+    Colors.white,
+    filo: Color(0xFFFFC72C),
+  );
+  static const emutsa = ColoresDeEmpresa(Color(0xFFD62828), Colors.white);
+  static const guadalupe = ColoresDeEmpresa(Color(0xFF2B8A3E), Colors.white);
+  static const urban = ColoresDeEmpresa(Color(0xFF2B8A3E), Color(0xFFFFD43B));
   static const predeterminado = ColoresDeEmpresa(
     AppColors.primary,
     Colors.white,
@@ -248,6 +277,12 @@ class ColoresDeEmpresa {
   static const _porEmpresa = {
     'sol de piura': solDePiura,
     'corredor morado': corredorMorado,
+    'nueva alternativa': nuevaAlternativa,
+    'super star': superStar,
+    'sican': sican,
+    'emutsa': emutsa,
+    'guadalupe': guadalupe,
+    'urban': urban,
   };
 
   static ColoresDeEmpresa de(String? empresa) {
