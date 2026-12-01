@@ -38,7 +38,7 @@ jobs:
         run: flutter build apk --release --dart-define=API_URL=https://piurago.onrender.com
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: piurago-apk
           path: frontend/build/app/outputs/flutter-apk/app-release.apk

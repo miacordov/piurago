@@ -73,7 +73,7 @@ jobs:
           ls -lh backups
 
       - name: Guardar el respaldo (7 días)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: piurago-backup-${{ github.run_number }}
           path: backups/
