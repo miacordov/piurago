@@ -114,19 +114,12 @@ void main() {
     expect(find.text(bajada), findsNothing);
   });
 
-  testWidgets('en escritorio la cabecera sigue igual: logo celeste con el '
-      'ícono índigo, titular grande y bajada', (tester) async {
+  testWidgets('en escritorio la cabecera lleva el logo nuevo, titular grande '
+      'y bajada', (tester) async {
     await abrirLogin(tester, escritorio);
 
-    expect(decoracion(tester, 'marca-piurago').color, AppColors.primarySoft);
-    final icono = tester.widget<Icon>(
-      find.descendant(
-        of: find.byKey(const ValueKey('marca-piurago')),
-        matching: find.byType(Icon),
-      ),
-    );
-    expect(icono.color, AppColors.primary);
-    expect(find.byKey(const ValueKey('logo-piurago')), findsNothing);
+    expect(find.byKey(const ValueKey('logo-piurago')), findsOneWidget);
+    expect(find.byKey(const ValueKey('marca-piurago')), findsNothing);
     expect(tester.widget<Text>(find.text(titular)).style!.fontSize, 40);
     expect(find.text(bajada), findsOneWidget);
   });

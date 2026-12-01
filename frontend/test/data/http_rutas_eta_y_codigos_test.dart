@@ -31,11 +31,7 @@ http.Response json(Object cuerpo) => http.Response(
 
 /// Rutas como las devuelve el backend: ids distintos a los locales.
 final rutasBackend = [
-  {
-    'idRuta': 900,
-    'codigo': 'RD-11',
-    'nombre': 'Cajas Shapaya - Centro',
-  },
+  {'idRuta': 900, 'codigo': 'RD-11', 'nombre': 'Cajas Shapaya - Centro'},
   {'idRuta': 10, 'codigo': 'I-18', 'nombre': 'Terminal Satélite - La Unión'},
 ];
 

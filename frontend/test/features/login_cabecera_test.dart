@@ -29,13 +29,11 @@ void main() {
       // Fijo en Piura: sin ubicación del usuario.
       expect(tester.widget<FondoCabecera>(fondo).ubicacion, isNull);
       // El logo y los textos del bloque: en el celular, el logo oficial y
-      // solo el titular; en escritorio, la marca, el titular y la bajada.
+      // solo el titular; en escritorio, el logo, el titular y la bajada.
       expect(
         find.descendant(
           of: cabecera,
-          matching: find.byKey(
-            ValueKey(nombre == 'celular' ? 'logo-piurago' : 'marca-piurago'),
-          ),
+          matching: find.byKey(const ValueKey('logo-piurago')),
         ),
         findsOneWidget,
       );

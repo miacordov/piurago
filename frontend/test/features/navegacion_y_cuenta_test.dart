@@ -9,6 +9,8 @@ import 'package:piurago/app.dart';
 import 'package:piurago/core/routes.dart';
 import 'package:piurago/data/api/almacen_sesion.dart';
 import 'package:piurago/data/api/auth_service.dart';
+import 'package:piurago/core/theme/app_colors.dart';
+import 'package:piurago/features/map/cabecera_mapa.dart';
 import 'package:piurago/features/shell/app_shell.dart';
 import 'package:piurago/features/shell/shell_scaffold.dart';
 
@@ -112,6 +114,32 @@ void main() {
       // La barra superior sigue con el logo y la cuenta.
       expect(find.byType(BrandLogo), findsOneWidget);
       expect(avatar, findsOneWidget);
+      // El logo nuevo, no el ícono de bus con "PiuraGo".
+      expect(
+        find.descendant(
+          of: find.byType(BrandLogo),
+          matching: find.byKey(const ValueKey('logo-piurago')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(BrandLogo),
+          matching: find.byIcon(Icons.directions_bus_rounded),
+        ),
+        findsNothing,
+      );
+      // La barra tiene el mismo fondo que el panel "Hola" de Inicio, no el
+      // azul plano.
+      final barra = tester.widget<AppBar>(find.byType(AppBar));
+      expect(barra.backgroundColor, isNot(AppColors.primary));
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(FondoCabecera),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(seccion('Líneas'));
       await tester.pumpAndSettle();
