@@ -99,15 +99,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('EMTRUBAPI'), findsOneWidget);
-    expect(find.text('Interurbana'), findsWidgets);
     expect(find.text('S/ 3.00'), findsWidgets);
     expect(find.text('cada ~10 min'), findsWidgets);
-    expect(find.text('20 líneas'), findsOneWidget);
+    expect(find.text('18 líneas'), findsOneWidget);
     expect(find.text('Modo demostración'), findsOneWidget);
     // Cada línea es una fila baja: caben varias en la pantalla.
     expect(
       tester.getSize(find.byKey(const ValueKey('ruta-1'))).height,
-      lessThan(130),
+      lessThanOrEqualTo(72),
     );
   });
 
@@ -120,7 +119,7 @@ void main() {
     // Una sola cabecera por empresa, encima de todas sus líneas.
     expect(find.text('6M Buss SAA'), findsOneWidget);
     final cabecera = tester.getTopLeft(find.text('6M Buss SAA')).dy;
-    final siguiente = tester.getTopLeft(find.text('Bolognesi 6C SA')).dy;
+    final siguiente = tester.getTopLeft(find.text('Crucero del Norte')).dy;
     for (final codigo in ['I-19', 'RD-08', 'RD-21']) {
       final y = tester.getTopLeft(find.text(codigo)).dy;
       expect(y, greaterThan(cabecera), reason: codigo);
@@ -136,9 +135,9 @@ void main() {
     fijarPantalla(tester, escritorio);
     await abrir(tester, const FakeRutasRepository());
 
-    expect(find.text('Todas (20)'), findsOneWidget);
+    expect(find.text('Todas (18)'), findsOneWidget);
     expect(find.text('Urbanas (4)'), findsOneWidget);
-    expect(find.text('Reguladas (13)'), findsOneWidget);
+    expect(find.text('Reguladas (11)'), findsOneWidget);
     expect(find.text('Interurbanas (3)'), findsOneWidget);
 
     await tester.tap(find.text('Interurbanas (3)'));
@@ -148,9 +147,9 @@ void main() {
     expect(find.text('I-18'), findsOneWidget);
     expect(find.text('RD-01'), findsNothing);
 
-    await tester.tap(find.text('Todas (20)'));
+    await tester.tap(find.text('Todas (18)'));
     await tester.pumpAndSettle();
-    expect(find.text('20 líneas'), findsOneWidget);
+    expect(find.text('18 líneas'), findsOneWidget);
   });
 
   testWidgets('el buscador filtra por código, zona o empresa', (tester) async {
@@ -254,7 +253,7 @@ void main() {
     expect(find.text('No encontramos rutas'), findsOneWidget);
     await tester.tap(find.text('Limpiar búsqueda'));
     await tester.pumpAndSettle();
-    expect(find.text('20 líneas'), findsOneWidget);
+    expect(find.text('18 líneas'), findsOneWidget);
   });
 
   testWidgets('muestra un error con opción de reintentar', (tester) async {
@@ -295,16 +294,22 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: enVivo, matching: find.text('Tiempo estimado')),
-      findsNothing,
+      find.descendant(
+        of: enVivo,
+        matching: find.byKey(const ValueKey('eta-en-vivo')),
+      ),
+      findsOneWidget,
     );
     expect(
       find.descendant(of: estimado, matching: find.text('~7 min')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: estimado, matching: find.text('Tiempo estimado')),
-      findsOneWidget,
+      find.descendant(
+        of: estimado,
+        matching: find.byKey(const ValueKey('eta-en-vivo')),
+      ),
+      findsNothing,
     );
     expect(find.text('Fuera de servicio'), findsOneWidget);
 

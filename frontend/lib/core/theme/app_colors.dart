@@ -48,9 +48,9 @@ class AppColors {
   static const dangerSoft = Color(0xFFFFE4E0);
   static const dangerStrong = Color(0xFFDD0012);
 
-  /// Recorrido de una línea en el mapa: rojo intenso, para que se vea
-  /// sobre las calles de OpenStreetMap.
-  static const trazoRuta = Color(0xFFE3001B);
+  /// Recorrido de una línea en el mapa: gris, para que se vea sobre las
+  /// calles sin invadir el mapa.
+  static const trazoRuta = Color(0xFF636870);
   static const etaBox = Color(0xFFDDF1FF);
   static const track = Color(0xFFCEDBEC);
   static const secondaryBorder = Color(0xFFCFDBEC);

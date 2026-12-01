@@ -55,7 +55,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(cabecera, findsOneWidget);
       expect(find.text('Buenos días'), findsOneWidget);
-      expect(find.byKey(const ValueKey('atribucion-osm')), findsOneWidget);
+      expect(find.byKey(const ValueKey('atribucion-osm')), findsNothing);
     });
   }
 
@@ -203,48 +203,5 @@ void main() {
   test('cerca de otro punto elige otra línea o la misma, nunca vacía', () {
     final linea = lineaCercana(const LatLng(-5.17, -80.66));
     expect(linea.trazado, isNotEmpty);
-  });
-
-  group('atribución de OpenStreetMap', () {
-    final texto = find.text('© OpenStreetMap contributors');
-    final boton = find.byKey(const ValueKey('atribucion-osm'));
-
-    Widget atribucion({required bool recoger}) => MaterialApp(
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.bottomRight,
-          child: AtribucionOsm(recogerSola: recoger),
-        ),
-      ),
-    );
-
-    testWidgets('se ve al abrir y luego queda solo el botón ⓘ', (tester) async {
-      await tester.pumpWidget(atribucion(recoger: true));
-      expect(texto, findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 6));
-      await tester.pump();
-
-      expect(texto, findsNothing);
-      expect(boton, findsOneWidget);
-    });
-
-    testWidgets('tocar ⓘ la vuelve a mostrar', (tester) async {
-      await tester.pumpWidget(atribucion(recoger: true));
-      await tester.pump(const Duration(seconds: 6));
-      await tester.pump();
-
-      await tester.tap(boton);
-      await tester.pump();
-
-      expect(texto, findsOneWidget);
-    });
-
-    testWidgets('sin animaciones no se recoge sola', (tester) async {
-      await tester.pumpWidget(atribucion(recoger: false));
-      await tester.pump(const Duration(seconds: 6));
-
-      expect(texto, findsOneWidget);
-    });
   });
 }

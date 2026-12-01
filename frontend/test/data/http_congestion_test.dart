@@ -38,8 +38,8 @@ const resumenBackend = {
   ],
   'tramosCriticos': [
     {
-      'codigoRuta': 'RD-10',
-      'nombreRuta': 'UPIS San Gabriel Arcángel - Av. Raúl Mata La Cruz',
+      'codigoRuta': 'RD-11',
+      'nombreRuta': 'A.H. Los Almendros - Av. José Aguilar Santisteban',
       'desde': 'Open Plaza',
       'hasta': 'Instituto Médico Soy Diabético',
       'velocidadPromedio': 6.0,
@@ -81,7 +81,7 @@ void main() {
     expect(resumen.porFranja.last.velocidadPromedio, 27.0);
 
     final tramo = resumen.tramosCriticos.single;
-    expect(tramo.codigoRuta, 'RD-10');
+    expect(tramo.codigoRuta, 'RD-11');
     expect(tramo.desde, 'Open Plaza');
     expect(tramo.hasta, 'Instituto Médico Soy Diabético');
     expect(tramo.nivel, NivelCongestion.alta);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/lugares/buscador_lugares.dart';
@@ -1060,10 +1061,11 @@ class _Error extends StatelessWidget {
   }
 }
 
-/// Guía del viaje: el pasajero avanza cada paso a mano ("Ya llegué",
-/// "Ya subí", "Ya bajé"). A bordo, si hay permiso de ubicación, cuenta los
-/// paraderos que faltan y avisa cuándo bajarse; la ubicación se usa solo en
-/// el teléfono, no se comparte.
+/// Guía del viaje. Con GPS avanza sola: "Ya llegué" se marca al llegar a la
+/// parada, a la bajada y al destino, y "Ya subí" cuando avanza por la ruta a
+/// velocidad de vehículo; sin GPS, el pasajero toca los botones. Al llegar
+/// al destino el mapa muestra el modal "Viaje finalizado". La ubicación se
+/// usa solo en el teléfono, no se comparte.
 class _GuiaViaje extends StatelessWidget {
   const _GuiaViaje({required this.planificador, required this.esDemostracion});
 
@@ -1111,7 +1113,7 @@ class _GuiaViaje extends StatelessWidget {
       PasoViaje.aBordo => (
         tituloABordo,
         detalleABordo,
-        'Ya bajé',
+        'Ya llegué',
         aviso == null
             ? Icons.event_seat_outlined
             : Icons.notifications_active_outlined,
@@ -1131,7 +1133,7 @@ class _GuiaViaje extends StatelessWidget {
       PasoViaje.llegaste => (
         'Llegaste',
         destino,
-        'Listo',
+        '',
         Icons.check_circle_outline,
       ),
     };
@@ -1155,7 +1157,9 @@ class _GuiaViaje extends StatelessWidget {
                 for (var i = 0; i < totalPasos; i++) ...[
                   if (i > 0) const SizedBox(width: 4),
                   Expanded(
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: AppMotion.de(context, AppMotion.media),
+                      curve: AppMotion.cambio,
                       height: 8,
                       decoration: BoxDecoration(
                         color: i < numero
@@ -1175,56 +1179,79 @@ class _GuiaViaje extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Container(
-          key: const ValueKey('paso-en-curso'),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: llegaste
-                ? AppColors.greenTile
-                : paso == PasoViaje.aBordo && aviso != null
-                ? AppColors.accentTile
-                : AppColors.indigoTile,
-            borderRadius: BorderRadius.circular(20),
+        // Cada paso entra deslizándose desde la derecha.
+        AnimatedSwitcher(
+          duration: AppMotion.de(context, AppMotion.lenta),
+          switchInCurve: AppMotion.entrada,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animacion) => FadeTransition(
+            opacity: animacion,
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0.08, 0),
+                end: Offset.zero,
+              ).animate(animacion),
+              child: child,
+            ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              BaldosaIcono(
-                icono: icono,
-                fondo: AppColors.surface,
+          layoutBuilder: (actual, anteriores) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...anteriores, ?actual],
+          ),
+          child: KeyedSubtree(
+            key: ValueKey((paso, planificador.indiceTramo)),
+            child: Container(
+              key: const ValueKey('paso-en-curso'),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
                 color: llegaste
-                    ? AppColors.success
+                    ? AppColors.greenTile
                     : paso == PasoViaje.aBordo && aviso != null
-                    ? const Color(0xFF9A5B00)
-                    : AppColors.primary,
-                tamano: 48,
+                    ? AppColors.accentTile
+                    : AppColors.indigoTile,
+                borderRadius: BorderRadius.circular(20),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      titulo,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.text,
-                      ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BaldosaIcono(
+                    icono: icono,
+                    fondo: AppColors.surface,
+                    color: llegaste
+                        ? AppColors.success
+                        : paso == PasoViaje.aBordo && aviso != null
+                        ? const Color(0xFF9A5B00)
+                        : AppColors.primary,
+                    tamano: 48,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          titulo,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          detalle,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.body,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      detalle,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.body,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         if (paso == PasoViaje.aBordo) ...[
@@ -1243,14 +1270,23 @@ class _GuiaViaje extends StatelessWidget {
           const SizedBox(height: 12),
           BotonCompartirViaje(planificador: planificador),
         ],
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: llegaste
-              ? planificador.salirDelViaje
-              : planificador.avanzarPaso,
-          style: appFilledButtonStyle(),
-          child: Text(boton),
-        ),
+        if (!llegaste) ...[
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: planificador.avanzarPaso,
+            style: appFilledButtonStyle(),
+            child: Text(boton),
+          ),
+          // Con GPS no hace falta tocarlo: se marca solo al llegar.
+          if (boton == 'Ya llegué' && planificador.tieneUbicacion) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'Se marca solo cuando llegues',
+              textAlign: TextAlign.center,
+              style: AppText.small,
+            ),
+          ],
+        ],
         if (!llegaste) ...[
           const SizedBox(height: 8),
           OutlinedButton(

@@ -386,9 +386,10 @@ void main() {
     expect(campoHasta, findsNothing);
     expect(enResumen('Desde  Mercado Central'), findsOneWidget);
     expect(enResumen('Hasta  Hospital Sur'), findsOneWidget);
+    // Las otras opciones son cortas: dónde subir se ve al elegirlas.
     expect(
       find.text('Sube en Mercado Chico · 289 m a pie (4 min)'),
-      findsOneWidget,
+      findsNothing,
     );
     // La línea fuera de servicio no aparece.
     expect(find.text('Línea D'), findsNothing);
@@ -445,14 +446,20 @@ void main() {
     expect(find.text('Vas a bordo'), findsOneWidget);
     expect(find.text('Bájate cerca de Hospital Sur'), findsOneWidget);
 
-    await clic(tester, find.text('Ya bajé'));
+    // A bordo ya no hay "Ya bajé": solo "Ya llegué" (el GPS lo marca solo).
+    expect(find.text('Ya bajé'), findsNothing);
+    await clic(tester, find.text('Ya llegué'));
     expect(find.text('Camina a tu destino'), findsOneWidget);
     expect(find.text('Hospital Sur · 0 m (0 min)'), findsOneWidget);
 
+    // Al llegar sale el modal de viaje finalizado con "Listo".
     await clic(tester, find.text('Ya llegué'));
-    expect(find.text('Llegaste'), findsOneWidget);
+    expect(find.text('Viaje finalizado'), findsOneWidget);
+    expect(find.text('Has llegado a tu destino'), findsOneWidget);
+    expect(find.text('Listo'), findsOneWidget);
 
     await clic(tester, find.text('Listo'));
+    expect(find.text('Viaje finalizado'), findsNothing);
     expect(find.byKey(const ValueKey('resumen-viaje')), findsOneWidget);
     expect(tarjeta('Línea A'), findsOneWidget);
   });

@@ -6,7 +6,7 @@ import 'package:piurago/core/theme/app_colors.dart';
 import 'package:piurago/features/map/ruta_map.dart';
 
 void main() {
-  testWidgets('el recorrido de la línea es rojo, grueso y continuo', (
+  testWidgets('el recorrido de la línea es gris, grueso y continuo', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -28,17 +28,30 @@ void main() {
       ))
         ...capa.polylines,
     ];
-    final roja = lineas.singleWhere((l) => l.color == AppColors.trazoRuta);
-    expect(roja.strokeWidth, greaterThanOrEqualTo(8));
-    expect(roja.pattern, const StrokePattern.solid());
+    final trazo = lineas.singleWhere((l) => l.color == AppColors.trazoRuta);
+    expect(trazo.strokeWidth, greaterThanOrEqualTo(8));
+    expect(trazo.pattern, const StrokePattern.solid());
     // Un borde blanco más ancho debajo la separa de las calles.
     expect(
       lineas.any(
-        (l) => l.color == Colors.white && l.strokeWidth > roja.strokeWidth,
+        (l) => l.color == Colors.white && l.strokeWidth > trazo.strokeWidth,
       ),
       isTrue,
     );
-    expect(AppColors.trazoRuta.r, greaterThan(0.8));
-    expect(AppColors.trazoRuta.g, lessThan(0.2));
+    // Gris, no rojo: se ve sin invadir el mapa.
+    final hsv = HSVColor.fromColor(AppColors.trazoRuta);
+    expect(hsv.saturation, lessThan(0.15));
+    expect(hsv.value, inInclusiveRange(0.3, 0.6));
+  });
+
+  testWidgets('el mapa no muestra el botón ⓘ de atribución', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: RutaMap(paraderos: [], mostrarTeselas: false)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RichAttributionWidget), findsNothing);
   });
 }

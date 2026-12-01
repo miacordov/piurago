@@ -17,6 +17,42 @@ import 'ruta_map.dart';
 /// los dos dan contraste AA al texto blanco sobre cualquier tesela.
 const coloresDegradadoCabecera = (Color(0xE6172463), Color(0xD9172463));
 
+/// Solo el fondo y el degradado del panel de Inicio, sin mapa ni ruta: para
+/// las barras superiores, que son angostas.
+class DegradadoCabecera extends StatelessWidget {
+  const DegradadoCabecera({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final (izquierda, abajo) = coloresDegradadoCabecera;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Base clara bajo el velo, como las calles del mapa del panel.
+        const ColoredBox(color: AppColors.primary),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [izquierda, izquierda.withValues(alpha: 0.25)],
+              stops: const [0.35, 1],
+            ),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [abajo.withValues(alpha: 0.10), abajo],
+              stops: const [0.4, 1],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Línea que se dibuja en la cabecera: su trazado y unos pocos paraderos
 /// cercanos al centro del mapa.
 class LineaCabecera {
@@ -428,83 +464,6 @@ class _PuntoUsuario extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Atribución de OpenStreetMap, obligatoria al usar sus teselas (ver
-/// docs/diseno/mapa-osm.md). Se ve al abrir y, si [recogerSola], a los
-/// pocos segundos queda solo un botón ⓘ que la vuelve a mostrar, como el
-/// mapa principal (RichAttributionWidget).
-class AtribucionOsm extends StatefulWidget {
-  const AtribucionOsm({super.key, this.recogerSola = true});
-
-  final bool recogerSola;
-
-  @override
-  State<AtribucionOsm> createState() => _AtribucionOsmState();
-}
-
-class _AtribucionOsmState extends State<AtribucionOsm> {
-  var _abierta = true;
-  Timer? _recoger;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.recogerSola) {
-      _recoger = Timer(const Duration(seconds: 5), () {
-        if (mounted) setState(() => _abierta = false);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _recoger?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final fondo = coloresDegradadoCabecera.$2;
-    return Tooltip(
-      message: 'Datos del mapa: © OpenStreetMap contributors',
-      child: Material(
-        key: const ValueKey('atribucion-osm'),
-        color: fondo,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            _recoger?.cancel();
-            setState(() => _abierta = !_abierta);
-          },
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: _abierta ? 8 : 4,
-              vertical: 4,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  size: 14,
-                  color: Colors.white,
-                ),
-                if (_abierta) ...[
-                  const SizedBox(width: 4),
-                  const Text(
-                    '© OpenStreetMap contributors',
-                    style: TextStyle(fontSize: 10, color: Colors.white),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

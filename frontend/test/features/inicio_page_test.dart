@@ -18,10 +18,10 @@ import '../viaje/repositorio_prueba.dart';
 const celular = Size(360, 800);
 const escritorio = Size(1366, 768);
 
-AuthService sesion({String? email}) => AuthService(
+AuthService sesion({String? email, String? nombre}) => AuthService(
   cliente: MockClient((_) async => http.Response('{}', 500)),
   almacen: AlmacenSesionMemoria(),
-)..establecerTokenManualmente('token', email: email);
+)..establecerTokenManualmente('token', email: email, nombre: nombre);
 
 http.Response _json(String cuerpo) => http.Response(
   cuerpo,
@@ -136,6 +136,18 @@ void main() {
     expect(find.byKey(const ValueKey('inicio-tu-mes')), findsNothing);
   });
 
+  testWidgets('el saludo usa el nombre con el que se registró, no el correo', (
+    tester,
+  ) async {
+    await abrir(
+      tester,
+      auth: sesion(email: 'mj.ruiz99@correo.com', nombre: 'maría josé Ruiz'),
+    );
+
+    expect(find.text('Hola, María'), findsOneWidget);
+    expect(find.text('Hola, Mj'), findsNothing);
+  });
+
   testWidgets('el registrado ve su saludo, su trayecto, su mes e insignias', (
     tester,
   ) async {
@@ -234,6 +246,69 @@ void main() {
       AppColors.night,
       Colors.white,
     };
+
+    for (final tamano in [celular, escritorio]) {
+      testWidgets('Para tu viaje es un bento: Planificar grande, Líneas y '
+          'Congestión a su lado e Insignias abajo a lo ancho '
+          '(${tamano.width.toInt()} px)', (tester) async {
+        await abrir(tester, tamano: tamano);
+
+        Rect caja(String nombre) =>
+            tester.getRect(find.byKey(ValueKey('acceso-$nombre')));
+        final planificar = caja('Planificar');
+        final lineas = caja('Líneas');
+        final congestion = caja('Congestión');
+        final insignias = caja('Insignias');
+
+        expect(tester.takeException(), isNull);
+        expect(lineas.left, greaterThan(planificar.right));
+        expect(congestion.left, moreOrLessEquals(lineas.left, epsilon: 1));
+        expect(congestion.top, greaterThan(lineas.bottom));
+        expect(
+          planificar.height,
+          moreOrLessEquals(congestion.bottom - lineas.top, epsilon: 1),
+        );
+        expect(insignias.top, greaterThan(planificar.bottom));
+        expect(insignias.left, moreOrLessEquals(planificar.left, epsilon: 1));
+        expect(insignias.right, moreOrLessEquals(lineas.right, epsilon: 1));
+        expect(find.text('Arma tu ruta'), findsOneWidget);
+      });
+    }
+
+    testWidgets('Para tu viaje no usa el índigo de Tu diciembre: se ven '
+        'como bloques distintos', (tester) async {
+      await abrir(tester);
+
+      for (final nombre in [
+        'Planificar',
+        'Líneas',
+        'Congestión',
+        'Insignias',
+      ]) {
+        final bloque = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.byKey(ValueKey('acceso-$nombre')),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(
+          bloque.color,
+          isNot(anyOf(AppColors.primary, AppColors.primaryDark)),
+          reason: nombre,
+        );
+      }
+      final planificar = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('acceso-Planificar')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(planificar.color, AppColors.night);
+    });
 
     testWidgets('los íconos de Para tu viaje usan solo colores de la paleta', (
       tester,

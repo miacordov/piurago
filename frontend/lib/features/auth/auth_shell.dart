@@ -134,11 +134,6 @@ class _Hero extends StatelessWidget {
       corrimientoCamara: compacto ? 0.009 : 0.014,
       veloSobreRuta: true,
     );
-    final atribucion = Positioned(
-      right: 12,
-      bottom: 6,
-      child: AtribucionOsm(recogerSola: mostrarMapa),
-    );
     if (compacto) {
       return Stack(
         key: const ValueKey('login-cabecera'),
@@ -151,24 +146,27 @@ class _Hero extends StatelessWidget {
             bottom: -_bajoHoja,
             child: fondo,
           ),
-          atribucion,
           Padding(
             padding: EdgeInsets.fromLTRB(
               24,
-              MediaQuery.paddingOf(context).top + 32,
+              MediaQuery.paddingOf(context).top + 40,
               24,
-              36,
+              72,
             ),
             child: const SizedBox(
               width: double.infinity,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Marca(),
-                  SizedBox(height: 56),
-                  _Titular(tamano: 28),
-                  SizedBox(height: 8),
-                  _Bajada(),
+                  Center(child: _Logo(ancho: 150)),
+                  SizedBox(height: 20),
+                  Center(
+                    child: _Titular(
+                      tamano: 14,
+                      peso: FontWeight.w500,
+                      alineacion: TextAlign.center,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -181,7 +179,6 @@ class _Hero extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         fondo,
-        atribucion,
         Padding(
           padding: const EdgeInsets.fromLTRB(64, 48, 64, 48),
           child: LayoutBuilder(
@@ -190,7 +187,7 @@ class _Hero extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _Marca(),
+                  _Logo(ancho: 170),
                   SizedBox(height: 28),
                   _Titular(tamano: 40),
                   SizedBox(height: 10),
@@ -305,9 +302,15 @@ class _Beneficios extends StatelessWidget {
 }
 
 class _Titular extends StatelessWidget {
-  const _Titular({required this.tamano});
+  const _Titular({
+    required this.tamano,
+    this.peso = FontWeight.w800,
+    this.alineacion = TextAlign.start,
+  });
 
   final double tamano;
+  final FontWeight peso;
+  final TextAlign alineacion;
 
   @override
   Widget build(BuildContext context) {
@@ -315,10 +318,11 @@ class _Titular extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 380),
       child: Text(
         'Tu ruta por Piura, más clara y más cerca.',
+        textAlign: alineacion,
         style: TextStyle(
           color: Colors.white,
           fontSize: tamano,
-          fontWeight: FontWeight.w800,
+          fontWeight: peso,
           height: 1.15,
         ),
       ),
@@ -326,38 +330,24 @@ class _Titular extends StatelessWidget {
   }
 }
 
-class _Marca extends StatelessWidget {
-  const _Marca();
+/// Logo oficial de PiuraGo (la combi con el nombre), en blanco y centrado
+/// sobre la cabecera del login en el celular.
+class _Logo extends StatelessWidget {
+  const _Logo({required this.ancho});
+
+  final double ancho;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          key: const ValueKey('marca-piurago'),
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: AppColors.primarySoft,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: const Icon(
-            Icons.directions_bus_rounded,
-            color: AppColors.primary,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 12),
-        const Text(
-          'PiuraGo',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
+    return Image.asset(
+      'assets/images/logo_piurago.png',
+      key: const ValueKey('logo-piurago'),
+      width: ancho,
+      // Alto fijo (proporción del logo, 905 × 563): la cabecera no salta
+      // mientras la imagen carga.
+      height: ancho * 563 / 905,
+      semanticLabel: 'PiuraGo',
+      filterQuality: FilterQuality.medium,
     );
   }
 }

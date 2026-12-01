@@ -28,11 +28,19 @@ void main() {
       expect(fondo, findsOneWidget);
       // Fijo en Piura: sin ubicación del usuario.
       expect(tester.widget<FondoCabecera>(fondo).ubicacion, isNull);
-      // Los textos del bloque no cambian.
+      // El logo y los textos del bloque: en el celular, el logo oficial y
+      // solo el titular; en escritorio, el logo, el titular y la bajada.
+      expect(
+        find.descendant(
+          of: cabecera,
+          matching: find.byKey(const ValueKey('logo-piurago')),
+        ),
+        findsOneWidget,
+      );
       for (final texto in [
-        'PiuraGo',
         'Tu ruta por Piura, más clara y más cerca.',
-        'Rutas, buses en vivo y congestión, en un solo lugar.',
+        if (nombre == 'escritorio')
+          'Rutas, buses en vivo y congestión, en un solo lugar.',
       ]) {
         expect(
           find.descendant(of: cabecera, matching: find.text(texto)),
@@ -45,7 +53,7 @@ void main() {
           of: cabecera,
           matching: find.byKey(const ValueKey('atribucion-osm')),
         ),
-        findsOneWidget,
+        findsNothing,
       );
     });
   }

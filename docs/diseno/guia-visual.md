@@ -67,6 +67,43 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 **Sobre el color primario:** el brief original pedía `#226CCD` y el CSS del repo exportado dice `#005DBD`, pero lo que se ve en el prototipo publicado, y en las capturas del informe APF2, es `#342EC1`. Se propone usar `#342EC1`. El repo exportado no coincide con la vista previa de Lovable.
 
+## Logo oficial (01/12/2026)
+
+- **Login en el celular:** el logo oficial (la combi con la pantalla y el nombre) va en blanco y centrado sobre la cabecera con mapa: `assets/images/logo_piurago.png`, 150 px de ancho y alto fijo según su proporción. El titular "Tu ruta por Piura, más clara y más cerca." va en 14 px, sin negrita (w500) y centrado, con 72 px de aire antes de la hoja blanca; se quitó la bajada, para que el protagonista sea "Inicia sesión".
+- **Login en escritorio:** el logo oficial (170 px) en lugar del ícono de bus con "PiuraGo", con el titular de 40 px y la bajada.
+- **Barras superiores** (celular y escritorio, en Mapa, línea abierta, Insignias…): el degradado del panel "Hola" de Inicio sin mapa ni ruta (`DegradadoCabecera`), no el índigo plano. En escritorio la barra baja de 77 a 60 px. En el celular lleva el logo oficial (34 px de alto).
+- **Barra lateral de escritorio:** el logo oficial centrado, de 56 px de alto.
+- **Ícono de la app Android:** la combi del logo, sin el nombre (a 48 px no se lee), sobre el azul del logo `#4B86C0`. La web conserva sus íconos.
+- **Crédito de OpenStreetMap:** sin botón ⓘ en las cabeceras ni en el mapa; va en una línea discreta al final del menú de la cuenta ("Mapas © OpenStreetMap contributors"). Decisión de la usuaria para la demo educativa.
+- **Fuente del logo:** `logo.jpeg` de 512 × 279 px, que incluye el fondo azul. `logo_piurago.png` (905 × 563) es solo la combi y el nombre, recortados y ampliados; de ahí sale la proporción del alto fijo. Para la Play Store hace falta el logo en alta resolución (idealmente SVG o PNG de 1024 px).
+
+## Inicio (01/12/2026)
+
+- **Saludo:** "Hola, <primer nombre>" con el nombre del registro (el backend lo devuelve en registro y login, y la sesión lo guarda). Si no lo hay, por ejemplo en sesiones antiguas, se deduce del correo.
+- **Para tu viaje en bento:** Planificar es el bloque grande en azul noche con el ícono ámbar; Líneas (blanco con borde fino) y Congestión (crema) van apiladas a su lado; Insignias va abajo a lo ancho en celeste. Ningún bloque usa el índigo de "Tu diciembre", para que se lean como bloques distintos. Los bloques crecen con la letra del sistema.
+
+## Líneas y mapa de una línea (01/12/2026)
+
+- **Tarjeta con franja de color:** a la izquierda, una franja a todo el alto con el código y el tipo de servicio en mayúsculas, con los colores de los buses de su empresa (`ColoresDeEmpresa`, en `ruta_card.dart`). Casi todos los buses son blancos con rayas: la franja lleva el primer color de las rayas, con letras blancas, y un filo de 5 px el segundo. El Sol de Piura va en amarillo con letras azules. Las empresas sin colores conocidos (6M Buss) usan el índigo de la app.
+- **Fuera de servicio:** Bolognesi 6C (RD-10) y Corredor Morado (RD-19) no se muestran en ninguna parte (Líneas, mapa, planificador), aunque el backend aún las devuelva, ni en los tramos críticos de Congestión. Se reconocen por código o por empresa (`lib/data/lineas_retiradas.dart`). Sus datos se conservan por si vuelven a operar. La app muestra 18 líneas.
+- **Recorrido en el mapa:** gris (`trazoRuta` `#636870`) con filo blanco, en lugar del rojo, que era muy invasivo.
+
+## Tarjetas compactas y movimiento (01/12/2026)
+
+- **Tarjeta de línea (Líneas):** una sola fila con un tinte muy ligero del color del bus: insignia con el código en los colores del bus (filo abajo si tiene un segundo color), el nombre y, a la derecha, la frecuencia o la llegada (punto verde si es en vivo) y el pasaje. Sin tipo de servicio, sin lugares (salvo "Pasa por …" al buscar) y sin flecha.
+- **Colores de los buses:** lo que dijo Mia manda sobre la tabla que pegó: Nueva Alternativa rosada, Super Star blanco con azul intenso, Sicán rojo con filo amarillo, Guadalupe verde, Urban verde con letras amarillas, EMUTSA rojo y blanco, El Sol de Piura amarillo con letras azules. La tabla completa las demás.
+- **Opción de viaje (planificador):** tinte ligero del color del bus y, elegida, el borde de ese color. Sin elegir solo muestra empresa, línea, tiempo, pasaje, el recorrido (con la línea en los colores del bus) y como mucho un aviso; al elegirla se despliegan (animado) dónde subir y bajar, la espera, el tiempo en bus, la frecuencia y los botones.
+- **Movimiento** (`lib/core/theme/app_motion.dart`): duraciones de 120, 240 y 320 ms con curvas `easeOutCubic` / `easeInOutCubic`; con "reducir animaciones" del sistema no se anima. Las secciones entran con un fundido y un leve desplazamiento sin perder su estado (`EntradaSuave`); las pantallas que se abren encima usan `TransicionSuave`; las tarjetas de línea, de viaje y los bloques de Inicio se achican un poco al presionarlas (`PresionSuave`); la píldora de la barra lateral cambia de color con transición; en Congestión, al cambiar de franja queda el contenido anterior atenuado con una barra fina en vez del spinner.
+
+## Viaje automático con GPS (01/12/2026)
+
+- **Camina a la parada:** "Ya llegué" se marca solo a 60 m o menos de la parada.
+- **Espera el bus:** el pasajero confirma "Ya subí"; también se marca solo si el GPS avanza hacia su bajada, cerca de la línea y a más de 3 m/s (velocidad de vehículo, no caminando).
+- **A bordo:** ya no hay "Ya bajé"; el botón es "Ya llegué" y se marca solo a 150 m de la bajada (con el aviso "Bájate aquí").
+- **Camina a tu destino:** "Ya llegué" se marca solo a 60 m del destino. Si la bajada ya es el destino, el viaje termina de una vez.
+- **Fin:** sale solo el modal "Viaje finalizado · Has llegado a tu destino", con las estadísticas y el botón "Listo", que cierra la guía. Con GPS, bajo "Ya llegué" se lee "Se marca solo cuando llegues".
+- **Movimiento:** cada paso entra deslizándose desde la derecha con un fundido, la barra de progreso avanza con transición y el modal entra con un leve rebote.
+
 ## Rediseño 2026-11: índigo + ámbar
 
 **Sin ámbar fuera del mapa (30/11/2026):** a pedido del equipo, el amarillo salió de toda la app (el "Go" del logo, la baldosa de Congestión, puntos, insignias, el punto de la sección activa, las barritas de título). El acento pasó al celeste de los íconos del login. El ámbar (`AppColors.ambar`) queda en la ruta, los paraderos y el bus de las cabeceras con mapa (Inicio y Login), en el avatar de la cuenta de la cabecera de Inicio y en las insignias (trofeo, medallas ganadas e ícono de "gana insignias"). El naranja de congestión "media" (`warning`) no cambia: es parte del semáforo verde/naranja/rojo. Las notas de abajo que hablan de ámbar describen el diseño anterior.

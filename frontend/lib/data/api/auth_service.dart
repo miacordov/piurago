@@ -30,6 +30,7 @@ class AuthService extends ChangeNotifier {
 
   static const _claveToken = 'piurago.token';
   static const _claveEmail = 'piurago.email';
+  static const _claveNombre = 'piurago.nombre';
   static const _claveDispositivo = 'piurago.deviceUuid';
 
   /// Tras no conseguir el token anónimo, cuánto se espera antes de volver
@@ -44,6 +45,7 @@ class AuthService extends ChangeNotifier {
 
   String? _token;
   String? _email;
+  String? _nombre;
   bool _ultimoFalloFueDeRed = false;
   Future<String?>? _pidiendoToken;
   DateTime? _reintentarDesde;
@@ -53,6 +55,10 @@ class AuthService extends ChangeNotifier {
   /// Hay una sesión de usuario registrado (no solo el token anónimo).
   bool get esRegistrado => _token != null && _email != null;
   String? get emailActual => _email;
+
+  /// Nombre con el que se registró (null si el servidor no lo envió, por
+  /// ejemplo en sesiones guardadas antes de que existiera).
+  String? get nombreActual => _nombre;
   String? get tokenActual => _token;
   String get deviceUuid => _deviceUuid;
 
@@ -71,6 +77,7 @@ class AuthService extends ChangeNotifier {
     }
     _token = await _almacen.leer(_claveToken);
     _email = await _almacen.leer(_claveEmail);
+    _nombre = await _almacen.leer(_claveNombre);
   }
 
   /// Obtiene el token JWT actual o solicita uno anónimo si no existe. Los
@@ -147,6 +154,7 @@ class AuthService extends ChangeNotifier {
         await _guardarSesion(
           datos['token'] as String?,
           datos['email'] as String? ?? email,
+          nombre: datos['nombre'] as String? ?? cuerpo['nombre'],
         );
         return true;
       }
@@ -158,9 +166,14 @@ class AuthService extends ChangeNotifier {
     return false;
   }
 
-  Future<void> _guardarSesion(String? token, String? email) async {
+  Future<void> _guardarSesion(
+    String? token,
+    String? email, {
+    String? nombre,
+  }) async {
     _token = token;
     _email = email;
+    _nombre = nombre;
     notifyListeners();
     if (token == null) return;
     await _almacen.guardar(_claveToken, token);
@@ -169,6 +182,11 @@ class AuthService extends ChangeNotifier {
     } else {
       await _almacen.borrar(_claveEmail);
     }
+    if (nombre != null) {
+      await _almacen.guardar(_claveNombre, nombre);
+    } else {
+      await _almacen.borrar(_claveNombre);
+    }
   }
 
   /// Cierra la sesión: borra el token y el correo (también los guardados),
@@ -176,12 +194,14 @@ class AuthService extends ChangeNotifier {
   Future<void> cerrarSesion() async {
     _token = null;
     _email = null;
+    _nombre = null;
     // Al salir, el token anónimo vuelve a ser necesario: se reinicia la espera
     // tras un fallo para no dejar a la app sin token hasta que esta venza.
     _reintentarDesde = null;
     notifyListeners();
     await _almacen.borrar(_claveToken);
     await _almacen.borrar(_claveEmail);
+    await _almacen.borrar(_claveNombre);
   }
 
   /// Cierra la sesión activa y elimina el token en memoria.
@@ -190,9 +210,14 @@ class AuthService extends ChangeNotifier {
   }
 
   /// Permite establecer el token directamente (útil para pruebas o restaurar sesión).
-  void establecerTokenManualmente(String token, {String? email}) {
+  void establecerTokenManualmente(
+    String token, {
+    String? email,
+    String? nombre,
+  }) {
     _token = token;
     _email = email;
+    _nombre = nombre;
     notifyListeners();
   }
 

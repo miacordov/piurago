@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_styles.dart';
 import 'app_text.dart';
+import 'app_motion.dart';
 
 class AppTheme {
   AppTheme._();
@@ -26,6 +27,13 @@ class AppTheme {
       fontFamily: fuenteApp,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
+      // Las pantallas que se abren encima entran con un fundido suave.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final plataforma in TargetPlatform.values)
+            plataforma: const TransicionSuave(),
+        },
+      ),
       filledButtonTheme: FilledButtonThemeData(style: appFilledButtonStyle()),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: appOutlinedButtonStyle(),

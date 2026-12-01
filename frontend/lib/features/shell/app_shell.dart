@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/api/auth_service.dart';
 import '../../data/viajes/historial_viajes.dart';
+import '../map/cabecera_mapa.dart';
 import '../viaje/mis_insignias.dart';
 import '../viaje/tu_mes.dart';
 import 'navegacion_app.dart';
@@ -33,50 +35,21 @@ const seccionesEnOrden = [
   SeccionApp.congestion,
 ];
 
-/// Logo y nombre de la aplicación, sobre las barras índigo o azul noche.
+/// Logo oficial de PiuraGo, sobre la barra superior o la lateral.
 class BrandLogo extends StatelessWidget {
-  const BrandLogo({super.key});
+  const BrandLogo({super.key, this.alto = 34});
+
+  /// Alto del logo; el ancho sale de su proporción (905 × 563).
+  final double alto;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.accent,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(
-            Icons.directions_bus_rounded,
-            size: 20,
-            color: AppColors.onAccent,
-          ),
-        ),
-        const SizedBox(width: 10),
-        const Flexible(
-          child: Text.rich(
-            TextSpan(
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-              children: [
-                TextSpan(text: 'Piura'),
-                TextSpan(
-                  text: 'Go',
-                  style: TextStyle(color: AppColors.accent),
-                ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+    return Image.asset(
+      'assets/images/logo_piurago.png',
+      key: const ValueKey('logo-piurago'),
+      height: alto,
+      width: alto * 905 / 563,
+      semanticLabel: 'PiuraGo',
     );
   }
 }
@@ -95,8 +68,8 @@ class SideNav extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(22, 26, 22, 26),
-            child: BrandLogo(),
+            padding: EdgeInsets.fromLTRB(16, 22, 16, 22),
+            child: Center(child: BrandLogo(alto: 56)),
           ),
           Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
           const Padding(
@@ -144,41 +117,51 @@ class _NavItem extends StatelessWidget {
     final color = selected ? Colors.white : const Color(0xFFB8C4D6);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-      child: Material(
-        color: selected ? AppColors.primary : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
+      // La píldora de la sección activa cambia de color con una transición.
+      child: AnimatedContainer(
+        duration: AppMotion.de(context, AppMotion.media),
+        curve: AppMotion.cambio,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
-          hoverColor: Colors.white.withValues(alpha: 0.06),
-          onTap: selected ? null : onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: color),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: color,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            hoverColor: Colors.white.withValues(alpha: 0.06),
+            onTap: selected ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: color),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: color,
+                      ),
                     ),
                   ),
-                ),
-                if (selected)
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.accent,
-                      shape: BoxShape.circle,
+                  if (selected)
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -196,34 +179,45 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 77,
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      decoration: const BoxDecoration(color: AppColors.primary),
-      child: Row(
+    // Más baja que antes y con el degradado del panel de Inicio (sin mapa).
+    return SizedBox(
+      height: 60,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          const BotonVolver(color: Colors.white),
-          const Icon(
-            Icons.location_on_rounded,
-            size: 18,
-            color: AppColors.accent,
-          ),
-          const SizedBox(width: 8),
-          // Con la flecha de volver, en tabletas el lugar cede espacio.
-          const Expanded(
-            child: Text(
-              'Piura, Perú',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
+          const DegradadoCabecera(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Row(
+              children: [
+                const BotonVolver(color: Colors.white),
+                const Icon(
+                  Icons.location_on_rounded,
+                  size: 18,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 8),
+                // Con la flecha de volver, en tabletas el lugar cede espacio.
+                const Expanded(
+                  child: Text(
+                    'Piura, Perú',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                if (esDemostracion) ...[
+                  const DemoPill(),
+                  const SizedBox(width: 12),
+                ],
+                const UserAvatar(),
+              ],
             ),
           ),
-          if (esDemostracion) ...[const DemoPill(), const SizedBox(width: 12)],
-          const UserAvatar(),
         ],
       ),
     );
@@ -586,6 +580,14 @@ class _MenuCuenta extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(textoHistorialDeLaCuenta, style: AppText.body),
             ),
+          // Crédito obligatorio de los mapas (licencia ODbL), discreto.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Text(
+              'Mapas © OpenStreetMap contributors',
+              style: AppText.small.copyWith(fontSize: 11),
+            ),
+          ),
         ],
       ),
     );

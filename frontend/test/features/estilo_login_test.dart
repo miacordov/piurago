@@ -53,21 +53,76 @@ void main() {
     );
   });
 
-  for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
-    testWidgets('el logo de PiuraGo va en celeste con el ícono índigo '
-        '(${tamano.width.toInt()} px)', (tester) async {
-      await abrirLogin(tester, tamano);
+  const celular = Size(360, 800);
+  const escritorio = Size(1366, 768);
+  const titular = 'Tu ruta por Piura, más clara y más cerca.';
+  const bajada = 'Rutas, buses en vivo y congestión, en un solo lugar.';
 
-      expect(decoracion(tester, 'marca-piurago').color, AppColors.primarySoft);
-      final icono = tester.widget<Icon>(
-        find.descendant(
-          of: find.byKey(const ValueKey('marca-piurago')),
-          matching: find.byType(Icon),
-        ),
-      );
-      expect(icono.color, AppColors.primary);
-    });
-  }
+  testWidgets('en el celular el logo oficial va centrado en la cabecera', (
+    tester,
+  ) async {
+    await abrirLogin(tester, celular);
+
+    final logo = find.byKey(const ValueKey('logo-piurago'));
+    final imagen = tester.widget<Image>(logo);
+    expect(
+      (imagen.image as AssetImage).assetName,
+      'assets/images/logo_piurago.png',
+    );
+    expect(imagen.semanticLabel, 'PiuraGo');
+    final cabecera = tester.getRect(
+      find.byKey(const ValueKey('login-cabecera')),
+    );
+    expect(
+      tester.getCenter(logo).dx,
+      moreOrLessEquals(cabecera.center.dx, epsilon: 1),
+    );
+    expect(find.byKey(const ValueKey('marca-piurago')), findsNothing);
+  });
+
+  testWidgets('en el celular el titular va centrado y con aire antes de la '
+      'hoja blanca', (tester) async {
+    await abrirLogin(tester, celular);
+
+    final cabecera = tester.getRect(
+      find.byKey(const ValueKey('login-cabecera')),
+    );
+    final texto = find.text(titular);
+    expect(tester.widget<Text>(texto).textAlign, TextAlign.center);
+    expect(
+      tester.getCenter(texto).dx,
+      moreOrLessEquals(cabecera.center.dx, epsilon: 1),
+    );
+    final hoja = tester.getTopLeft(find.byKey(const ValueKey('panel-acceso')));
+    expect(hoja.dy - tester.getBottomLeft(texto).dy, greaterThanOrEqualTo(56));
+  });
+
+  testWidgets('en el celular el titular es pequeño y sin la bajada: el '
+      'protagonista es "Inicia sesión"', (tester) async {
+    await abrirLogin(tester, celular);
+
+    double tamanoDe(String texto) =>
+        tester.widget<Text>(find.text(texto)).style!.fontSize!;
+    expect(tamanoDe(titular), lessThanOrEqualTo(14));
+    final peso = tester.widget<Text>(find.text(titular)).style!.fontWeight;
+    expect(
+      peso,
+      anyOf(FontWeight.w400, FontWeight.w500),
+      reason: 'sin negrita',
+    );
+    expect(tamanoDe(titular), lessThan(tamanoDe('Inicia sesión')));
+    expect(find.text(bajada), findsNothing);
+  });
+
+  testWidgets('en escritorio la cabecera lleva el logo nuevo, titular grande '
+      'y bajada', (tester) async {
+    await abrirLogin(tester, escritorio);
+
+    expect(find.byKey(const ValueKey('logo-piurago')), findsOneWidget);
+    expect(find.byKey(const ValueKey('marca-piurago')), findsNothing);
+    expect(tester.widget<Text>(find.text(titular)).style!.fontSize, 40);
+    expect(find.text(bajada), findsOneWidget);
+  });
 
   testWidgets('los 3 íconos de los beneficios van en celeste, no en ámbar', (
     tester,
@@ -140,16 +195,17 @@ void main() {
   }
 
   testWidgets('"Piura" solo queda en el logo y el titular', (tester) async {
-    for (final tamano in [const Size(360, 800), const Size(1366, 768)]) {
+    for (final (tamano, esperados) in [
+      // El nombre va dentro de la imagen del logo.
+      (celular, {titular}),
+      (escritorio, {titular}),
+    ]) {
       await abrirLogin(tester, tamano);
       final conPiura = [
         for (final t in tester.widgetList<Text>(find.byType(Text)))
           if ((t.data ?? '').toLowerCase().contains('piura')) t.data,
       ];
-      expect(conPiura.toSet(), {
-        'PiuraGo',
-        'Tu ruta por Piura, más clara y más cerca.',
-      });
+      expect(conPiura.toSet(), esperados);
     }
   });
 }

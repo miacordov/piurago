@@ -229,15 +229,17 @@ void main() {
     );
 
     ahora = ahora.add(const Duration(minutes: 10));
-    await tester.tap(find.text('Ya bajé'));
+    await tester.tap(find.text('Ya llegué'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ya llegué'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Listo'));
-    await tester.pumpAndSettle();
 
+    // El modal sale solo al llegar, con "Listo".
     expect(find.text('Viaje finalizado'), findsOneWidget);
     expect(find.textContaining('10 min'), findsOneWidget);
     expect(find.textContaining('14 min'), findsNothing);
+    await tester.tap(find.text('Listo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Viaje finalizado'), findsNothing);
   });
 }

@@ -1,3 +1,5 @@
+import '../lineas_retiradas.dart';
+
 /// Por debajo de esta velocidad la congestión es ALTA (umbral del backend).
 const umbralCongestionAltaKmh = 10.0;
 
@@ -125,7 +127,10 @@ class ResumenCongestion {
         ],
         tramosCriticos: [
           for (final t in json['tramosCriticos'] as List<dynamic>? ?? const [])
-            TramoCritico.fromJson(t as Map<String, dynamic>),
+            if (!codigoRetirado(
+              (t as Map<String, dynamic>)['codigoRuta'] as String?,
+            ))
+              TramoCritico.fromJson(t),
         ],
         viajes: (json['viajes'] as num?)?.toInt() ?? 0,
         actualizadoEn: DateTime.tryParse(

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
+import 'lineas_retiradas.dart';
 import 'models/eta.dart';
 import 'models/paradero.dart';
 import 'models/posicion_bus.dart';
@@ -11,6 +12,8 @@ import 'models/velocidades_congestion.dart';
 import 'paraderos_propuestos.dart';
 import 'trazados_oficiales.dart';
 import 'trazados_piuratransporta.dart';
+
+export 'lineas_retiradas.dart';
 
 /// Fuente de las rutas. Hoy hay una implementación con datos locales; la
 /// versión que llama al backend se agrega después con la misma interfaz.
@@ -124,7 +127,10 @@ class FakeRutasRepository implements RutasRepository {
   const FakeRutasRepository();
 
   @override
-  Future<List<Ruta>> listar() async => _datos;
+  Future<List<Ruta>> listar() async => [
+    for (final ruta in _datos)
+      if (!lineaRetirada(ruta)) ruta,
+  ];
 
   /// Si la ruta tiene recorrido oficial de la Municipalidad, sus paraderos
   /// están confirmados sobre ese recorrido (trazados_oficiales.dart); si no,

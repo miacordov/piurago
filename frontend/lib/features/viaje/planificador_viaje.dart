@@ -53,8 +53,16 @@ enum AvisoBajada {
   aqui,
 }
 
-/// Distancia al paradero de bajada a la que se avisa "Bájate aquí".
+/// Distancia al paradero de bajada a la que se avisa "Bájate aquí" y se
+/// marca solo "Ya llegué" a bordo.
 const distanciaParaBajarseMetros = 150.0;
+
+/// Distancia a la parada o al destino a la que el GPS marca "Ya llegué".
+const distanciaLlegadaMetros = 60.0;
+
+/// Velocidad desde la que se considera que el pasajero va en un vehículo
+/// (unos 11 km/h; caminando se va a unos 5 km/h).
+const velocidadBusMetrosPorSegundo = 3.0;
 
 /// Estado del buscador "¿A dónde vas?". Pide las rutas y los paraderos de
 /// todas ellas una sola vez (en paralelo) y los guarda en memoria. Primero se
@@ -150,6 +158,17 @@ class PlanificadorViaje extends ChangeNotifier {
   /// Se llama una vez cada vez que aparece un aviso nuevo para bajarse (el
   /// mapa lo usa para vibrar y sonar).
   void Function(AvisoBajada aviso)? alAvisar;
+
+  /// Se llama una sola vez al llegar al destino (el mapa muestra el modal
+  /// "Viaje finalizado").
+  void Function()? alLlegar;
+
+  /// Último punto del GPS mientras se espera el bus, para saber si ya va
+  /// dentro de la unidad (avanza por la ruta a velocidad de vehículo).
+  ({LatLng punto, DateTime momento})? _ultimoPunto;
+
+  /// Hay posición del GPS: la guía avanza sola al llegar.
+  bool get tieneUbicacion => _ubicacionActual != null;
 
   /// Se llama al bajarse de cada bus (un tramo por línea), para el historial
   /// de viajes del registrado. No se llama si se sale del viaje a bordo.
@@ -362,9 +381,8 @@ class PlanificadorViaje extends ChangeNotifier {
   /// y la guía no cambian mientras el pasajero camina.
   void usarUbicacionActual(LatLng punto) {
     _ubicacionActual = punto;
-    if (_paso == PasoViaje.aBordo) {
-      _seguirABordo(punto);
-      if (_compartiendo) _reportarUbicacion(punto);
+    if (_paso != null) {
+      _guiarConGps(punto);
       notifyListeners();
       return;
     }
@@ -534,9 +552,75 @@ class PlanificadorViaje extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Durante el viaje, el GPS avanza la guía solo: "Ya llegué" al llegar a
+  /// la parada, a la bajada o al destino, y "Ya subí" cuando avanza por la
+  /// ruta a velocidad de vehículo. Encadena pasos (por ejemplo, si la bajada
+  /// ya es el destino, termina el viaje).
+  void _guiarConGps(LatLng punto) {
+    for (var vuelta = 0; vuelta < 4; vuelta++) {
+      final paso = _paso;
+      final tramo = tramoEnCurso;
+      final elegida = _elegida;
+      if (paso == null || tramo == null || elegida == null) return;
+      final avanzar = switch (paso) {
+        PasoViaje.caminarAlParadero => _llego(punto, posicionDe(tramo.sube)),
+        PasoViaje.caminarAlTransbordo => _llego(
+          punto,
+          posicionDe(elegida.tramos[1].sube),
+        ),
+        PasoViaje.esperarBus => _vaEnElBus(punto, tramo),
+        PasoViaje.aBordo => _llegoABordo(punto, reportar: vuelta == 0),
+        PasoViaje.caminarAlDestino =>
+          _destino != null && _llego(punto, _destino!.posicion),
+        PasoViaje.llegaste => false,
+      };
+      if (!avanzar) return;
+      avanzarPaso();
+    }
+  }
+
+  bool _llego(LatLng punto, LatLng lugar) =>
+      distanciaMetros(punto, lugar) <= distanciaLlegadaMetros;
+
+  /// A bordo: cuenta los paraderos y avisa; true al llegar a la bajada.
+  bool _llegoABordo(LatLng punto, {required bool reportar}) {
+    _seguirABordo(punto);
+    if (reportar && _compartiendo) _reportarUbicacion(punto);
+    return _aviso == AvisoBajada.aqui;
+  }
+
+  /// true si, desde el punto anterior, el pasajero avanzó hacia su bajada,
+  /// cerca de la línea y a velocidad de vehículo: ya va dentro de la unidad.
+  bool _vaEnElBus(LatLng punto, TramoBus tramo) {
+    final ahora = _reloj();
+    final previo = _ultimoPunto;
+    _ultimoPunto = (punto: punto, momento: ahora);
+    if (previo == null) return false;
+    final segundos = ahora.difference(previo.momento).inMilliseconds / 1000;
+    if (segundos <= 0) return false;
+    final baja = posicionDe(tramo.baja);
+    final seAcerca =
+        distanciaMetros(punto, baja) < distanciaMetros(previo.punto, baja) - 50;
+    final rapido =
+        distanciaMetros(previo.punto, punto) / segundos >=
+        velocidadBusMetrosPorSegundo;
+    return seAcerca && rapido && _cercaDeLaLinea(punto, tramo);
+  }
+
+  bool _cercaDeLaLinea(LatLng punto, TramoBus tramo) {
+    for (final p in [tramo.sube, ...tramo.paraderosIntermedios, tramo.baja]) {
+      if (distanciaMetros(punto, posicionDe(p)) <= 200) return true;
+    }
+    for (final p in recorridoDe(tramo)) {
+      if (distanciaMetros(punto, p) <= 80) return true;
+    }
+    return false;
+  }
+
   void avanzarPaso() {
     final paso = _paso;
     if (paso == null || paso == PasoViaje.llegaste) return;
+    _ultimoPunto = null;
     final tramoAntes = tramoEnCurso;
     final transbordo = _elegida?.esTransbordo == true;
     _paso = switch (paso) {
@@ -565,9 +649,11 @@ class PlanificadorViaje extends ChangeNotifier {
       if (_compartiendo) _reportarUbicacion(aqui);
     }
     notifyListeners();
+    if (_paso == PasoViaje.llegaste) alLlegar?.call();
   }
 
   void salirDelViaje() {
+    _ultimoPunto = null;
     _paso = null;
     _limpiarABordo();
     _detenerCompartir();

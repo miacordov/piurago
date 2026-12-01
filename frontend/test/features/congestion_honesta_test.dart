@@ -71,20 +71,20 @@ Future<void> abrir(
 double altoDe(WidgetTester tester, String franja) =>
     tester.getSize(find.byKey(Key('barra-relleno-$franja'))).height;
 
-/// Un tramo crítico entre dos paraderos reales de RD-10 (datos de prueba).
-Future<(TramoCritico, String, String)> tramoDeRd10() async {
+/// Un tramo crítico entre dos paraderos reales de RD-11 (datos de prueba).
+Future<(TramoCritico, String, String)> tramoDeRd11() async {
   const repo = FakeRutasRepository();
-  final rd10 = (await repo.listar()).firstWhere((r) => r.codigo == 'RD-10');
-  final paraderos = await repo.paraderos(rd10.idRuta);
+  final rd11 = (await repo.listar()).firstWhere((r) => r.codigo == 'RD-11');
+  final paraderos = await repo.paraderos(rd11.idRuta);
   final desde = paraderos[2];
   final hasta = paraderos[3];
   return (
     TramoCritico(
-      idRuta: rd10.idRuta,
+      idRuta: rd11.idRuta,
       idParaderoDesde: desde.idParadero,
       idParaderoHasta: hasta.idParadero,
-      codigoRuta: 'RD-10',
-      nombreRuta: rd10.nombre,
+      codigoRuta: 'RD-11',
+      nombreRuta: rd11.nombre,
       desde: desde.nombre,
       hasta: hasta.nombre,
       velocidadPromedio: 6,
@@ -247,7 +247,7 @@ void main() {
       (tester) async {
         fijarPantalla(tester, tamanos.currentValue!);
         final (tramo, desde, hasta) =
-            await tester.runAsync(tramoDeRd10) ??
+            await tester.runAsync(tramoDeRd11) ??
             (throw StateError('sin tramo'));
         final argumentos = <Object?>[];
         await abrir(
@@ -283,7 +283,7 @@ void main() {
     ) async {
       fijarPantalla(tester, escritorio);
       final (tramo, desde, hasta) =
-          await tester.runAsync(tramoDeRd10) ?? (throw StateError('sin tramo'));
+          await tester.runAsync(tramoDeRd11) ?? (throw StateError('sin tramo'));
       final repo = RepoConCongestion((_) => resumen(tramos: [tramo]));
       await tester.pumpWidget(
         PiuraGoApp(rutasRepository: repo, mostrarMapaBase: false),

@@ -28,9 +28,8 @@ ShapeBorder forma(WidgetTester tester) => tester
     .shape!;
 
 void main() {
-  testWidgets('la opción elegida va en blanco con borde índigo y radio 22', (
-    tester,
-  ) async {
+  testWidgets('la opción elegida lleva un tinte ligero y el borde del color '
+      'de su bus (índigo si no se conoce), con radio 22', (tester) async {
     await mostrar(
       tester,
       OpcionViajeCard(opcion: opcion('RD-02'), elegida: true),
@@ -44,7 +43,8 @@ void main() {
           )
           .first,
     );
-    expect(material.color, AppColors.surface);
+    expect(material.color, isNot(AppColors.surface));
+    expect(HSLColor.fromColor(material.color!).lightness, greaterThan(0.9));
     final borde = forma(tester) as RoundedRectangleBorder;
     expect(borde.borderRadius, BorderRadius.circular(22));
     expect(borde.side.color, AppColors.primary);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/ruta.dart';
@@ -249,216 +250,220 @@ class OpcionViajeCard extends StatelessWidget {
     final tramoLento = textoTramoLento(opcion);
     final transbordo = textoTransbordo(opcion);
     final caminataLarga = textoCaminataLarga(opcion);
-    // Elegida: borde índigo y sombra teñida; las demás, sombra suave.
-    return Material(
-      color: AppColors.surface,
-      elevation: elegida ? 8 : 2,
-      shadowColor: elegida ? const Color(0x403B5BDB) : const Color(0x22121B2D),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: elegida
-            ? const BorderSide(color: AppColors.primary, width: 2)
-            : BorderSide.none,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (destacada case final etiqueta?) ...[
-                _Destacada(etiqueta),
-                const SizedBox(height: 8),
-              ],
-              Row(
+    // Un tinte muy ligero del color del bus; elegida, el borde de ese color.
+    final bus = ColoresDeEmpresa.de(empresa).colorDeMarca;
+    // Sin elegir solo se ve lo esencial y, como mucho, un aviso.
+    final aviso = [
+      (caminataLarga, Icons.directions_walk, AppColors.warning),
+      (transbordo, Icons.transfer_within_a_station, AppColors.primary),
+      (fueraDeHorario, Icons.schedule, AppColors.danger),
+      (trafico, Icons.traffic, AppColors.warning),
+    ].where((a) => a.$1 != null).firstOrNull;
+    return PresionSuave(
+      escala: 0.985,
+      child: Material(
+        color: Color.lerp(AppColors.surface, bus, 0.07),
+        elevation: elegida ? 6 : 1,
+        shadowColor: elegida
+            ? bus.withValues(alpha: 0.3)
+            : const Color(0x22121B2D),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: elegida ? BorderSide(color: bus, width: 2) : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          // Al elegirla, los detalles se despliegan en vez de aparecer de golpe.
+          child: AnimatedSize(
+            duration: AppMotion.de(context, AppMotion.media),
+            curve: AppMotion.cambio,
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          empresa ?? ruta.nombre,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.text,
-                          ),
-                        ),
-                        if (empresa != null)
-                          Text(
-                            ruta.nombre,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.label,
-                          ),
-                        if (opcion.tipoServicio != null)
-                          Text(opcion.tipoServicio!, style: AppText.small),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // El tiempo se achica antes de empujar el nombre fuera.
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: '≈ ${opcion.minutosTotales} min',
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3,
-                                    color: AppColors.text,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: '  aprox.',
-                                  style: AppText.small,
-                                ),
-                              ],
+                  if (destacada case final etiqueta?) ...[
+                    _Destacada(etiqueta),
+                    const SizedBox(height: 8),
+                  ],
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              empresa ?? ruta.nombre,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.text,
+                              ),
                             ),
-                            maxLines: 1,
-                          ),
+                            if (empresa != null)
+                              Text(
+                                ruta.nombre,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.small,
+                              ),
+                          ],
                         ),
-                        if (opcion.pasaje != null)
-                          Text(
-                            'S/ ${opcion.pasaje!.toStringAsFixed(2)}',
-                            style: AppText.label,
+                      ),
+                      const SizedBox(width: 8),
+                      // El tiempo se achica antes de empujar el nombre fuera.
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: '≈ ${opcion.minutosTotales} min',
+                                      style: const TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.3,
+                                        color: AppColors.text,
+                                      ),
+                                    ),
+                                    const TextSpan(
+                                      text: '  aprox.',
+                                      style: AppText.small,
+                                    ),
+                                  ],
+                                ),
+                                maxLines: 1,
+                              ),
+                            ),
+                            if (opcion.pasaje != null)
+                              Text(
+                                'S/ ${opcion.pasaje!.toStringAsFixed(2)}',
+                                style: AppText.label,
+                              ),
+                            if (hayBusesEnVivo(opcion)) const _EnVivo(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _Itinerario(opcion: opcion),
+                  if (!elegida && aviso != null) ...[
+                    const SizedBox(height: 8),
+                    _Aviso(icono: aviso.$2, texto: aviso.$1!, color: aviso.$3),
+                  ],
+                  if (elegida) ...[
+                    for (final (texto, icono, color) in [
+                      (caminataLarga, Icons.directions_walk, AppColors.warning),
+                      (
+                        transbordo,
+                        Icons.transfer_within_a_station,
+                        AppColors.primary,
+                      ),
+                      (masRapida, Icons.bolt, AppColors.success),
+                      (trafico, Icons.traffic, AppColors.warning),
+                    ])
+                      if (texto != null) ...[
+                        const SizedBox(height: 8),
+                        _Aviso(icono: icono, texto: texto, color: color),
+                      ],
+                    if (fueraDeHorario != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        fueraDeHorario,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 4,
+                      children: [
+                        if (espera != null)
+                          _Dato(
+                            icono: opcion.esperaEnVivo
+                                ? Icons.sensors
+                                : Icons.schedule,
+                            texto: espera,
                           ),
-                        if (hayBusesEnVivo(opcion)) const _EnVivo(),
+                        _Dato(
+                          icono: Icons.directions_bus_outlined,
+                          texto: textoEnBus(opcion),
+                        ),
+                        if (direccion != null)
+                          _Dato(
+                            icono: Icons.signpost_outlined,
+                            texto: direccion,
+                          ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              if (caminataLarga != null) ...[
-                const SizedBox(height: 8),
-                _Aviso(
-                  icono: Icons.directions_walk,
-                  texto: caminataLarga,
-                  color: AppColors.warning,
-                ),
-              ],
-              if (transbordo != null) ...[
-                const SizedBox(height: 8),
-                _Aviso(
-                  icono: Icons.transfer_within_a_station,
-                  texto: transbordo,
-                  color: AppColors.primary,
-                ),
-              ],
-              if (masRapida != null) ...[
-                const SizedBox(height: 8),
-                _Aviso(
-                  icono: Icons.bolt,
-                  texto: masRapida,
-                  color: AppColors.success,
-                ),
-              ],
-              if (trafico != null) ...[
-                const SizedBox(height: 8),
-                _Aviso(
-                  icono: Icons.traffic,
-                  texto: trafico,
-                  color: AppColors.warning,
-                ),
-              ],
-              if (fueraDeHorario != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  fueraDeHorario,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.danger,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 16,
-                runSpacing: 4,
-                children: [
-                  if (espera != null)
-                    _Dato(
-                      icono: opcion.esperaEnVivo
-                          ? Icons.sensors
-                          : Icons.schedule,
-                      texto: espera,
+                    const SizedBox(height: 8),
+                    _FilaTramo(
+                      icono: Icons.directions_walk,
+                      texto: textoSubida(opcion),
                     ),
-                  _Dato(
-                    icono: Icons.directions_bus_outlined,
-                    texto: textoEnBus(opcion),
-                  ),
-                  if (direccion != null)
-                    _Dato(icono: Icons.signpost_outlined, texto: direccion),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _Itinerario(opcion: opcion),
-              const SizedBox(height: 8),
-              _FilaTramo(
-                icono: Icons.directions_walk,
-                texto: textoSubida(opcion),
-              ),
-              const SizedBox(height: 4),
-              _FilaTramo(
-                icono: Icons.flag_outlined,
-                texto: textoBajada(opcion),
-              ),
-              if (frecuencia != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  frecuencia,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.small,
-                ),
-              ],
-              if (elegida) ...[
-                for (final texto in [
-                  tramoLento,
-                  textoPasaPor(opcion),
-                  textoParaderosEnElCamino(opcion),
-                ].nonNulls) ...[
-                  const SizedBox(height: 6),
-                  _FilaTramo(icono: Icons.route_outlined, texto: texto),
-                ],
-              ],
-              if (elegida && onIniciarViaje != null) ...[
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: onIniciarViaje,
-                  style: appFilledButtonStyle(),
-                  icon: const Icon(Icons.navigation_outlined, size: 18),
-                  label: const Text('Iniciar viaje'),
-                ),
-                if (onAvisame != null) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const ValueKey('avisame'),
-                    onPressed: onAvisame,
-                    style: appOutlinedButtonStyle(),
-                    icon: const Icon(
-                      Icons.notifications_active_outlined,
-                      size: 18,
+                    const SizedBox(height: 4),
+                    _FilaTramo(
+                      icono: Icons.flag_outlined,
+                      texto: textoBajada(opcion),
                     ),
-                    label: const Text('Avísame cuando llegue'),
-                  ),
+                    if (frecuencia != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        frecuencia,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.small,
+                      ),
+                    ],
+                    for (final texto in [
+                      tramoLento,
+                      textoPasaPor(opcion),
+                      textoParaderosEnElCamino(opcion),
+                    ].nonNulls) ...[
+                      const SizedBox(height: 6),
+                      _FilaTramo(icono: Icons.route_outlined, texto: texto),
+                    ],
+                  ],
+                  if (elegida && onIniciarViaje != null) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: onIniciarViaje,
+                      style: appFilledButtonStyle(),
+                      icon: const Icon(Icons.navigation_outlined, size: 18),
+                      label: const Text('Iniciar viaje'),
+                    ),
+                    if (onAvisame != null) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const ValueKey('avisame'),
+                        onPressed: onAvisame,
+                        style: appOutlinedButtonStyle(),
+                        icon: const Icon(
+                          Icons.notifications_active_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Avísame cuando llegue'),
+                      ),
+                    ],
+                  ],
                 ],
-              ],
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -518,24 +523,29 @@ class _ChipLinea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colores = ColoresDeTono.de(ruta.tono);
+    // Los colores de su bus, como en Líneas.
+    final bus = ColoresDeEmpresa.de(ruta.empresa);
     return Container(
+      key: const ValueKey('chip-linea'),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: colores.fondo,
+        color: bus.fondo,
         borderRadius: BorderRadius.circular(9),
+        border: bus.fondo == Colors.white
+            ? Border.all(color: bus.texto.withValues(alpha: 0.4))
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.directions_bus_rounded, size: 15, color: colores.icono),
+          Icon(Icons.directions_bus_rounded, size: 15, color: bus.texto),
           const SizedBox(width: 4),
           Text(
             ruta.codigo ?? '—',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: colores.icono,
+              color: bus.texto,
             ),
           ),
         ],
