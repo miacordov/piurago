@@ -80,6 +80,23 @@ void main() {
     expect(find.byKey(const ValueKey('marca-piurago')), findsNothing);
   });
 
+  testWidgets('en el celular el titular va centrado y con aire antes de la '
+      'hoja blanca', (tester) async {
+    await abrirLogin(tester, celular);
+
+    final cabecera = tester.getRect(
+      find.byKey(const ValueKey('login-cabecera')),
+    );
+    final texto = find.text(titular);
+    expect(tester.widget<Text>(texto).textAlign, TextAlign.center);
+    expect(
+      tester.getCenter(texto).dx,
+      moreOrLessEquals(cabecera.center.dx, epsilon: 1),
+    );
+    final hoja = tester.getTopLeft(find.byKey(const ValueKey('panel-acceso')));
+    expect(hoja.dy - tester.getBottomLeft(texto).dy, greaterThanOrEqualTo(56));
+  });
+
   testWidgets('en el celular el titular es pequeño y sin la bajada: el '
       'protagonista es "Inicia sesión"', (tester) async {
     await abrirLogin(tester, celular);
