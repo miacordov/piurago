@@ -99,7 +99,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('EMTRUBAPI'), findsOneWidget);
-    expect(find.text('INTERURBANA'), findsWidgets);
     expect(find.text('S/ 3.00'), findsWidgets);
     expect(find.text('cada ~10 min'), findsWidgets);
     expect(find.text('18 líneas'), findsOneWidget);
@@ -107,7 +106,7 @@ void main() {
     // Cada línea es una fila baja: caben varias en la pantalla.
     expect(
       tester.getSize(find.byKey(const ValueKey('ruta-1'))).height,
-      lessThan(130),
+      lessThanOrEqualTo(72),
     );
   });
 
@@ -295,16 +294,22 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: enVivo, matching: find.text('Tiempo estimado')),
-      findsNothing,
+      find.descendant(
+        of: enVivo,
+        matching: find.byKey(const ValueKey('eta-en-vivo')),
+      ),
+      findsOneWidget,
     );
     expect(
       find.descendant(of: estimado, matching: find.text('~7 min')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: estimado, matching: find.text('Tiempo estimado')),
-      findsOneWidget,
+      find.descendant(
+        of: estimado,
+        matching: find.byKey(const ValueKey('eta-en-vivo')),
+      ),
+      findsNothing,
     );
     expect(find.text('Fuera de servicio'), findsOneWidget);
 
