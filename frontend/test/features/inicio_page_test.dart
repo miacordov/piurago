@@ -235,6 +235,34 @@ void main() {
       Colors.white,
     };
 
+    for (final tamano in [celular, escritorio]) {
+      testWidgets('Para tu viaje es un bento: Planificar grande, Líneas y '
+          'Congestión a su lado e Insignias abajo a lo ancho '
+          '(${tamano.width.toInt()} px)', (tester) async {
+        await abrir(tester, tamano: tamano);
+
+        Rect caja(String nombre) =>
+            tester.getRect(find.byKey(ValueKey('acceso-$nombre')));
+        final planificar = caja('Planificar');
+        final lineas = caja('Líneas');
+        final congestion = caja('Congestión');
+        final insignias = caja('Insignias');
+
+        expect(tester.takeException(), isNull);
+        expect(lineas.left, greaterThan(planificar.right));
+        expect(congestion.left, moreOrLessEquals(lineas.left, epsilon: 1));
+        expect(congestion.top, greaterThan(lineas.bottom));
+        expect(
+          planificar.height,
+          moreOrLessEquals(congestion.bottom - lineas.top, epsilon: 1),
+        );
+        expect(insignias.top, greaterThan(planificar.bottom));
+        expect(insignias.left, moreOrLessEquals(planificar.left, epsilon: 1));
+        expect(insignias.right, moreOrLessEquals(lineas.right, epsilon: 1));
+        expect(find.text('¿A dónde vas?'), findsWidgets);
+      });
+    }
+
     testWidgets('los íconos de Para tu viaje usan solo colores de la paleta', (
       tester,
     ) async {
