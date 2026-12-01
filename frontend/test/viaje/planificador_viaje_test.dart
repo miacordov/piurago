@@ -497,11 +497,12 @@ void main() {
       final (p, avisos) = await aBordo();
 
       p.usarUbicacionActual(const LatLng(-5.2100, -80.63));
-      // Unos 55 m antes de Hospital Sur.
-      p.usarUbicacionActual(const LatLng(-5.2185, -80.63));
+      // Unos 330 m antes de Hospital Sur: todavía a bordo.
+      p.usarUbicacionActual(const LatLng(-5.2160, -80.63));
+      expect(p.paso, PasoViaje.aBordo);
+      // Unos 110 m antes de Hospital Sur.
+      p.usarUbicacionActual(const LatLng(-5.2180, -80.63));
 
-      expect(p.paraderosRestantes, 0);
-      expect(p.avisoBajada, AvisoBajada.aqui);
       expect(avisos, [AvisoBajada.proxima, AvisoBajada.aqui]);
     });
 
@@ -558,6 +559,107 @@ void main() {
 
       expect(planificador.estado, EstadoViaje.conResultados);
       expect(planificador.opciones.first.tiempoEnBusEstimado, isTrue);
+    });
+  });
+
+  group('GPS automático en el viaje', () {
+    /// Viaje Mercado Central (-5.2010) -> Hospital Sur (-5.2190) en la Línea
+    /// A, con un reloj que la prueba hace avanzar.
+    Future<(PlanificadorViaje, void Function(Duration))> enViaje() async {
+      var ahora = DateTime(2026, 12, 1, 8);
+      final p = PlanificadorViaje(RepositorioPrueba(), reloj: () => ahora);
+      await p.cargar();
+      p
+        ..fijarDestino(lugar(p, 'Hospital Sur'))
+        ..fijarOrigen(lugar(p, 'Mercado Central'))
+        ..elegir(p.opciones.firstWhere((o) => o.ruta.idRuta == 1))
+        ..iniciarViaje();
+      return (p, (Duration d) => ahora = ahora.add(d));
+    }
+
+    test('al llegar a la parada se marca "Ya llegué" solo', () async {
+      final (p, _) = await enViaje();
+
+      // Unos 440 m antes de la parada: sigue caminando.
+      p.usarUbicacionActual(const LatLng(-5.2050, -80.63));
+      expect(p.paso, PasoViaje.caminarAlParadero);
+
+      // Unos 20 m de Mercado Central.
+      p.usarUbicacionActual(const LatLng(-5.2012, -80.63));
+      expect(p.paso, PasoViaje.esperarBus);
+    });
+
+    test('esperando, si avanza por la ruta a velocidad de bus, pasa solo a '
+        'bordo', () async {
+      final (p, avanzar) = await enViaje();
+      p.usarUbicacionActual(const LatLng(-5.2010, -80.63));
+      expect(p.paso, PasoViaje.esperarBus);
+
+      avanzar(const Duration(minutes: 3));
+      p.usarUbicacionActual(const LatLng(-5.2011, -80.63));
+      expect(p.paso, PasoViaje.esperarBus, reason: 'quieto en la parada');
+
+      // Unos 1000 m hacia Hospital Sur en un minuto: va en el bus.
+      avanzar(const Duration(minutes: 1));
+      p.usarUbicacionActual(const LatLng(-5.2100, -80.63));
+      expect(p.paso, PasoViaje.aBordo);
+    });
+
+    test('caminando por la ruta no cuenta como subir', () async {
+      final (p, avanzar) = await enViaje();
+      p.usarUbicacionActual(const LatLng(-5.2010, -80.63));
+
+      avanzar(const Duration(minutes: 15));
+      p.usarUbicacionActual(const LatLng(-5.2100, -80.63));
+
+      expect(p.paso, PasoViaje.esperarBus);
+    });
+
+    test('alejándose del destino tampoco cuenta como subir', () async {
+      final (p, avanzar) = await enViaje();
+      p.usarUbicacionActual(const LatLng(-5.2010, -80.63));
+
+      avanzar(const Duration(minutes: 1));
+      p.usarUbicacionActual(const LatLng(-5.1920, -80.63));
+
+      expect(p.paso, PasoViaje.esperarBus);
+    });
+
+    test('a bordo, al llegar se marca "Ya llegué" solo y, en el destino, '
+        'termina el viaje una sola vez', () async {
+      final (p, _) = await enViaje();
+      var llegadas = 0;
+      p.alLlegar = () => llegadas++;
+      p
+        ..avanzarPaso()
+        ..avanzarPaso();
+      expect(p.paso, PasoViaje.aBordo);
+
+      p.usarUbicacionActual(const LatLng(-5.2100, -80.63));
+      expect(p.paso, PasoViaje.aBordo);
+      // Junto a Hospital Sur, que también es el destino.
+      p.usarUbicacionActual(const LatLng(-5.2188, -80.63));
+
+      expect(p.paso, PasoViaje.llegaste);
+      expect(llegadas, 1);
+      p.usarUbicacionActual(const LatLng(-5.2190, -80.63));
+      expect(llegadas, 1);
+    });
+
+    test('caminando al destino, al llegar termina el viaje', () async {
+      final (p, _) = await enViaje();
+      var llegadas = 0;
+      p.alLlegar = () => llegadas++;
+      p
+        ..avanzarPaso()
+        ..avanzarPaso()
+        ..avanzarPaso();
+      expect(p.paso, PasoViaje.caminarAlDestino);
+
+      p.usarUbicacionActual(const LatLng(-5.2192, -80.63));
+
+      expect(p.paso, PasoViaje.llegaste);
+      expect(llegadas, 1);
     });
   });
 }
