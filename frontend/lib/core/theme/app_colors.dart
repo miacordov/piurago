@@ -28,6 +28,17 @@ class AppColors {
   static const ambarTile = Color(0xFFFFF1D6);
   static const ambarTexto = Color(0xFF7A4800);
 
+  /// Barra lateral de escritorio: índigo profundo del mismo tono que el
+  /// degradado de las cabeceras (232°, unas gotas más morado que el
+  /// primario), para que el panel y el contenido se lean como una familia.
+  static const panelLateral = Color(0xFF151B47);
+
+  /// Texto e íconos de la barra lateral (10:1 sobre [panelLateral]).
+  static const panelLateralTexto = Color(0xFFC4C9E9);
+
+  /// Etiqueta "EXPLORAR" de la barra lateral (5.6:1).
+  static const panelLateralEtiqueta = Color(0xFF8E95C2);
+
   /// Fondo oscuro de tarjetas destacadas (Mi trayecto, viaje en curso).
   static const night = Color(0xFF121B2D);
 

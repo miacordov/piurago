@@ -73,6 +73,8 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 **Cambio de tono (30/11/2026):** el primario pasó del morado `#342EC1` (tono 242°, se parecía al morado de las billeteras digitales) a un azul índigo más amigable, `#3B5BDB` (tono 228°). El texto blanco encima sigue en AA (5.7:1). También cambiaron el índigo oscuro (`#221D8F` → `#2B44AE`), la baldosa (`#E4E2FA` → `#E3E9FC`), el degradado de las cabeceras con mapa (`#1B1668` → `#172463`), las sombras índigo y el color de la página pública de viaje compartido del backend. Una prueba (`test/core/paleta_azul_test.dart`) evita que vuelva el morado escrito a mano.
 
+**Barra lateral en armonía (30/11/2026):** en escritorio, la barra lateral era casi negra (`night` `#121B2D`, tono 220°) y no combinaba con el índigo del primario y de las cabeceras. Pasó a índigo profundo `panelLateral` `#151B47` (tono 232°, el mismo del degradado de las cabeceras y unas gotas más morado que el primario: armonía análoga). Texto e íconos `#C4C9E9` (10:1) y etiqueta "EXPLORAR" `#8E95C2` (5.6:1), teñidos del mismo tono. El ítem activo sigue en el primario. `night` no cambia en las tarjetas oscuras.
+
 Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, Opciones de viaje, En viaje, Login y hoja de componentes). Reemplaza los tamaños de botones y campos del prototipo de Lovable.
 
 | Uso | Color |
