@@ -29,8 +29,14 @@ void main() {
       // Fijo en Piura: sin ubicación del usuario.
       expect(tester.widget<FondoCabecera>(fondo).ubicacion, isNull);
       // Los textos del bloque no cambian.
+      expect(
+        find.descendant(
+          of: cabecera,
+          matching: find.byKey(const ValueKey('marca-piurago')),
+        ),
+        findsOneWidget,
+      );
       for (final texto in [
-        'PiuraGo',
         'Tu ruta por Piura, más clara y más cerca.',
         'Rutas, buses en vivo y congestión, en un solo lugar.',
       ]) {
