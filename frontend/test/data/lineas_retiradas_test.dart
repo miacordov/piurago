@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:piurago/data/api/almacen_sesion.dart';
 import 'package:piurago/data/api/auth_service.dart';
 import 'package:piurago/data/api/http_rutas_repository.dart';
+import 'package:piurago/data/models/resumen_congestion.dart';
 import 'package:piurago/data/models/ruta.dart';
 import 'package:piurago/data/rutas_repository.dart';
 
@@ -70,5 +71,39 @@ void main() {
     final rutas = await repo.listar();
 
     expect(rutas.map((r) => r.codigo), ['U-04']);
+  });
+
+  test('se reconocen por su código aunque el nombre de la empresa cambie', () {
+    for (final codigo in ['RD-10', 'RD-19']) {
+      expect(
+        lineaRetirada(
+          Ruta(idRuta: 1, nombre: 'x', codigo: codigo, empresa: 'Otra SA'),
+        ),
+        isTrue,
+        reason: codigo,
+      );
+    }
+    expect(
+      lineaRetirada(
+        const Ruta(idRuta: 1, nombre: 'x', codigo: 'RD-11', empresa: 'X'),
+      ),
+      isFalse,
+    );
+  });
+
+  test('Congestión no muestra tramos críticos de las líneas retiradas', () {
+    Map<String, Object> tramo(String codigo) => {
+      'codigoRuta': codigo,
+      'nombreRuta': 'Línea $codigo',
+      'desde': 'A',
+      'hasta': 'B',
+      'velocidadPromedio': 6,
+      'nivel': 'ALTA',
+    };
+    final resumen = ResumenCongestion.fromJson({
+      'tramosCriticos': [tramo('RD-10'), tramo('RD-11'), tramo('RD-19')],
+    });
+
+    expect(resumen.tramosCriticos.map((t) => t.codigoRuta), ['RD-11']);
   });
 }

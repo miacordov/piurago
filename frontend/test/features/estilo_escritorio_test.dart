@@ -91,7 +91,58 @@ void main() {
 
     final barra = tester.widget<AppBar>(find.byType(AppBar));
     expect(barra.backgroundColor, AppColors.primaryDark);
+    // Solo el degradado del panel, sin mapa ni ruta.
+    for (final (tipo, cuantos) in [
+      (DegradadoCabecera, findsOneWidget),
+      (FondoCabecera, findsNothing),
+    ]) {
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.byType(tipo)),
+        cuantos,
+        reason: '$tipo',
+      );
+    }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('en escritorio la barra de arriba es más baja y lleva el '
+      'degradado del panel de Inicio, sin mapa', (tester) async {
+    await abrir(tester, escritorio);
+    await ir(tester, 'Mapa');
+
+    final barra = find.byType(TopBar);
+    expect(tester.getSize(barra).height, lessThanOrEqualTo(60));
+    expect(
+      find.descendant(of: barra, matching: find.byType(DegradadoCabecera)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: barra, matching: find.byType(FondoCabecera)),
+      findsNothing,
+    );
+    final caja = tester.widget<Container>(
+      find.descendant(of: barra, matching: find.byType(Container)).first,
+    );
+    expect(
+      (caja.decoration as BoxDecoration?)?.color,
+      isNot(AppColors.primary),
+    );
+  });
+
+  testWidgets('el logo de la barra lateral va centrado y más grande', (
+    tester,
+  ) async {
+    await abrir(tester, escritorio);
+
+    final lateral = tester.getRect(find.byType(SideNav));
+    final logo = tester.getRect(
+      find.descendant(
+        of: find.byType(SideNav),
+        matching: find.byKey(const ValueKey('logo-piurago')),
+      ),
+    );
+    expect(logo.center.dx, moreOrLessEquals(lateral.center.dx, epsilon: 1));
+    expect(logo.height, greaterThanOrEqualTo(50));
   });
 
   testWidgets('los filtros de Líneas usan la fuente de la app', (tester) async {
