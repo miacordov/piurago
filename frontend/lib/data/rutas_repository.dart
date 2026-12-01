@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
+import 'lineas_retiradas.dart';
 import 'models/eta.dart';
 import 'models/paradero.dart';
 import 'models/posicion_bus.dart';
@@ -12,18 +13,10 @@ import 'paraderos_propuestos.dart';
 import 'trazados_oficiales.dart';
 import 'trazados_piuratransporta.dart';
 
+export 'lineas_retiradas.dart';
+
 /// Fuente de las rutas. Hoy hay una implementación con datos locales; la
 /// versión que llama al backend se agrega después con la misma interfaz.
-/// Empresas fuera de servicio: sus líneas no se muestran en ninguna parte de
-/// la app (Líneas, mapa, planificador), aunque el backend aún las devuelva.
-/// Sus datos se conservan por si vuelven a operar.
-const empresasFueraDeServicio = ['bolognesi 6c', 'corredor morado'];
-
-bool lineaRetirada(Ruta ruta) {
-  final empresa = (ruta.empresa ?? '').toLowerCase();
-  return empresasFueraDeServicio.any(empresa.contains);
-}
-
 abstract class RutasRepository {
   Future<List<Ruta>> listar();
 

@@ -59,10 +59,7 @@ class MarcoApp extends StatelessWidget {
               : AppBar(
                   // El mismo fondo que el panel "Hola" de Inicio.
                   backgroundColor: AppColors.primaryDark,
-                  flexibleSpace: const FondoCabecera(
-                    mostrarTeselas: false,
-                    animar: false,
-                  ),
+                  flexibleSpace: const DegradadoCabecera(),
                   foregroundColor: Colors.white,
                   surfaceTintColor: Colors.transparent,
                   systemOverlayStyle: SystemUiOverlayStyle.light,

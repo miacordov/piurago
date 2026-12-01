@@ -136,7 +136,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.byType(FondoCabecera),
+          matching: find.byType(DegradadoCabecera),
         ),
         findsOneWidget,
       );

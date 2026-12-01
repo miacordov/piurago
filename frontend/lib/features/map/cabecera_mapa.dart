@@ -17,6 +17,42 @@ import 'ruta_map.dart';
 /// los dos dan contraste AA al texto blanco sobre cualquier tesela.
 const coloresDegradadoCabecera = (Color(0xE6172463), Color(0xD9172463));
 
+/// Solo el fondo y el degradado del panel de Inicio, sin mapa ni ruta: para
+/// las barras superiores, que son angostas.
+class DegradadoCabecera extends StatelessWidget {
+  const DegradadoCabecera({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final (izquierda, abajo) = coloresDegradadoCabecera;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Base clara bajo el velo, como las calles del mapa del panel.
+        const ColoredBox(color: AppColors.primary),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [izquierda, izquierda.withValues(alpha: 0.25)],
+              stops: const [0.35, 1],
+            ),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [abajo.withValues(alpha: 0.10), abajo],
+              stops: const [0.4, 1],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Línea que se dibuja en la cabecera: su trazado y unos pocos paraderos
 /// cercanos al centro del mapa.
 class LineaCabecera {

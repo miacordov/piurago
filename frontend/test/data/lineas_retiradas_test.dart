@@ -101,6 +101,8 @@ void main() {
       'nivel': 'ALTA',
     };
     final resumen = ResumenCongestion.fromJson({
+      'franjaHoraria': 'MANANA_PICO',
+      'diaSemana': 'LUNES',
       'tramosCriticos': [tramo('RD-10'), tramo('RD-11'), tramo('RD-19')],
     });
 

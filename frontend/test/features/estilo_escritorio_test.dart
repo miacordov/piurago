@@ -38,13 +38,19 @@ Future<void> ir(WidgetTester tester, String seccion) async {
 
 void main() {
   testWidgets('en escritorio la barra lateral es azul noche y la superior '
-      'índigo', (tester) async {
+      'no es índigo plano', (tester) async {
     await abrir(tester, escritorio);
     await ir(tester, 'Mapa');
 
     expect(tester.takeException(), isNull);
     expect(fondo(tester, find.byType(SideNav)), AppColors.night);
-    expect(fondo(tester, find.byType(TopBar)), AppColors.primary);
+    expect(
+      find.descendant(
+        of: find.byType(TopBar),
+        matching: find.byType(DegradadoCabecera),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets(

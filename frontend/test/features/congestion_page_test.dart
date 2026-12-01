@@ -34,7 +34,7 @@ const resumenMedioDia = ResumenCongestion(
   tramosCriticos: [
     TramoCritico(
       codigoRuta: 'RD-11',
-      nombreRuta: 'UPIS San Gabriel Arcángel - Av. Raúl Mata La Cruz',
+      nombreRuta: 'A.H. Los Almendros - Av. José Aguilar Santisteban',
       desde: 'Open Plaza',
       hasta: 'Instituto Médico Soy Diabético',
       velocidadPromedio: 6,
@@ -43,7 +43,7 @@ const resumenMedioDia = ResumenCongestion(
     ),
     TramoCritico(
       codigoRuta: 'RD-11',
-      nombreRuta: 'UPIS San Gabriel Arcángel - Av. Raúl Mata La Cruz',
+      nombreRuta: 'A.H. Los Almendros - Av. José Aguilar Santisteban',
       desde: 'Instituto Médico Soy Diabético',
       hasta: 'I.E. Nuestra Señora de la Paz',
       velocidadPromedio: 12,

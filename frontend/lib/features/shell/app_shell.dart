@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/api/auth_service.dart';
 import '../../data/viajes/historial_viajes.dart';
+import '../map/cabecera_mapa.dart';
 import '../viaje/mis_insignias.dart';
 import '../viaje/tu_mes.dart';
 import 'navegacion_app.dart';
@@ -66,8 +67,8 @@ class SideNav extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(22, 26, 22, 26),
-            child: BrandLogo(),
+            padding: EdgeInsets.fromLTRB(16, 22, 16, 22),
+            child: Center(child: BrandLogo(alto: 56)),
           ),
           Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
           const Padding(
@@ -167,34 +168,45 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 77,
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      decoration: const BoxDecoration(color: AppColors.primary),
-      child: Row(
+    // Más baja que antes y con el degradado del panel de Inicio (sin mapa).
+    return SizedBox(
+      height: 60,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          const BotonVolver(color: Colors.white),
-          const Icon(
-            Icons.location_on_rounded,
-            size: 18,
-            color: AppColors.accent,
-          ),
-          const SizedBox(width: 8),
-          // Con la flecha de volver, en tabletas el lugar cede espacio.
-          const Expanded(
-            child: Text(
-              'Piura, Perú',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
+          const DegradadoCabecera(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Row(
+              children: [
+                const BotonVolver(color: Colors.white),
+                const Icon(
+                  Icons.location_on_rounded,
+                  size: 18,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 8),
+                // Con la flecha de volver, en tabletas el lugar cede espacio.
+                const Expanded(
+                  child: Text(
+                    'Piura, Perú',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                if (esDemostracion) ...[
+                  const DemoPill(),
+                  const SizedBox(width: 12),
+                ],
+                const UserAvatar(),
+              ],
             ),
           ),
-          if (esDemostracion) ...[const DemoPill(), const SizedBox(width: 12)],
-          const UserAvatar(),
         ],
       ),
     );
