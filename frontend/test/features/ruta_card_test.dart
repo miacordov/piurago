@@ -55,16 +55,6 @@ void main() {
     expect(texto.hue, inInclusiveRange(210, 240));
   });
 
-  testWidgets('Corredor Morado: franja morada con letras blancas', (
-    tester,
-  ) async {
-    await abrirTarjeta(tester, linea('Corredor Morado SAA', codigo: 'RD-19'));
-
-    final fondo = HSVColor.fromColor(fondoFranja(tester));
-    expect(fondo.hue, inInclusiveRange(265, 300));
-    expect(colorCodigo(tester, 'RD-19'), Colors.white);
-  });
-
   testWidgets('una empresa sin color conocido usa el índigo de la app', (
     tester,
   ) async {
@@ -97,63 +87,56 @@ void main() {
   });
 
   double tono(Color c) => HSVColor.fromColor(c).hue;
-  double saturacion(Color c) => HSVColor.fromColor(c).saturation;
 
-  for (final (empresa, fondoEs, textoEs) in [
-    (
-      'Nueva Alternativa del Norte SAC',
-      (Color c) => tono(c) >= 320 && tono(c) <= 350, // rosado
-      (Color c) => c == Colors.white,
-    ),
-    (
-      'Super Star',
-      (Color c) => c == Colors.white,
-      (Color c) => tono(c) >= 215 && tono(c) <= 235 && saturacion(c) > 0.7,
-    ),
-    (
-      'Sicán Bus SAC',
-      (Color c) => tono(c) <= 10 || tono(c) >= 350, // rojo
-      (Color c) => c == Colors.white,
-    ),
-    (
-      'EMUTSA',
-      (Color c) => tono(c) <= 10 || tono(c) >= 350, // rojo
-      (Color c) => c == Colors.white,
-    ),
-    (
-      'Guadalupe',
-      (Color c) => tono(c) >= 110 && tono(c) <= 150, // verde
-      (Color c) => c == Colors.white,
-    ),
-    (
-      'Urban 3 (U-12)',
-      (Color c) => tono(c) >= 110 && tono(c) <= 150, // verde
-      (Color c) => tono(c) >= 40 && tono(c) <= 60, // amarillo
-    ),
-  ]) {
-    testWidgets('$empresa lleva sus propios colores', (tester) async {
+  // Rangos de tono (HSV) de cada color de las franjas de los buses.
+  bool azul(Color c) => tono(c) >= 210 && tono(c) <= 235;
+  bool celeste(Color c) => tono(c) >= 190 && tono(c) <= 209;
+  bool verde(Color c) => tono(c) >= 110 && tono(c) <= 150;
+  bool amarillo(Color c) => tono(c) >= 40 && tono(c) <= 55;
+  bool naranja(Color c) => tono(c) >= 25 && tono(c) < 40;
+  bool rojo(Color c) => tono(c) <= 8 || tono(c) >= 352;
+  bool guinda(Color c) => tono(c) >= 330 && tono(c) < 352;
+  bool negro(Color c) => HSVColor.fromColor(c).value < 0.25;
+
+  Color? filo(WidgetTester tester) {
+    final f = find.byKey(const ValueKey('filo-franja'));
+    return f.evaluate().isEmpty ? null : tester.widget<ColoredBox>(f).color;
+  }
+
+  // Colores de los buses según la tabla de Mia (01/12/2026): la franja lleva
+  // el primer color de las rayas del bus y el filo, el segundo.
+  for (final (empresa, fondoEs, filoEs)
+      in <(String, bool Function(Color), bool Function(Color)?)>[
+        ('El Piuranito', verde, amarillo),
+        ('Crucero del Norte', azul, rojo),
+        ('EMUTSA', azul, naranja),
+        ('Guadalupe', guinda, null),
+        ('Super Star', azul, rojo),
+        ('Olas del Pacífico', azul, negro),
+        ('Nueva Alternativa SAC', verde, azul),
+        ('Nueva Alternativa del Norte SAC', celeste, azul),
+        ('EMTRUBAPI', rojo, verde),
+        ('Rutas del Norte SAC', verde, null),
+        ('Santo Toribio de Mogrovejo', rojo, amarillo),
+        ('Sicán Bus SAC', azul, naranja),
+        ('Urban 3 (U-12)', verde, naranja),
+      ]) {
+    testWidgets('$empresa lleva los colores de sus buses', (tester) async {
       await abrirTarjeta(tester, linea(empresa));
 
-      expect(fondoEs(fondoFranja(tester)), isTrue, reason: 'fondo');
-      expect(textoEs(colorCodigo(tester, 'U-04')!), isTrue, reason: 'texto');
+      expect(fondoEs(fondoFranja(tester)), isTrue, reason: 'franja');
       expect(fondoFranja(tester), isNot(AppColors.primary));
+      expect(colorCodigo(tester, 'U-04'), Colors.white);
+      if (filoEs == null) {
+        expect(filo(tester), isNull);
+      } else {
+        expect(filoEs(filo(tester)!), isTrue, reason: 'filo');
+      }
     });
   }
 
-  testWidgets('Sicán lleva un filo amarillo y Super Star uno azul', (
-    tester,
-  ) async {
-    Color? filo() => tester
-        .widget<ColoredBox>(find.byKey(const ValueKey('filo-franja')))
-        .color;
-
-    await abrirTarjeta(tester, linea('Sicán Bus SAC'));
-    expect(tono(filo()!), inInclusiveRange(40, 60));
-
-    await abrirTarjeta(tester, linea('Super Star'));
-    expect(filo(), ColoresDeEmpresa.de('Super Star').texto);
-
+  testWidgets('El Sol de Piura no lleva filo', (tester) async {
     await abrirTarjeta(tester, linea('El Sol de Piura'));
-    expect(find.byKey(const ValueKey('filo-franja')), findsNothing);
+    expect(filo(tester), isNull);
   });
 }
