@@ -20,19 +20,20 @@ double _contraste(Color a, Color b) {
 
 double _tono(Color c) => HSLColor.fromColor(c).hue;
 
-/// El primario es un azul índigo amigable, no el morado de antes (#342EC1,
-/// tono 242°, cercano al de las billeteras moradas).
+/// El primario es un azul verdoso, no el morado de antes (#342EC1, tono 242°)
+/// ni el índigo que todavía se veía morado (#3B5BDB, tono 228°).
 void main() {
-  test('el primario y sus variantes son azul índigo (tono 222° a 232°)', () {
+  test('el primario y sus variantes son azul verdoso (tono 194° a 202°)', () {
     for (final c in [
       AppColors.primary,
       AppColors.primaryDark,
       AppColors.indigoTile,
+      AppColors.primarySoft,
       coloresDegradadoCabecera.$1,
     ]) {
-      expect(_tono(c), inInclusiveRange(222, 232), reason: '$c');
+      expect(_tono(c), inInclusiveRange(194, 202), reason: '$c');
     }
-    expect(AppColors.primary, const Color(0xFF3B5BDB));
+    expect(AppColors.primary, const Color(0xFF0D74A0));
   });
 
   test('el texto blanco sobre el primario y el oscuro sigue en AA', () {
@@ -46,7 +47,7 @@ void main() {
 
   test('no queda el morado viejo escrito a mano en la app', () {
     final viejos = RegExp(
-      r'342EC1|221D8F|1B1668|E4E2FA|1A166E',
+      r'342EC1|221D8F|1B1668|E4E2FA|1A166E|3B5BDB|2B44AE|E3E9FC|172463|CEE1FC',
       caseSensitive: false,
     );
     final archivos = [
