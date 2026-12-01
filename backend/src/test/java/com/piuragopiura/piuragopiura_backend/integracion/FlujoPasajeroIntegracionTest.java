@@ -74,6 +74,7 @@ class FlujoPasajeroIntegracionTest {
                                 """.formatted(email)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.nombre").value("Ana"))
                 .andReturn();
         return JsonPath.read(r.getResponse().getContentAsString(), "$.token");
     }
@@ -111,7 +112,10 @@ class FlujoPasajeroIntegracionTest {
                                 {"email":"%s","password":"clave-segura-123"}
                                 """.formatted(email)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").isNotEmpty());
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                // El nombre con el que se registró, para saludar en Inicio.
+                .andExpect(jsonPath("$.nombre").value("Ana"))
+                .andExpect(jsonPath("$.email").value(email));
 
         mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
