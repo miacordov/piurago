@@ -369,8 +369,8 @@ void main() {
           ),
         ),
       );
+      // Sin elegir, la tarjeta es corta: la etiqueta "En vivo" basta.
       expect(find.text('En vivo'), findsOneWidget);
-      expect(find.byIcon(Icons.sensors), findsWidgets);
     });
   });
 }

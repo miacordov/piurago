@@ -386,9 +386,10 @@ void main() {
     expect(campoHasta, findsNothing);
     expect(enResumen('Desde  Mercado Central'), findsOneWidget);
     expect(enResumen('Hasta  Hospital Sur'), findsOneWidget);
+    // Las otras opciones son cortas: dónde subir se ve al elegirlas.
     expect(
       find.text('Sube en Mercado Chico · 289 m a pie (4 min)'),
-      findsOneWidget,
+      findsNothing,
     );
     // La línea fuera de servicio no aparece.
     expect(find.text('Línea D'), findsNothing);
