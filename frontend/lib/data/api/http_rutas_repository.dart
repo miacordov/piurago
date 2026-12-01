@@ -68,6 +68,7 @@ class HttpRutasRepository
         final listaJson = jsonDecode(respuesta.body) as List<dynamic>;
         final rutas = listaJson
             .map((j) => Ruta.fromJson(j as Map<String, dynamic>))
+            .where((ruta) => !lineaRetirada(ruta))
             .toList();
 
         if (rutas.isNotEmpty) {

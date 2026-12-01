@@ -33,10 +33,10 @@ http.Response json(Object cuerpo) => http.Response(
 final rutasBackend = [
   {
     'idRuta': 900,
-    'codigo': 'RD-10',
-    'nombre': 'UPIS San Gabriel Arcángel - Av. Raúl Mata La Cruz',
+    'codigo': 'RD-11',
+    'nombre': 'Cajas Shapaya - Centro',
   },
-  {'idRuta': 9, 'codigo': 'I-18', 'nombre': 'Terminal Satélite - La Unión'},
+  {'idRuta': 10, 'codigo': 'I-18', 'nombre': 'Terminal Satélite - La Unión'},
 ];
 
 void main() {
@@ -120,32 +120,32 @@ void main() {
   });
 
   group('trazado y paraderos se buscan por el código de la línea', () {
-    test('el trazado de RD-10 sale aunque el backend use otro id', () async {
+    test('el trazado de RD-11 sale aunque el backend use otro id', () async {
       const local = FakeRutasRepository();
-      final rd10 = (await local.listar()).firstWhere(
-        (r) => r.codigo == 'RD-10',
+      final rd11 = (await local.listar()).firstWhere(
+        (r) => r.codigo == 'RD-11',
       );
       final repo = repositorio((_) async => json(rutasBackend));
       await repo.listar();
 
-      expect(await repo.trazado(900), await local.trazado(rd10.idRuta));
+      expect(await repo.trazado(900), await local.trazado(rd11.idRuta));
       expect(await repo.trazado(900), isNotEmpty);
     });
 
     test(
       'el id del backend no se confunde con el id local de otra ruta',
       () async {
-        // El id 9 es RD-10 en los datos locales, pero en el backend es I-18:
-        // sale el recorrido de la I-18, no el de la RD-10.
+        // El id 10 es RD-11 en los datos locales, pero en el backend es I-18:
+        // sale el recorrido de la I-18, no el de la RD-11.
         const local = FakeRutasRepository();
         final rutas = await local.listar();
         final i18 = rutas.firstWhere((r) => r.codigo == 'I-18');
-        final rd10 = rutas.firstWhere((r) => r.codigo == 'RD-10');
+        final rd11 = rutas.firstWhere((r) => r.codigo == 'RD-11');
         final repo = repositorio((_) async => json(rutasBackend));
         await repo.listar();
 
-        expect(await repo.trazado(9), await local.trazado(i18.idRuta));
-        expect(await repo.trazado(9), isNot(await local.trazado(rd10.idRuta)));
+        expect(await repo.trazado(10), await local.trazado(i18.idRuta));
+        expect(await repo.trazado(10), isNot(await local.trazado(rd11.idRuta)));
       },
     );
 
@@ -162,7 +162,7 @@ void main() {
         });
         await repo.listar();
 
-        final paraderos = await repo.paraderos(9);
+        final paraderos = await repo.paraderos(10);
 
         expect(
           paraderos.map((p) => p.nombre),
@@ -173,7 +173,7 @@ void main() {
 
     test('sin saber el código no inventa trazado', () async {
       final repo = repositorio((_) async => json(<Object>[]));
-      expect(await repo.trazado(9), isEmpty);
+      expect(await repo.trazado(10), isEmpty);
     });
   });
 }

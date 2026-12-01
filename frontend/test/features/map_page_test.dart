@@ -79,14 +79,14 @@ void main() {
   testWidgets('una ruta con recorrido oficial lo muestra', (tester) async {
     fijarPantalla(tester, escritorio);
     final rutas = await const FakeRutasRepository().listar();
-    final rd10 = rutas.firstWhere((r) => r.codigo == 'RD-10');
-    await irAlMapa(tester, idRuta: rd10.idRuta);
+    final rd11 = rutas.firstWhere((r) => r.codigo == 'RD-11');
+    await irAlMapa(tester, idRuta: rd11.idRuta);
 
     expect(
       find.text('Recorrido oficial (Municipalidad de Piura)'),
       findsOneWidget,
     );
-    expect(find.textContaining('Vía Evitamiento Este'), findsOneWidget);
+    expect(find.textContaining('Cajas Shapaya'), findsOneWidget);
   });
 
   testWidgets('una ruta sin paraderos avisa que faltan datos', (tester) async {

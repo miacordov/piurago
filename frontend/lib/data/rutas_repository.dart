@@ -14,6 +14,16 @@ import 'trazados_piuratransporta.dart';
 
 /// Fuente de las rutas. Hoy hay una implementación con datos locales; la
 /// versión que llama al backend se agrega después con la misma interfaz.
+/// Empresas fuera de servicio: sus líneas no se muestran en ninguna parte de
+/// la app (Líneas, mapa, planificador), aunque el backend aún las devuelva.
+/// Sus datos se conservan por si vuelven a operar.
+const empresasFueraDeServicio = ['bolognesi 6c', 'corredor morado'];
+
+bool lineaRetirada(Ruta ruta) {
+  final empresa = (ruta.empresa ?? '').toLowerCase();
+  return empresasFueraDeServicio.any(empresa.contains);
+}
+
 abstract class RutasRepository {
   Future<List<Ruta>> listar();
 
@@ -124,7 +134,10 @@ class FakeRutasRepository implements RutasRepository {
   const FakeRutasRepository();
 
   @override
-  Future<List<Ruta>> listar() async => _datos;
+  Future<List<Ruta>> listar() async => [
+    for (final ruta in _datos)
+      if (!lineaRetirada(ruta)) ruta,
+  ];
 
   /// Si la ruta tiene recorrido oficial de la Municipalidad, sus paraderos
   /// están confirmados sobre ese recorrido (trazados_oficiales.dart); si no,

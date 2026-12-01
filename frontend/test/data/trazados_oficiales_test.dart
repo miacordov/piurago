@@ -10,8 +10,8 @@ import 'package:piurago/features/viaje/busqueda_viaje.dart';
 /// RD-12 y RD-17 también tienen recorrido oficial, pero se quitaron porque
 /// piuratransporta no las publica.
 const codigosOficiales = [
-  'RD-05', 'RD-10', 'RD-11', 'RD-14', //
-  'RD-16', 'RD-19', 'RD-20', 'RD-21',
+  'RD-05', 'RD-11', 'RD-14', //
+  'RD-16', 'RD-20', 'RD-21',
 ];
 
 /// Distancia de un punto a una línea quebrada, en metros (aproximada).

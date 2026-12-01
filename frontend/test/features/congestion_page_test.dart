@@ -33,7 +33,7 @@ const resumenMedioDia = ResumenCongestion(
   ],
   tramosCriticos: [
     TramoCritico(
-      codigoRuta: 'RD-10',
+      codigoRuta: 'RD-11',
       nombreRuta: 'UPIS San Gabriel Arcángel - Av. Raúl Mata La Cruz',
       desde: 'Open Plaza',
       hasta: 'Instituto Médico Soy Diabético',
@@ -42,7 +42,7 @@ const resumenMedioDia = ResumenCongestion(
       demoraMinutos: 4,
     ),
     TramoCritico(
-      codigoRuta: 'RD-10',
+      codigoRuta: 'RD-11',
       nombreRuta: 'UPIS San Gabriel Arcángel - Av. Raúl Mata La Cruz',
       desde: 'Instituto Médico Soy Diabético',
       hasta: 'I.E. Nuestra Señora de la Paz',
@@ -186,7 +186,7 @@ void main() {
       find.text('Open Plaza → Instituto Médico Soy Diabético'),
       findsOneWidget,
     );
-    expect(find.textContaining('RD-10'), findsNWidgets(2));
+    expect(find.textContaining('RD-11'), findsNWidgets(2));
     expect(find.text('+4 min'), findsOneWidget);
     expect(find.text('Congestión Alta'), findsOneWidget);
     expect(find.text('Congestión Media'), findsOneWidget);
@@ -271,8 +271,8 @@ void main() {
     await tester.tap(find.text('Ver mapa').first);
     await tester.pumpAndSettle();
 
-    final rd10 = (await repo.listar()).firstWhere((r) => r.codigo == 'RD-10');
-    expect(argumentos, [rd10.idRuta]);
+    final rd11 = (await repo.listar()).firstWhere((r) => r.codigo == 'RD-11');
+    expect(argumentos, [rd11.idRuta]);
     expect(find.text('pantalla del mapa'), findsOneWidget);
   });
 
