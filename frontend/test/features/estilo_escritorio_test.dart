@@ -37,13 +37,13 @@ Future<void> ir(WidgetTester tester, String seccion) async {
 }
 
 void main() {
-  testWidgets('en escritorio la barra lateral es azul noche y la superior '
-      'índigo', (tester) async {
+  testWidgets('en escritorio la barra lateral es índigo profundo y la '
+      'superior índigo', (tester) async {
     await abrir(tester, escritorio);
     await ir(tester, 'Mapa');
 
     expect(tester.takeException(), isNull);
-    expect(fondo(tester, find.byType(SideNav)), AppColors.night);
+    expect(fondo(tester, find.byType(SideNav)), AppColors.panelLateral);
     expect(fondo(tester, find.byType(TopBar)), AppColors.primary);
   });
 
@@ -127,4 +127,30 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  test('la barra lateral es de la familia del primario (tono 226° a 236°) '
+      'y sus textos se leen (AA)', () {
+    double tono(Color c) => HSLColor.fromColor(c).hue;
+    double luz(Color c) => c.computeLuminance();
+    double contraste(Color a, Color b) {
+      final (x, y) = (luz(a), luz(b));
+      return ((x > y ? x : y) + 0.05) / ((x > y ? y : x) + 0.05);
+    }
+
+    for (final c in [
+      AppColors.panelLateral,
+      AppColors.panelLateralTexto,
+      AppColors.panelLateralEtiqueta,
+    ]) {
+      expect(tono(c), inInclusiveRange(226, 236), reason: '$c');
+    }
+    expect(
+      contraste(AppColors.panelLateralTexto, AppColors.panelLateral),
+      greaterThan(7),
+    );
+    expect(
+      contraste(AppColors.panelLateralEtiqueta, AppColors.panelLateral),
+      greaterThan(4.5),
+    );
+  });
 }
