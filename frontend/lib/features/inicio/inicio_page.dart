@@ -251,12 +251,6 @@ class _Encabezado extends StatelessWidget {
                 ),
               ),
             ),
-            // Atribución de OpenStreetMap: obligatoria, pero plegable.
-            Positioned(
-              right: 12,
-              bottom: 6,
-              child: AtribucionOsm(recogerSola: mostrarMapa),
-            ),
             Padding(
               padding: EdgeInsets.fromLTRB(20, arriba + 22, 12, 26),
               child: Row(

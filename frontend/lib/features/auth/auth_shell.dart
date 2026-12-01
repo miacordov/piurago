@@ -134,11 +134,6 @@ class _Hero extends StatelessWidget {
       corrimientoCamara: compacto ? 0.009 : 0.014,
       veloSobreRuta: true,
     );
-    final atribucion = Positioned(
-      right: 12,
-      bottom: 6,
-      child: AtribucionOsm(recogerSola: mostrarMapa),
-    );
     if (compacto) {
       return Stack(
         key: const ValueKey('login-cabecera'),
@@ -151,7 +146,6 @@ class _Hero extends StatelessWidget {
             bottom: -_bajoHoja,
             child: fondo,
           ),
-          atribucion,
           Padding(
             padding: EdgeInsets.fromLTRB(
               24,
@@ -185,7 +179,6 @@ class _Hero extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         fondo,
-        atribucion,
         Padding(
           padding: const EdgeInsets.fromLTRB(64, 48, 64, 48),
           child: LayoutBuilder(

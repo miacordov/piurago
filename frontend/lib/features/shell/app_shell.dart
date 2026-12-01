@@ -586,6 +586,14 @@ class _MenuCuenta extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(textoHistorialDeLaCuenta, style: AppText.body),
             ),
+          // Crédito obligatorio de los mapas (licencia ODbL), discreto.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Text(
+              'Mapas © OpenStreetMap contributors',
+              style: AppText.small.copyWith(fontSize: 11),
+            ),
+          ),
         ],
       ),
     );

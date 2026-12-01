@@ -123,12 +123,6 @@ class BandaEncabezado extends StatelessWidget {
               veloSobreRuta: true,
             ),
           ),
-          // Atribución de OpenStreetMap: obligatoria, pero plegable.
-          Positioned(
-            right: 12,
-            bottom: 6,
-            child: AtribucionOsm(recogerSola: mostrarMapa),
-          ),
           Padding(
             padding: EdgeInsets.fromLTRB(
               relleno,

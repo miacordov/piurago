@@ -321,12 +321,6 @@ class _RutaMapState extends State<RutaMap> {
               ),
             if (widget.ubicacion case final ubicacion?)
               _CapaMiUbicacion(ubicacion: ubicacion),
-            const RichAttributionWidget(
-              alignment: AttributionAlignment.bottomLeft,
-              attributions: [
-                TextSourceAttribution('OpenStreetMap contributors'),
-              ],
-            ),
           ],
         ),
         if (widget.esDemostracion)
