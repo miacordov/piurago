@@ -196,9 +196,9 @@ void main() {
 
   testWidgets('"Piura" solo queda en el logo y el titular', (tester) async {
     for (final (tamano, esperados) in [
-      // En el celular el nombre va dentro de la imagen del logo.
+      // El nombre va dentro de la imagen del logo.
       (celular, {titular}),
-      (escritorio, {'PiuraGo', titular}),
+      (escritorio, {titular}),
     ]) {
       await abrirLogin(tester, tamano);
       final conPiura = [

@@ -84,14 +84,13 @@ void main() {
     },
   );
 
-  testWidgets('en el celular la barra de arriba también es índigo', (
-    tester,
-  ) async {
+  testWidgets('en el celular la barra de arriba tiene el fondo del panel '
+      'de Inicio', (tester) async {
     await abrir(tester, celular);
     await ir(tester, 'Mapa');
 
     final barra = tester.widget<AppBar>(find.byType(AppBar));
-    expect(barra.backgroundColor, AppColors.primary);
+    expect(barra.backgroundColor, AppColors.primaryDark);
     expect(tester.takeException(), isNull);
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
+import '../map/cabecera_mapa.dart';
 import 'app_shell.dart';
 import 'navegacion_app.dart';
 
@@ -56,7 +57,12 @@ class MarcoApp extends StatelessWidget {
           appBar: seccionesConPanel.contains(seccion)
               ? null
               : AppBar(
-                  backgroundColor: AppColors.primary,
+                  // El mismo fondo que el panel "Hola" de Inicio.
+                  backgroundColor: AppColors.primaryDark,
+                  flexibleSpace: const FondoCabecera(
+                    mostrarTeselas: false,
+                    animar: false,
+                  ),
                   foregroundColor: Colors.white,
                   surfaceTintColor: Colors.transparent,
                   systemOverlayStyle: SystemUiOverlayStyle.light,

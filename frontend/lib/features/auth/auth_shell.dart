@@ -187,7 +187,7 @@ class _Hero extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _Marca(),
+                  _Logo(ancho: 170),
                   SizedBox(height: 28),
                   _Titular(tamano: 40),
                   SizedBox(height: 10),
@@ -348,43 +348,6 @@ class _Logo extends StatelessWidget {
       height: ancho * 563 / 905,
       semanticLabel: 'PiuraGo',
       filterQuality: FilterQuality.medium,
-    );
-  }
-}
-
-/// Marca de la cabecera del login en escritorio: ícono de bus y "PiuraGo".
-class _Marca extends StatelessWidget {
-  const _Marca();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          key: const ValueKey('marca-piurago'),
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: AppColors.primarySoft,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: const Icon(
-            Icons.directions_bus_rounded,
-            color: AppColors.primary,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 12),
-        const Text(
-          'PiuraGo',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
     );
   }
 }

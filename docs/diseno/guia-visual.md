@@ -70,7 +70,8 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 ## Logo oficial (01/12/2026)
 
 - **Login en el celular:** el logo oficial (la combi con la pantalla y el nombre) va en blanco y centrado sobre la cabecera con mapa: `assets/images/logo_piurago.png`, 150 px de ancho y alto fijo según su proporción. El titular "Tu ruta por Piura, más clara y más cerca." va en 14 px, sin negrita (w500) y centrado, con 72 px de aire antes de la hoja blanca; se quitó la bajada, para que el protagonista sea "Inicia sesión".
-- **Login en escritorio:** sin cambios (ícono de bus con "PiuraGo", titular de 40 px y bajada).
+- **Login en escritorio:** el logo oficial (170 px) en lugar del ícono de bus con "PiuraGo", con el titular de 40 px y la bajada.
+- **Barra superior del celular** (Mapa, línea abierta, Insignias…): el logo oficial (34 px de alto) sobre el mismo fondo que el panel "Hola" de Inicio (`FondoCabecera` sin teselas, base `primaryDark`), no el índigo plano. La barra lateral de escritorio también usa el logo oficial.
 - **Ícono de la app Android:** la combi del logo, sin el nombre (a 48 px no se lee), sobre el azul del logo `#4B86C0`. La web conserva sus íconos.
 - **Crédito de OpenStreetMap:** sin botón ⓘ en las cabeceras ni en el mapa; va en una línea discreta al final del menú de la cuenta ("Mapas © OpenStreetMap contributors"). Decisión de la usuaria para la demo educativa.
 - **Fuente del logo:** `logo.jpeg` de 512 × 279 px, que incluye el fondo azul. `logo_piurago.png` (905 × 563) es solo la combi y el nombre, recortados y ampliados; de ahí sale la proporción del alto fijo. Para la Play Store hace falta el logo en alta resolución (idealmente SVG o PNG de 1024 px).
@@ -79,6 +80,12 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 - **Saludo:** "Hola, <primer nombre>" con el nombre del registro (el backend lo devuelve en registro y login, y la sesión lo guarda). Si no lo hay, por ejemplo en sesiones antiguas, se deduce del correo.
 - **Para tu viaje en bento:** Planificar es el bloque grande en azul noche con el ícono ámbar; Líneas (blanco con borde fino) y Congestión (crema) van apiladas a su lado; Insignias va abajo a lo ancho en celeste. Ningún bloque usa el índigo de "Tu diciembre", para que se lean como bloques distintos. Los bloques crecen con la letra del sistema.
+
+## Líneas y mapa de una línea (01/12/2026)
+
+- **Tarjeta con franja de color:** a la izquierda, una franja a todo el alto con el código y el tipo de servicio en mayúsculas, con los colores de los buses de su empresa (`ColoresDeEmpresa`, en `ruta_card.dart`). Casi todos los buses son blancos con rayas: la franja lleva el primer color de las rayas, con letras blancas, y un filo de 5 px el segundo. El Sol de Piura va en amarillo con letras azules. Las empresas sin colores conocidos (6M Buss) usan el índigo de la app.
+- **Fuera de servicio:** Bolognesi 6C (RD-10) y Corredor Morado (RD-19) no se muestran en ninguna parte (Líneas, mapa, planificador), aunque el backend aún las devuelva (`lineaRetirada` en `rutas_repository.dart`). Sus datos se conservan por si vuelven a operar. La app muestra 18 líneas.
+- **Recorrido en el mapa:** gris (`trazoRuta` `#636870`) con filo blanco, en lugar del rojo, que era muy invasivo.
 
 ## Rediseño 2026-11: índigo + ámbar
 

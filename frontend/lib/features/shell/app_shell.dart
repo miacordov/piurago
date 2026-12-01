@@ -33,50 +33,21 @@ const seccionesEnOrden = [
   SeccionApp.congestion,
 ];
 
-/// Logo y nombre de la aplicación, sobre las barras índigo o azul noche.
+/// Logo oficial de PiuraGo, sobre la barra superior o la lateral.
 class BrandLogo extends StatelessWidget {
-  const BrandLogo({super.key});
+  const BrandLogo({super.key, this.alto = 34});
+
+  /// Alto del logo; el ancho sale de su proporción (905 × 563).
+  final double alto;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.accent,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(
-            Icons.directions_bus_rounded,
-            size: 20,
-            color: AppColors.onAccent,
-          ),
-        ),
-        const SizedBox(width: 10),
-        const Flexible(
-          child: Text.rich(
-            TextSpan(
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-              children: [
-                TextSpan(text: 'Piura'),
-                TextSpan(
-                  text: 'Go',
-                  style: TextStyle(color: AppColors.accent),
-                ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+    return Image.asset(
+      'assets/images/logo_piurago.png',
+      key: const ValueKey('logo-piurago'),
+      height: alto,
+      width: alto * 905 / 563,
+      semanticLabel: 'PiuraGo',
     );
   }
 }

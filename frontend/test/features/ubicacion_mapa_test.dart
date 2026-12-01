@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:piurago/app.dart';
 import 'package:piurago/core/routes.dart';
+import 'package:piurago/features/map/cabecera_mapa.dart';
 import 'package:piurago/data/rutas_repository.dart';
 import 'package:piurago/data/ubicacion/servicio_ubicacion.dart';
 import 'package:piurago/features/map/ubicacion_usuario.dart';
@@ -68,11 +69,23 @@ final botonMiUbicacion = find.byTooltip('Mi ubicación');
 final marcador = find.byKey(const ValueKey('marcador-mi-ubicacion'));
 final activarUbicacion = find.text('Activar ubicación');
 
-LatLng centroDelMapa(WidgetTester tester) => tester
-    .widget<FlutterMap>(find.byType(FlutterMap))
-    .mapController!
-    .camera
-    .center;
+/// Centro del mapa de la pantalla (no el del fondo de la barra superior).
+LatLng centroDelMapa(WidgetTester tester) {
+  final delFondo = tester
+      .widgetList<FlutterMap>(
+        find.descendant(
+          of: find.byType(FondoCabecera),
+          matching: find.byType(FlutterMap),
+        ),
+      )
+      .toSet();
+  return tester
+      .widgetList<FlutterMap>(find.byType(FlutterMap))
+      .firstWhere((m) => !delFondo.contains(m))
+      .mapController!
+      .camera
+      .center;
+}
 
 /// Crea el controlador y lo inicia como al abrir el mapa.
 Future<UbicacionUsuario> abrir(
