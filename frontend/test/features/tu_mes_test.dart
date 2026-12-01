@@ -89,6 +89,8 @@ void main() {
       compartidos.single,
       startsWith('Mi noviembre en PiuraGo: 18 viajes'),
     );
+    // La hoja se cierra para que el aviso de "copiado" (o el menú) se vea.
+    expect(find.text('Tu noviembre en PiuraGo'), findsNothing);
   }, variant: tamanos);
 
   testWidgets('sin viajes en el mes lo dice y no ofrece compartir', (

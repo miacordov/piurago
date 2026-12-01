@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../../core/compartir_o_copiar.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_styles.dart';
 import '../../core/theme/app_text.dart';
@@ -19,7 +19,8 @@ Future<void> mostrarTuMes(BuildContext context, {required bool esRegistrado}) {
     );
   }
   final compartir =
-      AlcanceComparteMiViaje.compartirDe(context) ?? _menuDelSistema;
+      AlcanceComparteMiViaje.compartirDe(context) ??
+      (texto) => compartirOCopiar(context, texto);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -29,12 +30,6 @@ Future<void> mostrarTuMes(BuildContext context, {required bool esRegistrado}) {
       child: _TuMes(cargar: historial.miMes, compartir: compartir),
     ),
   );
-}
-
-Future<void> _menuDelSistema(String texto) async {
-  try {
-    await SharePlus.instance.share(ShareParams(text: texto));
-  } catch (_) {}
 }
 
 class _TuMes extends StatefulWidget {
@@ -126,7 +121,12 @@ class _TuMesState extends State<_TuMes> {
                 FilledButton.icon(
                   key: const ValueKey('compartir-mi-mes'),
                   style: appFilledButtonStyle(),
-                  onPressed: () => widget.compartir(textoParaCompartir(m)),
+                  onPressed: () {
+                    // Se cierra primero: el aviso de "copiado" (o el menú
+                    // del sistema) quedaría detrás de la hoja.
+                    Navigator.of(context).pop();
+                    widget.compartir(textoParaCompartir(m));
+                  },
                   icon: const Icon(Icons.share),
                   label: const Text('Compartir mi mes'),
                 ),

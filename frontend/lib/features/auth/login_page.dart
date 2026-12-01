@@ -78,10 +78,11 @@ class _LoginPageState extends State<LoginPage> {
       _error = auth.ultimoFalloFueDeRed
           ? 'No pudimos conectar con el servidor. Revisa tu conexión e '
                 'inténtalo de nuevo.'
-          : _registrando
-          ? 'No pudimos crear la cuenta. Puede que ese correo ya esté '
-                'registrado.'
-          : 'Correo o contraseña incorrectos.';
+          : auth.ultimoMotivo ??
+                (_registrando
+                    ? 'No pudimos crear la cuenta. Revisa tus datos e '
+                          'inténtalo de nuevo.'
+                    : 'Correo o contraseña incorrectos.');
     });
   }
 
@@ -171,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
               controller: _contrasena,
               obscureText: !_verContrasena,
               decoration: appInputDecoration(
-                hint: '••••••••',
+                hint: _registrando ? 'Mínimo 8 caracteres' : 'Tu contraseña',
                 icon: Icons.lock_outline,
                 suffix: IconButton(
                   key: const ValueKey('ver-contrasena'),
@@ -190,6 +191,10 @@ class _LoginPageState extends State<LoginPage> {
               ),
               validator: (valor) {
                 if ((valor ?? '').isEmpty) return 'Ingresa tu contraseña';
+                // El servidor pide al menos 8 al crear la cuenta.
+                if (_registrando && valor!.length < 8) {
+                  return 'La contraseña debe tener al menos 8 caracteres';
+                }
                 return null;
               },
               onFieldSubmitted: (_) => _entrar(),

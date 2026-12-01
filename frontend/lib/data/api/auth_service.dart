@@ -60,6 +60,36 @@ class AuthService extends ChangeNotifier {
   /// conexión), no por los datos que se enviaron.
   bool get ultimoFalloFueDeRed => _ultimoFalloFueDeRed;
 
+  /// Motivo del último login o registro rechazado, para mostrarlo tal cual:
+  /// el que manda el servidor ("El email ya está registrado", el de un campo
+  /// inválido) o el de demasiados intentos. Null si no hay uno que mostrar
+  /// (por ejemplo, credenciales incorrectas, que la pantalla explica sola).
+  String? get ultimoMotivo => _ultimoMotivo;
+  String? _ultimoMotivo;
+
+  static const motivoDemasiadosIntentos =
+      'Demasiados intentos. Espera un minuto e inténtalo de nuevo.';
+
+  static String? _motivoDe(http.Response respuesta) {
+    if (respuesta.statusCode == 429) return motivoDemasiadosIntentos;
+    if (respuesta.statusCode == 401 || respuesta.statusCode >= 500) {
+      return null;
+    }
+    try {
+      final datos = jsonDecode(utf8.decode(respuesta.bodyBytes));
+      if (datos is! Map) return null;
+      final error = datos['error'];
+      if (error is String && error.trim().isNotEmpty) return error.trim();
+      // Errores de validación: {"campo": "motivo"}.
+      for (final valor in datos.values) {
+        if (valor is String && valor.trim().isNotEmpty) return valor.trim();
+      }
+    } catch (_) {
+      // Cuerpo vacío o que no es JSON: sin motivo.
+    }
+    return null;
+  }
+
   /// Recupera la sesión guardada. Si es la primera apertura, guarda el
   /// identificador del dispositivo para reutilizarlo después.
   Future<void> restaurarSesion() async {
@@ -135,6 +165,7 @@ class AuthService extends ChangeNotifier {
     String email,
   ) async {
     _ultimoFalloFueDeRed = false;
+    _ultimoMotivo = null;
     try {
       final respuesta = await _cliente.post(
         _baseUrl.replace(path: ruta),
@@ -152,6 +183,7 @@ class AuthService extends ChangeNotifier {
       }
       // 5xx: el servidor no pudo atender, no es culpa de los datos.
       _ultimoFalloFueDeRed = respuesta.statusCode >= 500;
+      _ultimoMotivo = _motivoDe(respuesta);
     } catch (_) {
       _ultimoFalloFueDeRed = true;
     }
