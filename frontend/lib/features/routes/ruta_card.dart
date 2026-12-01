@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/ruta.dart';
+import '../../core/theme/app_motion.dart';
 
 /// Fila compacta de una línea, con un tinte muy ligero del color de su bus:
 /// la insignia con el código en los colores del bus, el nombre (y "Pasa por"
@@ -57,95 +58,97 @@ class RutaCard extends StatelessWidget {
         ? bus.colorDeMarca.withValues(alpha: 0.22)
         : AppColors.border;
 
-    return Semantics(
-      button: true,
-      label: 'Ver ${ruta.codigo ?? ruta.nombre} en el mapa',
-      child: Material(
-        color: fondo,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: borde),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => abrirMapa(context, idRuta: ruta.idRuta),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
-            child: Row(
-              children: [
-                _Insignia(codigo: ruta.codigo ?? '—', colores: bus),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        ruta.nombre,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.label,
-                      ),
-                      if (pasaPor != null)
+    return PresionSuave(
+      child: Semantics(
+        button: true,
+        label: 'Ver ${ruta.codigo ?? ruta.nombre} en el mapa',
+        child: Material(
+          color: fondo,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: borde),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => abrirMapa(context, idRuta: ruta.idRuta),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+              child: Row(
+                children: [
+                  _Insignia(codigo: ruta.codigo ?? '—', colores: bus),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Text(
-                          pasaPor,
+                          ruta.nombre,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.primary,
-                          ),
+                          style: AppText.label,
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (servicio != null)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (enVivo) ...[
-                              Container(
-                                key: const ValueKey('eta-en-vivo'),
-                                width: 7,
-                                height: 7,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.success,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                            ],
-                            Flexible(
-                              child: Text(
-                                servicio,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colorServicio,
-                                ),
-                              ),
+                        if (pasaPor != null)
+                          Text(
+                            pasaPor,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.primary,
                             ),
-                          ],
-                        ),
-                      if (pasaje != null)
-                        Text(
-                          'S/ ${pasaje.toStringAsFixed(2)}',
-                          maxLines: 1,
-                          style: AppText.small,
-                        ),
-                    ],
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (servicio != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (enVivo) ...[
+                                Container(
+                                  key: const ValueKey('eta-en-vivo'),
+                                  width: 7,
+                                  height: 7,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.success,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  servicio,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: colorServicio,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (pasaje != null)
+                          Text(
+                            'S/ ${pasaje.toStringAsFixed(2)}',
+                            maxLines: 1,
+                            style: AppText.small,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

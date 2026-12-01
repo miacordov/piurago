@@ -6,6 +6,7 @@ import '../../core/theme/app_styles.dart';
 import '../map/cabecera_mapa.dart';
 import 'app_shell.dart';
 import 'navegacion_app.dart';
+import '../../core/theme/app_motion.dart';
 
 /// Marco de las pantallas internas: en pantallas anchas, barra lateral y
 /// barra superior; en angostas, barra superior (logo y cuenta) y barra de
@@ -299,7 +300,15 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   /// escritorio (por ejemplo, al girar la tableta).
   final _llavePaginas = GlobalKey();
 
-  void _alCambiar() => setState(() => _visitadas.add(_navegacion.seccion));
+  /// Cuántas veces se abrió cada sección: al cambiar, la nueva entra con un
+  /// fundido suave sin perder su estado.
+  final _aperturas = <SeccionApp, int>{};
+
+  void _alCambiar() => setState(() {
+    final s = _navegacion.seccion;
+    _visitadas.add(s);
+    _aperturas[s] = (_aperturas[s] ?? 0) + 1;
+  });
 
   @override
   void dispose() {
@@ -345,7 +354,11 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                 TickerMode(
                   enabled: s == actual,
                   child: _visitadas.contains(s)
-                      ? _pagina(s)
+                      ? EntradaSuave(
+                          key: ValueKey('entrada-${s.name}'),
+                          disparador: _aperturas[s] ?? 0,
+                          child: _pagina(s),
+                        )
                       : const SizedBox.shrink(),
                 ),
             ],
