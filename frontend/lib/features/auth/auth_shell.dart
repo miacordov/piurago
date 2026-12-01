@@ -164,11 +164,9 @@ class _Hero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(child: _Marca(ancho: 150)),
+                  Center(child: _Logo(ancho: 150)),
                   SizedBox(height: 20),
                   _Titular(tamano: 17),
-                  SizedBox(height: 4),
-                  _Bajada(),
                 ],
               ),
             ),
@@ -190,10 +188,10 @@ class _Hero extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Center(child: _Marca(ancho: 220)),
+                  _Marca(),
                   SizedBox(height: 28),
-                  _Titular(tamano: 18),
-                  SizedBox(height: 6),
+                  _Titular(tamano: 40),
+                  SizedBox(height: 10),
                   _Bajada(),
                 ],
               );
@@ -326,10 +324,10 @@ class _Titular extends StatelessWidget {
   }
 }
 
-/// Logo oficial de PiuraGo (la combi con el nombre), en blanco sobre la
-/// cabecera. Reemplaza al ícono de bus con el texto "PiuraGo".
-class _Marca extends StatelessWidget {
-  const _Marca({required this.ancho});
+/// Logo oficial de PiuraGo (la combi con el nombre), en blanco y centrado
+/// sobre la cabecera del login en el celular.
+class _Logo extends StatelessWidget {
+  const _Logo({required this.ancho});
 
   final double ancho;
 
@@ -337,10 +335,47 @@ class _Marca extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       'assets/images/logo_piurago.png',
-      key: const ValueKey('marca-piurago'),
+      key: const ValueKey('logo-piurago'),
       width: ancho,
       semanticLabel: 'PiuraGo',
       filterQuality: FilterQuality.medium,
+    );
+  }
+}
+
+/// Marca de la cabecera del login en escritorio: ícono de bus y "PiuraGo".
+class _Marca extends StatelessWidget {
+  const _Marca();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          key: const ValueKey('marca-piurago'),
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: const Icon(
+            Icons.directions_bus_rounded,
+            color: AppColors.primary,
+            size: 24,
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Text(
+          'PiuraGo',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -353,7 +388,7 @@ class _Bajada extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Text(
       'Rutas, buses en vivo y congestión, en un solo lugar.',
-      style: TextStyle(color: AppColors.primarySoft, fontSize: 13, height: 1.4),
+      style: TextStyle(color: AppColors.primarySoft, fontSize: 15, height: 1.4),
     );
   }
 }
