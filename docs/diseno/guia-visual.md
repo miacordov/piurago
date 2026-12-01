@@ -69,9 +69,11 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 ## Logo oficial (01/12/2026)
 
-- **Login:** el ícono de bus con el texto "PiuraGo" se reemplazó por el logo oficial (la combi con la pantalla y el nombre), en blanco sobre la cabecera con mapa y centrado: `assets/images/logo_piurago.png` (150 px de ancho en el celular, 220 px en escritorio). El titular "Tu ruta por Piura, más clara y más cerca." bajó a 17 px (celular) y 18 px (escritorio), y la bajada a 13 px, para que el protagonista sea "Inicia sesión".
-- **Ícono de la app (Android y web):** la combi del logo, sin el nombre (a 48 px no se lee), sobre el azul del logo `#4B86C0`.
-- **Fuente:** `logo.jpeg` de 512 × 279 px. Para la Play Store hace falta el logo en alta resolución (idealmente SVG o PNG de 1024 px).
+- **Login en el celular:** el logo oficial (la combi con la pantalla y el nombre) va en blanco y centrado sobre la cabecera con mapa: `assets/images/logo_piurago.png`, 150 px de ancho y alto fijo según su proporción. El titular "Tu ruta por Piura, más clara y más cerca." va en 14 px y sin negrita (w500), y se quitó la bajada, para que el protagonista sea "Inicia sesión".
+- **Login en escritorio:** sin cambios (ícono de bus con "PiuraGo", titular de 40 px y bajada).
+- **Ícono de la app Android:** la combi del logo, sin el nombre (a 48 px no se lee), sobre el azul del logo `#4B86C0`. La web conserva sus íconos.
+- **Crédito de OpenStreetMap:** en las cabeceras con mapa empieza plegado en el botón ⓘ; al tocarlo se ve "© OpenStreetMap contributors". Es lo mínimo que permite la guía de atribución de la OSMF.
+- **Fuente del logo:** `logo.jpeg` de 512 × 279 px. Para la Play Store hace falta en alta resolución (idealmente SVG o PNG de 1024 px).
 
 ## Rediseño 2026-11: índigo + ámbar
 
