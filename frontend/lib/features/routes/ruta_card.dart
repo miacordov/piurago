@@ -6,10 +6,10 @@ import '../../core/theme/app_text.dart';
 import '../../data/models/eta.dart';
 import '../../data/models/ruta.dart';
 
-/// Fila de una línea en la lista de rutas, como en la lista de líneas de
-/// Moovit: el código con su color, el nombre y el tipo, por
-/// dónde pasa, y a la derecha la frecuencia y el pasaje. Tocarla abre la
-/// línea en el mapa.
+/// Fila de una línea en la lista de rutas: a la izquierda una franja con
+/// los colores de los buses de su empresa (código y tipo de servicio); luego
+/// el nombre, por dónde pasa y el pasaje, y a la derecha la frecuencia o la
+/// llegada. Tocarla abre la línea en el mapa.
 class RutaCard extends StatelessWidget {
   const RutaCard({
     super.key,
@@ -30,7 +30,6 @@ class RutaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colores = ColoresDeTono.de(ruta.tono);
     // La empresa va en la cabecera de su grupo, no se repite en la fila.
     final detalle = ruta.tipoServicio ?? '';
     final lugares = ruta.lugaresDestacados.isNotEmpty
@@ -51,116 +50,142 @@ class RutaCard extends StatelessWidget {
         : (null, AppColors.text);
     final pasaje = ruta.pasaje;
 
+    final franja = ColoresDeEmpresa.de(ruta.empresa);
+
     return Semantics(
       button: true,
       label: 'Ver ${ruta.codigo ?? ruta.nombre} en el mapa',
       child: Material(
         color: ruta.activa ? AppColors.surface : AppColors.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: AppColors.border),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        elevation: 0,
+        shadowColor: Colors.transparent,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => abrirMapa(context, idRuta: ruta.idRuta),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+          child: IntrinsicHeight(
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  constraints: const BoxConstraints(minWidth: 52),
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colores.fondo,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    ruta.codigo ?? '—',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: colores.icono,
+                // Franja con los colores de la empresa, como sus buses.
+                SizedBox(
+                  key: const ValueKey('franja-ruta'),
+                  width: 66,
+                  child: ColoredBox(
+                    color: franja.fondo,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 10,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              ruta.codigo ?? '—',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: franja.texto,
+                              ),
+                            ),
+                          ),
+                          if (detalle.isNotEmpty)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                detalle.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.4,
+                                  color: franja.texto.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ruta.nombre,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.label,
-                      ),
-                      if (detalle.isNotEmpty)
-                        Text(
-                          detalle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.small,
-                        ),
-                      if (pasaPor.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          pasaPor,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: lugarCoincidente != null
-                                ? AppColors.primary
-                                : AppColors.textMuted,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                ruta.nombre,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.label,
+                              ),
+                              if (pasaPor.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  pasaPor,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: lugarCoincidente != null
+                                        ? AppColors.primary
+                                        : AppColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                              if (pasaje != null) ...[
+                                const SizedBox(height: 6),
+                                _Etiqueta('S/ ${pasaje.toStringAsFixed(2)}'),
+                              ],
+                            ],
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 110),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              if (servicio != null)
+                                Text(
+                                  servicio,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: colorServicio,
+                                  ),
+                                ),
+                              if (eta != null && eta.simulado && ruta.activa)
+                                const Text(
+                                  'Tiempo estimado',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right,
+                          size: 20,
+                          color: AppColors.textMuted,
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (servicio != null)
-                        Text(
-                          servicio,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: colorServicio,
-                          ),
-                        ),
-                      if (eta != null && eta.simulado && ruta.activa)
-                        const Text(
-                          'Tiempo estimado',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      if (pasaje != null)
-                        Text(
-                          'S/ ${pasaje.toStringAsFixed(2)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.small,
-                        ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: AppColors.textMuted,
                 ),
               ],
             ),
@@ -168,6 +193,74 @@ class RutaCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Etiqueta redondeada para el pasaje.
+class _Etiqueta extends StatelessWidget {
+  const _Etiqueta(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        texto,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: AppColors.text,
+        ),
+      ),
+    );
+  }
+}
+
+/// Colores de la franja de una línea: los de los buses de su empresa.
+/// Solo se ponen los confirmados; las demás empresas usan el índigo de la
+/// app hasta saber sus colores reales.
+class ColoresDeEmpresa {
+  const ColoresDeEmpresa(this.fondo, this.texto);
+
+  final Color fondo;
+  final Color texto;
+
+  static const solDePiura = ColoresDeEmpresa(
+    Color(0xFFFFC72C),
+    Color(0xFF1D3F94),
+  );
+  static const corredorMorado = ColoresDeEmpresa(
+    Color(0xFF6B2D90),
+    Colors.white,
+  );
+  static const predeterminado = ColoresDeEmpresa(
+    AppColors.primary,
+    Colors.white,
+  );
+
+  /// Por empresa, con el nombre en minúsculas y sin tildes ni "S.A.C.".
+  static const _porEmpresa = {
+    'sol de piura': solDePiura,
+    'corredor morado': corredorMorado,
+  };
+
+  static ColoresDeEmpresa de(String? empresa) {
+    final nombre = _normalizar(empresa ?? '');
+    for (final MapEntry(:key, :value) in _porEmpresa.entries) {
+      if (nombre.contains(key)) return value;
+    }
+    return predeterminado;
+  }
+
+  static String _normalizar(String texto) {
+    const tildes = {'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u'};
+    return texto.toLowerCase().split('').map((c) => tildes[c] ?? c).join();
   }
 }
 

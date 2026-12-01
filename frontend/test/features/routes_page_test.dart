@@ -99,7 +99,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('EMTRUBAPI'), findsOneWidget);
-    expect(find.text('Interurbana'), findsWidgets);
+    expect(find.text('INTERURBANA'), findsWidgets);
     expect(find.text('S/ 3.00'), findsWidgets);
     expect(find.text('cada ~10 min'), findsWidgets);
     expect(find.text('20 líneas'), findsOneWidget);
