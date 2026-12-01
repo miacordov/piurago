@@ -95,4 +95,65 @@ void main() {
     expect(find.text('cada ~8 min'), findsOneWidget);
     expect(find.text('S/ 1.50'), findsOneWidget);
   });
+
+  double tono(Color c) => HSVColor.fromColor(c).hue;
+  double saturacion(Color c) => HSVColor.fromColor(c).saturation;
+
+  for (final (empresa, fondoEs, textoEs) in [
+    (
+      'Nueva Alternativa del Norte SAC',
+      (Color c) => tono(c) >= 320 && tono(c) <= 350, // rosado
+      (Color c) => c == Colors.white,
+    ),
+    (
+      'Super Star',
+      (Color c) => c == Colors.white,
+      (Color c) => tono(c) >= 215 && tono(c) <= 235 && saturacion(c) > 0.7,
+    ),
+    (
+      'Sicán Bus SAC',
+      (Color c) => tono(c) <= 10 || tono(c) >= 350, // rojo
+      (Color c) => c == Colors.white,
+    ),
+    (
+      'EMUTSA',
+      (Color c) => tono(c) <= 10 || tono(c) >= 350, // rojo
+      (Color c) => c == Colors.white,
+    ),
+    (
+      'Guadalupe',
+      (Color c) => tono(c) >= 110 && tono(c) <= 150, // verde
+      (Color c) => c == Colors.white,
+    ),
+    (
+      'Urban 3 (U-12)',
+      (Color c) => tono(c) >= 110 && tono(c) <= 150, // verde
+      (Color c) => tono(c) >= 40 && tono(c) <= 60, // amarillo
+    ),
+  ]) {
+    testWidgets('$empresa lleva sus propios colores', (tester) async {
+      await abrirTarjeta(tester, linea(empresa));
+
+      expect(fondoEs(fondoFranja(tester)), isTrue, reason: 'fondo');
+      expect(textoEs(colorCodigo(tester, 'U-04')!), isTrue, reason: 'texto');
+      expect(fondoFranja(tester), isNot(AppColors.primary));
+    });
+  }
+
+  testWidgets('Sicán lleva un filo amarillo y Super Star uno azul', (
+    tester,
+  ) async {
+    Color? filo() => tester
+        .widget<ColoredBox>(find.byKey(const ValueKey('filo-franja')))
+        .color;
+
+    await abrirTarjeta(tester, linea('Sicán Bus SAC'));
+    expect(tono(filo()!), inInclusiveRange(40, 60));
+
+    await abrirTarjeta(tester, linea('Super Star'));
+    expect(filo(), ColoresDeEmpresa.de('Super Star').texto);
+
+    await abrirTarjeta(tester, linea('El Sol de Piura'));
+    expect(find.byKey(const ValueKey('filo-franja')), findsNothing);
+  });
 }
