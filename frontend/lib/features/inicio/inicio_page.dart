@@ -33,6 +33,14 @@ String nombreDesdeCorreo(String email) {
   return primero[0].toUpperCase() + primero.substring(1).toLowerCase();
 }
 
+/// Nombre para el saludo: el primer nombre con el que se registró
+/// ("maría josé Ruiz" → "María"); si no lo hay, se deduce del correo.
+String nombreParaSaludo(String? nombre, String email) {
+  final primero = (nombre ?? '').trim().split(RegExp(r'\s+')).first;
+  if (primero.isEmpty) return nombreDesdeCorreo(email);
+  return primero[0].toUpperCase() + primero.substring(1);
+}
+
 /// "07:10:00" → "7:10".
 String horaCorta(String hora) {
   final partes = hora.split(':');
@@ -101,7 +109,9 @@ class _InicioPageState extends State<InicioPage> {
         children: [
           _Encabezado(
             saludo: saludoPara(widget.reloj()),
-            nombre: registrado ? nombreDesdeCorreo(auth.emailActual ?? '') : '',
+            nombre: registrado
+                ? nombreParaSaludo(auth.nombreActual, auth.emailActual ?? '')
+                : '',
             conAvatar: true,
             mostrarMapa: widget.mostrarMapa,
             ubicacion: widget.ubicacion,
