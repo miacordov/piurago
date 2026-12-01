@@ -550,10 +550,10 @@ class _Accesos extends StatelessWidget {
       'Planificar',
       'Arma tu ruta',
       Icons.near_me_rounded,
-      AppColors.primaryDark,
-      Colors.white,
-      AppColors.primary,
-      Colors.white,
+      AppColors.night,
+      AppColors.ambar,
+      AppColors.ambar,
+      AppColors.onAmbar,
       (c) => abrirMapa(c),
     );
     final lineas = _Acceso(
@@ -562,7 +562,7 @@ class _Accesos extends StatelessWidget {
       Icons.directions_bus_rounded,
       AppColors.primaryDark,
       Colors.white,
-      AppColors.indigoTile,
+      AppColors.surface,
       AppColors.text,
       (c) => irASeccion(c, SeccionApp.rutas),
     );
@@ -662,9 +662,16 @@ class _BloqueBento extends StatelessWidget {
       color: a.color,
       tamano: grande ? 46 : 36,
     );
+    // Los bloques claros llevan un borde fino para no fundirse con el fondo.
+    final claro = a.bloque == AppColors.surface;
     return Material(
       color: a.bloque,
-      borderRadius: BorderRadius.circular(22),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: claro
+            ? const BorderSide(color: AppColors.border)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: ValueKey('acceso-${a.nombre}'),
