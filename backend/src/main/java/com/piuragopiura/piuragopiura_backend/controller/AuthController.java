@@ -50,7 +50,7 @@ public class AuthController {
         );
         String token = jwtUtil.generarToken(creado.getEmail(), creado.getIdUsuario());
         log.info("Usuario registrado id={}", creado.getIdUsuario());
-        return new AuthResponseDTO(token, creado.getEmail());
+        return new AuthResponseDTO(token, creado.getEmail(), creado.getNombre());
     }
 
     @PostMapping("/login")
@@ -81,6 +81,6 @@ public class AuthController {
 
         String token = jwtUtil.generarToken(usuario.getEmail(), usuario.getIdUsuario());
         log.info("Login correcto usuario id={}", usuario.getIdUsuario());
-        return new AuthResponseDTO(token, usuario.getEmail());
+        return new AuthResponseDTO(token, usuario.getEmail(), usuario.getNombre());
     }
 }
