@@ -90,7 +90,7 @@ class SideNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.night,
+      color: AppColors.panelLateral,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -107,7 +107,7 @@ class SideNav extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
-                color: Color(0xFF8A97AD),
+                color: AppColors.panelLateralEtiqueta,
               ),
             ),
           ),
@@ -141,7 +141,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Colors.white : const Color(0xFFB8C4D6);
+    final color = selected ? Colors.white : AppColors.panelLateralTexto;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       child: Material(
