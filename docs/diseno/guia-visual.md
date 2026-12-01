@@ -44,14 +44,14 @@ Navegación (`lib/features/shell/`): tres secciones, **Mapa**, **Líneas** y **C
 
 | Uso | Valor |
 |---|---|
-| Primario (botones, enlaces, ETA, panel del login, pestaña activa, línea de ruta) | `#3B5BDB` (azul índigo; antes `#342EC1`) |
+| Primario (botones, enlaces, ETA, panel del login, pestaña activa, línea de ruta) | `#0D74A0` (azul verdoso; antes `#3B5BDB` y `#342EC1`) |
 | Fondo de página y formulario | `#EFF5FD` |
 | Superficies (tarjetas, barra lateral, barra superior) | `#FFFFFF` |
 | Texto principal | `#121B2D` |
 | Texto secundario (código) | `#5D6A78` |
 | Borde (código) | `#CEDDEB` |
 | Relleno de campos y píldoras | `#EAF0F8` |
-| Primario suave (ítem activo, caja del paradero actual, franja de estadísticas, aviso del modal) | `#CEE1FC` |
+| Primario suave (ítem activo, caja del paradero actual, franja de estadísticas, aviso del modal) | `#C8EAF9` |
 | Ficha azul de línea y avatar | `#D4E4FD` |
 | Caja "Próxima unidad estimada" | `#DDF1FF` |
 | Botón secundario | fondo `#EFF5FD`, borde `#CFDBEC` |
@@ -73,16 +73,18 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 **Cambio de tono (30/11/2026):** el primario pasó del morado `#342EC1` (tono 242°, se parecía al morado de las billeteras digitales) a un azul índigo más amigable, `#3B5BDB` (tono 228°). El texto blanco encima sigue en AA (5.7:1). También cambiaron el índigo oscuro (`#221D8F` → `#2B44AE`), la baldosa (`#E4E2FA` → `#E3E9FC`), el degradado de las cabeceras con mapa (`#1B1668` → `#172463`), las sombras índigo y el color de la página pública de viaje compartido del backend. Una prueba (`test/core/paleta_azul_test.dart`) evita que vuelva el morado escrito a mano.
 
+**Azul verdoso (30/11/2026):** `#3B5BDB` todavía se veía morado; a pedido del equipo el primario pasó a un azul verdoso, `#0D74A0` (tono 198°): blanco encima 5.2:1. Índigo oscuro `#2B44AE` → `#0E5B7C`, baldosa `#E3E9FC` → `#EEF8FC`, celeste `primarySoft` `#CEE1FC` → `#C8EAF9`, degradado de las cabeceras `#172463` → `#0F4157`. Mismos cambios en las sombras, la página pública de viaje compartido y la barra del navegador (`web/manifest.json`). Los grises azulados de fondo y bordes y el azul del punto "Estás aquí" no cambian. La prueba de la paleta exige un tono de 194° a 202° y prohíbe los valores anteriores.
+
 Prototipo aprobado: https://claude.ai/artifact/7X9EMSWAZY7d1oaUDUuMuQ (Inicio, Opciones de viaje, En viaje, Login y hoja de componentes). Reemplaza los tamaños de botones y campos del prototipo de Lovable.
 
 | Uso | Color |
 |---|---|
-| Acento (`AppColors.accent`): Mi trayecto, puntos, insignias, baldosa de Congestión; desde el 30/11/2026 es el celeste `primarySoft` | `#CEE1FC` |
-| Texto e ícono sobre el acento (`onAccent` = `primaryDark`, 6.6:1) | `#2B44AE` |
-| Fondo suave / texto del acento (`accentTile` = `indigoTile`, `accentText` = `primaryDark`) | `#E3E9FC` / `#2B44AE` |
+| Acento (`AppColors.accent`): Mi trayecto, puntos, insignias, baldosa de Congestión; desde el 30/11/2026 es el celeste `primarySoft` | `#C8EAF9` |
+| Texto e ícono sobre el acento (`onAccent` = `primaryDark`, 6.6:1) | `#0E5B7C` |
+| Fondo suave / texto del acento (`accentTile` = `indigoTile`, `accentText` = `primaryDark`) | `#EEF8FC` / `#0E5B7C` |
 | Ámbar (`ambar`): ruta de las cabeceras con mapa, avatar de la cuenta e insignias; texto encima `onAmbar` `#121B2D` | `#F5A524` |
-| Baldosa celeste de íconos índigo (`indigoTile`) | `#E3E9FC` |
-| Índigo oscuro (`primaryDark`) | `#2B44AE` |
+| Baldosa celeste de íconos índigo (`indigoTile`) | `#EEF8FC` |
+| Índigo oscuro (`primaryDark`) | `#0E5B7C` |
 | Tarjeta oscura (Mi trayecto) (`night`) | `#121B2D` |
 | Línea secundaria (`teal`) | `#0E7C86` |
 
