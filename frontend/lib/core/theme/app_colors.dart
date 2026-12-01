@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const primary = Color(0xFF3B5BDB);
-  static const primarySoft = Color(0xFFCEE1FC);
+  static const primary = Color(0xFF0D74A0);
+  static const primarySoft = Color(0xFFC8EAF9);
 
   /// Índigo más oscuro, para el toque y los enlaces.
-  static const primaryDark = Color(0xFF2B44AE);
+  static const primaryDark = Color(0xFF0E5B7C);
 
   /// Tinte celeste para baldosas de íconos índigo.
-  static const indigoTile = Color(0xFFE3E9FC);
+  static const indigoTile = Color(0xFFEEF8FC);
 
   /// Acento: el celeste de los íconos del login, con índigo oscuro encima
   /// (6.6:1). Antes era ámbar; desde el 30/11/2026 el ámbar queda solo en

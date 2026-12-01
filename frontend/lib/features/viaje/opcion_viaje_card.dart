@@ -253,7 +253,7 @@ class OpcionViajeCard extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       elevation: elegida ? 8 : 2,
-      shadowColor: elegida ? const Color(0x403B5BDB) : const Color(0x22121B2D),
+      shadowColor: elegida ? const Color(0x400D74A0) : const Color(0x22121B2D),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: elegida

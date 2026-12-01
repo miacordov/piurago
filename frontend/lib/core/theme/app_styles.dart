@@ -43,7 +43,7 @@ InputDecoration appInputDecoration({
 
 /// Sombra teñida de índigo para los botones principales.
 WidgetStateProperty<Color?> _sombraIndigo() =>
-    const WidgetStatePropertyAll(Color(0x553B5BDB));
+    const WidgetStatePropertyAll(Color(0x550D74A0));
 
 /// Botón principal: todo el ancho, 52 px de alto, radio de 16 px.
 ButtonStyle appFilledButtonStyle() {
@@ -116,7 +116,7 @@ const sombraTarjeta = [
 
 /// Sombra de los elementos que flotan (buscador, barra inferior).
 const sombraFlotante = [
-  BoxShadow(color: Color(0x29172463), blurRadius: 34, offset: Offset(0, 14)),
+  BoxShadow(color: Color(0x290F4157), blurRadius: 34, offset: Offset(0, 14)),
 ];
 
 /// Baldosa redondeada con un ícono dentro, como en las apps de viaje.

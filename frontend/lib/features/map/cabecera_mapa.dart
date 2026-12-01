@@ -15,7 +15,7 @@ import 'ruta_map.dart';
 /// Colores del degradado que cubre el mapa: (izquierda, abajo). El de la
 /// izquierda va detrás del saludo y el de abajo detrás de la atribución;
 /// los dos dan contraste AA al texto blanco sobre cualquier tesela.
-const coloresDegradadoCabecera = (Color(0xE6172463), Color(0xD9172463));
+const coloresDegradadoCabecera = (Color(0xE60F4157), Color(0xD90F4157));
 
 /// Línea que se dibuja en la cabecera: su trazado y unos pocos paraderos
 /// cercanos al centro del mapa.
