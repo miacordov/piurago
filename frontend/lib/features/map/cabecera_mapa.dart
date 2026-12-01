@@ -433,9 +433,9 @@ class _PuntoUsuario extends StatelessWidget {
 }
 
 /// Atribución de OpenStreetMap, obligatoria al usar sus teselas (ver
-/// docs/diseno/mapa-osm.md). Se ve al abrir y, si [recogerSola], a los
-/// pocos segundos queda solo un botón ⓘ que la vuelve a mostrar, como el
-/// mapa principal (RichAttributionWidget).
+/// docs/diseno/mapa-osm.md). Empieza plegada en un botón ⓘ (lo mínimo que
+/// permite la guía de atribución de la OSMF); al tocarlo se ve el texto y,
+/// si [recogerSola], se vuelve a plegar a los pocos segundos.
 class AtribucionOsm extends StatefulWidget {
   const AtribucionOsm({super.key, this.recogerSola = true});
 
@@ -446,18 +446,8 @@ class AtribucionOsm extends StatefulWidget {
 }
 
 class _AtribucionOsmState extends State<AtribucionOsm> {
-  var _abierta = true;
+  var _abierta = false;
   Timer? _recoger;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.recogerSola) {
-      _recoger = Timer(const Duration(seconds: 5), () {
-        if (mounted) setState(() => _abierta = false);
-      });
-    }
-  }
 
   @override
   void dispose() {
@@ -479,6 +469,11 @@ class _AtribucionOsmState extends State<AtribucionOsm> {
           onTap: () {
             _recoger?.cancel();
             setState(() => _abierta = !_abierta);
+            if (_abierta && widget.recogerSola) {
+              _recoger = Timer(const Duration(seconds: 5), () {
+                if (mounted) setState(() => _abierta = false);
+              });
+            }
           },
           child: Padding(
             padding: EdgeInsets.symmetric(
