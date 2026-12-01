@@ -550,10 +550,10 @@ class _Accesos extends StatelessWidget {
       'Planificar',
       'Arma tu ruta',
       Icons.near_me_rounded,
-      AppColors.night,
-      AppColors.ambar,
       AppColors.ambar,
       AppColors.onAmbar,
+      AppColors.night,
+      Colors.white,
       (c) => abrirMapa(c),
     );
     final lineas = _Acceso(
@@ -580,10 +580,10 @@ class _Accesos extends StatelessWidget {
       'Insignias',
       'Gana puntos con cada viaje',
       Icons.emoji_events_rounded,
-      AppColors.ambar,
-      AppColors.onAmbar,
       AppColors.night,
-      Colors.white,
+      AppColors.ambar,
+      AppColors.primarySoft,
+      AppColors.text,
       (c) => mostrarMisInsignias(c, esRegistrado: registrado),
     );
     return Column(

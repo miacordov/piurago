@@ -307,7 +307,7 @@ void main() {
             )
             .first,
       );
-      expect(planificar.color, AppColors.ambar);
+      expect(planificar.color, AppColors.night);
     });
 
     testWidgets('los íconos de Para tu viaje usan solo colores de la paleta', (
