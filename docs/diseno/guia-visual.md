@@ -67,6 +67,12 @@ Mapa ilustrado del prototipo (no aplica al mapa real): base `#D9F8FF`, manzanas 
 
 **Sobre el color primario:** el brief original pedía `#226CCD` y el CSS del repo exportado dice `#005DBD`, pero lo que se ve en el prototipo publicado, y en las capturas del informe APF2, es `#342EC1`. Se propone usar `#342EC1`. El repo exportado no coincide con la vista previa de Lovable.
 
+## Logo oficial (01/12/2026)
+
+- **Login:** el ícono de bus con el texto "PiuraGo" se reemplazó por el logo oficial (la combi con la pantalla y el nombre), en blanco sobre la cabecera con mapa y centrado: `assets/images/logo_piurago.png` (150 px de ancho en el celular, 220 px en escritorio). El titular "Tu ruta por Piura, más clara y más cerca." bajó a 17 px (celular) y 18 px (escritorio), y la bajada a 13 px, para que el protagonista sea "Inicia sesión".
+- **Ícono de la app (Android y web):** la combi del logo, sin el nombre (a 48 px no se lee), sobre el azul del logo `#4B86C0`.
+- **Fuente:** `logo.jpeg` de 512 × 279 px. Para la Play Store hace falta el logo en alta resolución (idealmente SVG o PNG de 1024 px).
+
 ## Rediseño 2026-11: índigo + ámbar
 
 **Sin ámbar fuera del mapa (30/11/2026):** a pedido del equipo, el amarillo salió de toda la app (el "Go" del logo, la baldosa de Congestión, puntos, insignias, el punto de la sección activa, las barritas de título). El acento pasó al celeste de los íconos del login. El ámbar (`AppColors.ambar`) queda en la ruta, los paraderos y el bus de las cabeceras con mapa (Inicio y Login), en el avatar de la cuenta de la cabecera de Inicio y en las insignias (trofeo, medallas ganadas e ícono de "gana insignias"). El naranja de congestión "media" (`warning`) no cambia: es parte del semáforo verde/naranja/rojo. Las notas de abajo que hablan de ámbar describen el diseño anterior.
