@@ -166,7 +166,7 @@ class _Hero extends StatelessWidget {
                 children: [
                   Center(child: _Logo(ancho: 150)),
                   SizedBox(height: 20),
-                  _Titular(tamano: 17),
+                  _Titular(tamano: 14, peso: FontWeight.w500),
                 ],
               ),
             ),
@@ -303,9 +303,10 @@ class _Beneficios extends StatelessWidget {
 }
 
 class _Titular extends StatelessWidget {
-  const _Titular({required this.tamano});
+  const _Titular({required this.tamano, this.peso = FontWeight.w800});
 
   final double tamano;
+  final FontWeight peso;
 
   @override
   Widget build(BuildContext context) {
@@ -316,7 +317,7 @@ class _Titular extends StatelessWidget {
         style: TextStyle(
           color: Colors.white,
           fontSize: tamano,
-          fontWeight: FontWeight.w800,
+          fontWeight: peso,
           height: 1.15,
         ),
       ),
@@ -337,6 +338,9 @@ class _Logo extends StatelessWidget {
       'assets/images/logo_piurago.png',
       key: const ValueKey('logo-piurago'),
       width: ancho,
+      // Alto fijo (proporción del logo, 905 × 563): la cabecera no salta
+      // mientras la imagen carga.
+      height: ancho * 563 / 905,
       semanticLabel: 'PiuraGo',
       filterQuality: FilterQuality.medium,
     );
