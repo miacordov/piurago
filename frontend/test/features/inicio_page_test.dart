@@ -18,10 +18,10 @@ import '../viaje/repositorio_prueba.dart';
 const celular = Size(360, 800);
 const escritorio = Size(1366, 768);
 
-AuthService sesion({String? email}) => AuthService(
+AuthService sesion({String? email, String? nombre}) => AuthService(
   cliente: MockClient((_) async => http.Response('{}', 500)),
   almacen: AlmacenSesionMemoria(),
-)..establecerTokenManualmente('token', email: email);
+)..establecerTokenManualmente('token', email: email, nombre: nombre);
 
 http.Response _json(String cuerpo) => http.Response(
   cuerpo,
@@ -134,6 +134,18 @@ void main() {
     await tester.scrollUntilVisible(invitacion, 200);
     expect(find.byKey(const ValueKey('inicio-mi-trayecto')), findsNothing);
     expect(find.byKey(const ValueKey('inicio-tu-mes')), findsNothing);
+  });
+
+  testWidgets('el saludo usa el nombre con el que se registró, no el correo', (
+    tester,
+  ) async {
+    await abrir(
+      tester,
+      auth: sesion(email: 'mj.ruiz99@correo.com', nombre: 'maría josé Ruiz'),
+    );
+
+    expect(find.text('Hola, María'), findsOneWidget);
+    expect(find.text('Hola, Mj'), findsNothing);
   });
 
   testWidgets('el registrado ve su saludo, su trayecto, su mes e insignias', (

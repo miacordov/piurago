@@ -24,7 +24,11 @@ class BackendFalso {
       if (estadoLogin != 200) return http.Response('', estadoLogin);
       final datos = jsonDecode(request.body) as Map<String, dynamic>;
       return http.Response(
-        jsonEncode({'token': 'token-registrado', 'email': datos['email']}),
+        jsonEncode({
+          'token': 'token-registrado',
+          'email': datos['email'],
+          'nombre': 'Carla Ruiz',
+        }),
         200,
       );
     }
@@ -128,5 +132,39 @@ void main() {
     backend.sinRed = true;
     expect(await auth.login('ana@correo.com', 'clave123'), isFalse);
     expect(auth.ultimoFalloFueDeRed, isTrue);
+  });
+
+  test(
+    'el login guarda el nombre del usuario y se conserva al reabrir',
+    () async {
+      final almacen = AlmacenSesionMemoria();
+      final auth = crear(BackendFalso(), almacen);
+      await auth.restaurarSesion();
+
+      expect(await auth.login('carla@correo.com', 'clave-segura-1'), isTrue);
+      expect(auth.nombreActual, 'Carla Ruiz');
+
+      final reabierta = crear(BackendFalso(), almacen);
+      await reabierta.restaurarSesion();
+      expect(reabierta.nombreActual, 'Carla Ruiz');
+
+      await reabierta.cerrarSesion();
+      expect(reabierta.nombreActual, isNull);
+      final otraVez = crear(BackendFalso(), almacen);
+      await otraVez.restaurarSesion();
+      expect(otraVez.nombreActual, isNull);
+    },
+  );
+
+  test('si el servidor no devuelve el nombre, el registro usa el que se '
+      'escribió', () async {
+    final auth = crear(BackendFalso(), AlmacenSesionMemoria());
+    await auth.restaurarSesion();
+
+    expect(
+      await auth.registrar('Diego Paz', 'diego@correo.com', 'clave-segura-1'),
+      isTrue,
+    );
+    expect(auth.nombreActual, 'Diego Paz');
   });
 }
