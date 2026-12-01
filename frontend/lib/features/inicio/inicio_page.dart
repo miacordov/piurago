@@ -497,100 +497,187 @@ class _TarjetaTrayecto extends StatelessWidget {
 }
 
 class _Acceso {
-  const _Acceso(this.nombre, this.icono, this.fondo, this.color, this.alTocar);
+  const _Acceso(
+    this.nombre,
+    this.detalle,
+    this.icono,
+    this.fondo,
+    this.color,
+    this.bloque,
+    this.texto,
+    this.alTocar,
+  );
 
   final String nombre;
+  final String detalle;
   final IconData icono;
+
+  /// Colores de la baldosa del ícono.
   final Color fondo;
   final Color color;
+
+  /// Colores del bloque del bento.
+  final Color bloque;
+  final Color texto;
   final void Function(BuildContext context) alTocar;
 }
 
-/// Accesos rápidos en baldosas, como en las apps de viaje.
+/// Accesos rápidos en bento: Planificar es el bloque grande, Líneas y
+/// Congestión van apiladas a su lado e Insignias abajo a lo ancho.
 class _Accesos extends StatelessWidget {
   const _Accesos({required this.registrado});
 
   final bool registrado;
 
+  static const _separacion = 10.0;
+
   @override
   Widget build(BuildContext context) {
-    final accesos = [
-      _Acceso(
-        'Planificar',
-        Icons.near_me_rounded,
-        AppColors.primary,
-        Colors.white,
-        (c) => abrirMapa(c),
-      ),
-      _Acceso(
-        'Líneas',
-        Icons.directions_bus_rounded,
-        AppColors.primaryDark,
-        Colors.white,
-        (c) => irASeccion(c, SeccionApp.rutas),
-      ),
-      _Acceso(
-        'Congestión',
-        Icons.traffic_rounded,
-        AppColors.accent,
-        AppColors.onAccent,
-        (c) => irASeccion(c, SeccionApp.congestion),
-      ),
-      _Acceso(
-        'Insignias',
-        Icons.emoji_events_rounded,
-        AppColors.night,
-        AppColors.ambar,
-        (c) => mostrarMisInsignias(c, esRegistrado: registrado),
-      ),
-    ];
-    return Row(
+    // Los bloques crecen con la letra del sistema para no desbordarse.
+    final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    final altoChico = 84 * escala;
+    final planificar = _Acceso(
+      'Planificar',
+      'Arma tu ruta',
+      Icons.near_me_rounded,
+      AppColors.primaryDark,
+      Colors.white,
+      AppColors.primary,
+      Colors.white,
+      (c) => abrirMapa(c),
+    );
+    final lineas = _Acceso(
+      'Líneas',
+      'Rutas y paraderos',
+      Icons.directions_bus_rounded,
+      AppColors.primaryDark,
+      Colors.white,
+      AppColors.indigoTile,
+      AppColors.text,
+      (c) => irASeccion(c, SeccionApp.rutas),
+    );
+    final congestion = _Acceso(
+      'Congestión',
+      'Horas calientes',
+      Icons.traffic_rounded,
+      AppColors.accent,
+      AppColors.onAccent,
+      AppColors.ambarTile,
+      AppColors.text,
+      (c) => irASeccion(c, SeccionApp.congestion),
+    );
+    final insignias = _Acceso(
+      'Insignias',
+      'Gana puntos con cada viaje',
+      Icons.emoji_events_rounded,
+      AppColors.ambar,
+      AppColors.onAmbar,
+      AppColors.night,
+      Colors.white,
+      (c) => mostrarMisInsignias(c, esRegistrado: registrado),
+    );
+    return Column(
       children: [
-        for (final (i, a) in accesos.indexed) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(
-            child: Material(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              child: InkWell(
-                key: ValueKey('acceso-${a.nombre}'),
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => a.alTocar(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: sombraTarjeta,
-                  ),
-                  child: Column(
-                    children: [
-                      BaldosaIcono(
-                        icono: a.icono,
-                        fondo: a.fondo,
-                        color: a.color,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        a.nombre,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.text,
-                        ),
-                      ),
-                    ],
-                  ),
+        SizedBox(
+          height: altoChico * 2 + _separacion,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _BloqueBento(planificar, grande: true)),
+              const SizedBox(width: _separacion),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _BloqueBento(lineas)),
+                    const SizedBox(height: _separacion),
+                    Expanded(child: _BloqueBento(congestion)),
+                  ],
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
+        const SizedBox(height: _separacion),
+        SizedBox(
+          height: 68 * escala,
+          width: double.infinity,
+          child: _BloqueBento(insignias, ancho: true),
+        ),
       ],
+    );
+  }
+}
+
+/// Un bloque del bento: color sólido, ícono en baldosa, nombre y detalle.
+class _BloqueBento extends StatelessWidget {
+  const _BloqueBento(this.acceso, {this.grande = false, this.ancho = false});
+
+  final _Acceso acceso;
+  final bool grande;
+  final bool ancho;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = acceso;
+    final textos = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          a.nombre,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: grande ? 18 : 14,
+            fontWeight: FontWeight.w800,
+            color: a.texto,
+          ),
+        ),
+        Text(
+          a.detalle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: a.texto.withValues(alpha: 0.75),
+          ),
+        ),
+      ],
+    );
+    final icono = BaldosaIcono(
+      icono: a.icono,
+      fondo: a.fondo,
+      color: a.color,
+      tamano: grande ? 46 : 36,
+    );
+    return Material(
+      color: a.bloque,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('acceso-${a.nombre}'),
+        onTap: () => a.alTocar(context),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: grande
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [icono, textos],
+                )
+              : Row(
+                  children: [
+                    icono,
+                    const SizedBox(width: 10),
+                    Expanded(child: textos),
+                    if (ancho)
+                      Icon(Icons.chevron_right_rounded, color: a.texto),
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }

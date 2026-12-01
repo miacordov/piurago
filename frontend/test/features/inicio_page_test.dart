@@ -259,7 +259,7 @@ void main() {
         expect(insignias.top, greaterThan(planificar.bottom));
         expect(insignias.left, moreOrLessEquals(planificar.left, epsilon: 1));
         expect(insignias.right, moreOrLessEquals(lineas.right, epsilon: 1));
-        expect(find.text('¿A dónde vas?'), findsWidgets);
+        expect(find.text('Arma tu ruta'), findsOneWidget);
       });
     }
 
